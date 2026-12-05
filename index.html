@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>旺來交易挑戰賽</title>
+<meta name="description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，三關定勝負。">
+<meta property="og:title" content="旺來交易挑戰賽">
+<meta property="og:description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，三關定勝負。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#12100b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12100b; --panel:#1b1811; --panel2:#242016; --line:#352f21;
+  --gold:#f0b429; --gold2:#ffd978; --text:#f4ecd9; --dim:#a39a84; --mute:#6f6857;
+  --up:#ec5148; --down:#2aa66d;
+  --f-ui:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-title:"Noto Serif TC","Noto Sans TC","PMingLiU",serif;
+  --f-num:"Barlow Semi Condensed","Noto Sans TC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--f-ui);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow:hidden;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+input{font:inherit;color:inherit}
+a{color:var(--gold2)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.up{color:var(--up)} .down{color:var(--down)}
+[hidden]{display:none!important}
+
+/* ---------- 首頁 ---------- */
+#home{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#heroCv{position:fixed;inset:0;width:100%;height:100%;opacity:.34;pointer-events:none}
+.home-shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(18,16,11,.25) 0%,rgba(18,16,11,.82) 58%,var(--ink) 100%);pointer-events:none}
+.home-in{position:relative;max-width:1040px;margin:0 auto;padding:clamp(28px,7vh,72px) 22px 48px;display:grid;grid-template-columns:1.15fr .85fr;gap:36px 48px;align-items:start}
+.hero h1{font-family:var(--f-title);font-weight:900;font-size:clamp(40px,7.4vw,84px);line-height:1.06;letter-spacing:.02em}
+.hero h1 span{display:block}
+.hero .who{display:inline-block;margin-top:18px;font-family:var(--f-num);font-weight:700;font-size:clamp(22px,3.2vw,34px);color:var(--gold);letter-spacing:.3em;border-bottom:3px solid var(--gold);padding-bottom:2px}
+.hero p{margin-top:20px;max-width:30em;color:var(--dim);font-size:16px}
+.rules{grid-column:1;grid-row:2;border-top:1px solid var(--line);padding-top:18px;display:grid;gap:9px;max-width:34em;align-self:start}
+.rules div{display:grid;grid-template-columns:5.2em 1fr;gap:12px;font-size:14px}
+.rules b{color:var(--gold2);font-weight:700}
+.rules span{color:var(--dim)}
+.start{grid-column:2;grid-row:1/3;background:rgba(27,24,17,.92);border:1px solid var(--line);border-radius:14px;padding:22px;backdrop-filter:blur(6px)}
+.start label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+.start input[type=text]{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:17px;font-weight:700}
+.modes{display:grid;gap:10px;margin:16px 0 14px}
+.mode{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--ink);transition:border-color .15s,background .15s}
+.mode b{display:block;font-size:17px}
+.mode small{display:block;color:var(--dim);font-size:13px;line-height:1.45;margin-top:2px}
+.mode[aria-pressed=true]{border-color:var(--gold);background:#231d0e}
+.mode[aria-pressed=true] b{color:var(--gold2)}
+.mode:disabled{opacity:.5;cursor:not-allowed}
+.start label.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--dim);margin-bottom:16px;cursor:pointer}
+.chk input{width:18px;height:18px;margin-top:3px;accent-color:var(--gold)}
+.go{width:100%;background:var(--gold);color:#1a1405;font-weight:900;font-size:19px;border-radius:10px;padding:14px;letter-spacing:.08em}
+.go:hover{background:var(--gold2)}
+.go:disabled{opacity:.5}
+.mine{margin-top:14px;font-size:13px;color:var(--dim)}
+.mine b{color:var(--text)}
+.board{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px}
+.board-h{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.board-h h2{font-family:var(--f-title);font-size:24px;font-weight:900}
+.tabs{display:flex;gap:6px}
+.tabs button{padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--dim)}
+.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold2)}
+.board-note{font-size:12.5px;color:var(--mute);margin-left:auto}
+table.lb{width:100%;border-collapse:collapse;font-size:14px}
+.lb th{white-space:nowrap;font-weight:500;color:var(--mute);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12.5px}
+.lb td{padding:8px;border-bottom:1px solid rgba(53,47,33,.6);text-align:right}
+.lb th:nth-child(2),.lb td:nth-child(2){text-align:left}
+.lb td:first-child,.lb th:first-child{text-align:left;width:4em;color:var(--mute)}
+.lb tr.me td{color:var(--gold2)}
+.lb .empty{text-align:center!important;color:var(--mute);padding:22px 8px}
+.foot{grid-column:1/-1;font-size:12.5px;color:var(--mute);line-height:1.7}
+
+/* ---------- 操盤室 ---------- */
+#game{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 332px;grid-template-rows:50px minmax(0,1fr)}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .brand{font-family:var(--f-title);font-weight:900;font-size:17px;white-space:nowrap}
+.bar .rd{font-size:13px;color:var(--gold2);border:1px solid var(--gold);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.prog{flex:1;height:5px;background:var(--line);border-radius:3px;overflow:hidden;min-width:40px}
+.prog i{display:block;height:100%;width:0;background:var(--gold)}
+.bar .left{font-size:12.5px;color:var(--dim);white-space:nowrap}
+.bar .quit{font-size:13px;color:var(--dim);padding:6px 4px}
+.stage{position:relative;min-width:0;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:12px;top:10px;display:flex;gap:10px;align-items:baseline;pointer-events:none}
+.tag .q{font-family:var(--f-num);font-weight:700;font-size:20px;letter-spacing:.2em;color:var(--gold)}
+.tag .lg{font-size:12px;color:var(--dim)}
+.tag .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 4px 3px 8px;vertical-align:middle}
+.hint{position:absolute;left:0;right:0;bottom:0;height:32px;display:flex;align-items:center;background:var(--panel);border-top:1px solid var(--line);border-left:3px solid var(--gold);padding:0 12px;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage.has-hint #cv{height:calc(100% - 32px)}
+.side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.box{padding:14px 16px;border-bottom:1px solid var(--line)}
+.eq-l{font-size:12.5px;color:var(--dim)}
+.eq-v{font-family:var(--f-num);font-weight:700;font-size:34px;line-height:1.15}
+.eq-v small{font-size:16px;font-weight:600;margin-left:8px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:10px}
+.kv div{font-size:12.5px;color:var(--dim)}
+.kv b{display:block;font-family:var(--f-num);font-size:18px;font-weight:600;color:var(--text)}
+.px{display:flex;align-items:baseline;justify-content:space-between}
+.px .p{font-family:var(--f-num);font-size:30px;font-weight:700}
+.px .c{font-family:var(--f-num);font-size:15px;font-weight:600}
+.qty{display:flex;align-items:center;gap:8px;margin-top:10px;min-width:0}
+.qty button.st{width:38px;height:38px;border:1px solid var(--line);border-radius:8px;font-size:20px;line-height:1;background:var(--ink)}
+.qty input{flex:1;width:100%;min-width:44px;height:38px;text-align:center;background:var(--ink);border:1px solid var(--line);border-radius:8px;font-family:var(--f-num);font-size:20px;font-weight:700}
+.qty span{font-size:13px;color:var(--dim)}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chips button{flex:1;border:1px solid var(--line);border-radius:7px;padding:5px 0;font-size:13px;color:var(--dim);background:var(--ink)}
+.chips button:hover{border-color:var(--gold);color:var(--gold2)}
+.cap{font-size:12px;color:var(--mute);margin-top:6px}
+.acts{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:12px}
+.acts button{height:50px;border-radius:10px;font-weight:900;font-size:18px;letter-spacing:.06em}
+.b-buy{background:var(--up);color:#fff}
+.b-sell{background:var(--down);color:#fff}
+.b-flat{border:1px solid var(--line);padding:0 12px;font-size:14px!important;font-weight:700!important;color:var(--dim);background:var(--ink)}
+.b-flat:disabled{opacity:.35}
+.acts button:active{transform:translateY(1px)}
+.ctl{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.ctl button,.settle{height:40px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:700;background:var(--ink)}
+.ctl .play[aria-pressed=true]{border-color:var(--gold);color:var(--gold2)}
+.settle{width:100%;margin-top:8px;color:var(--gold2);border-color:#5d4a17}
+.keys{font-size:11.5px;color:var(--mute);margin-top:8px}
+.log{padding:12px 16px;font-size:12.5px;color:var(--dim);display:grid;gap:5px}
+.log div b{font-family:var(--f-num);font-weight:600;color:var(--text)}
+.log .none{color:var(--mute)}
+
+/* ---------- 彈窗 ---------- */
+.ov{position:fixed;inset:0;background:rgba(8,7,4,.8);backdrop-filter:blur(4px);display:grid;place-items:center;padding:14px;z-index:20;overflow-y:auto}
+.card{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:22px;animation:pop .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.card h3{font-size:14px;color:var(--dim);font-weight:500}
+.card .ans{font-family:var(--f-title);font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.2;margin-top:2px}
+.card .ans small{font-family:var(--f-num);font-size:.55em;color:var(--gold);margin-right:10px;letter-spacing:.06em}
+.card .span{font-size:13px;color:var(--dim);margin-top:2px}
+#revCv{width:100%;height:170px;display:block;margin:14px 0 6px;background:var(--ink);border-radius:8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.duo div{background:var(--ink);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--dim)}
+.duo b{display:block;font-family:var(--f-num);font-size:26px;font-weight:700;line-height:1.2}
+.card .line{font-size:14px;color:var(--dim);margin-top:12px}
+.card .line b{color:var(--text);font-family:var(--f-num);font-size:17px}
+.card .row{display:flex;gap:8px;margin-top:16px}
+.card .row button{flex:1;height:48px;border-radius:10px;font-weight:900;font-size:16px}
+.btn-g{background:var(--gold);color:#1a1405}
+.btn-o{border:1px solid var(--line);color:var(--text);background:var(--ink)}
+.power{font-family:var(--f-num);font-weight:700;font-size:clamp(56px,13vw,84px);line-height:1;color:var(--gold2);margin-top:6px}
+.parts{margin-top:14px;display:grid;gap:6px}
+.parts div{display:grid;grid-template-columns:1fr auto auto;gap:14px;font-size:14px;color:var(--dim);border-bottom:1px solid rgba(53,47,33,.6);padding-bottom:6px}
+.parts b{font-family:var(--f-num);font-weight:600;color:var(--text);font-size:16px}
+.parts i{font-style:normal;font-family:var(--f-num);color:var(--gold);min-width:5.5em;text-align:right}
+.rs{margin-top:12px;font-size:13px;color:var(--dim);display:grid;gap:3px}
+.rs b{color:var(--text);font-weight:500}
+#count{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,7,4,.72);z-index:30;font-family:var(--f-num);font-weight:700;font-size:min(46vw,260px);color:var(--gold2)}
+#count span{animation:cd .9s ease-out}
+@keyframes cd{from{transform:scale(1.5);opacity:0}30%{opacity:1}to{transform:scale(.9);opacity:.2}}
+#toast{position:fixed;left:50%;top:62px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+
+/* ---------- 手機 ---------- */
+@media (max-width:820px){
+  .home-in{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:28px}
+  .start,.rules{grid-column:1;grid-row:auto}
+  .start{order:1}.rules{order:2}.board{order:3}.foot{order:4}
+  #game{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) auto}
+  .side{min-width:0}
+  .bar .left{display:none}
+  .bar{gap:9px;padding:0 10px}
+  .bar .brand{display:none}
+  .side{border-left:0;border-top:1px solid var(--line);overflow:visible;padding-bottom:env(safe-area-inset-bottom)}
+  .box{padding:8px 12px;border-bottom:0}
+  .box.eq{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding-top:10px}
+  .eq-l{display:none}
+  .eq-v{font-size:24px}
+  .eq-v small{font-size:13px;margin-left:5px}
+  .kv{margin-top:0;grid-template-columns:repeat(3,auto);justify-content:end;gap:0 12px}
+  .kv div{font-size:11px;text-align:right}
+  .kv b{font-size:14px}
+  .kv .hide-m{display:none}
+  .box.ord{padding-top:2px}
+  .px{display:none}
+  .qty{margin-top:0}
+  .qty button.st,.qty input{height:34px}
+  .chips{margin-top:0}
+  .qrow{display:flex;gap:8px;align-items:center}
+  .qrow .qty{flex:1 1 0}
+  .qrow .chips{flex:1.1 1 0;min-width:0}
+  .qty span{display:none}
+  .qty{gap:5px}
+  .cap{display:none}
+  .acts{margin-top:8px}
+  .acts button{height:48px}
+  .box.run{display:grid;grid-template-columns:1fr auto;gap:8px;padding-bottom:10px}
+  .ctl{grid-template-columns:1.2fr .8fr .8fr}
+  .ctl button,.settle{height:36px;font-size:13px}
+  .settle{margin-top:0;width:auto;padding:0 12px}
+  .keys,.log{display:none}
+  .tag .lg{display:none}
+  .hint{font-size:12px}
+}
+/* ---------- 下單特效 ---------- */
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2}
+.stage.fl-up::after{box-shadow:inset 0 0 70px 4px rgba(236,81,72,.55);animation:fl .55s ease-out}
+.stage.fl-dn::after{box-shadow:inset 0 0 70px 4px rgba(42,166,109,.55);animation:fl .55s ease-out}
+.stage.fl-win::after{box-shadow:inset 0 0 96px 10px rgba(240,180,41,.62);animation:fl .85s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.stage.shake #cv{animation:shake .38s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-7px,2px)}40%{transform:translate(6px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(2px,0)}}
+.pop{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);pointer-events:none;z-index:4;text-align:center;opacity:0;white-space:nowrap;text-shadow:0 2px 0 #12100b,0 0 20px #12100b,0 0 20px #12100b}
+.pop b{display:block;font-family:var(--f-num);font-weight:700;font-size:clamp(44px,10vw,76px);line-height:1}
+.pop span{display:block;font-size:15px;font-weight:700;margin-top:6px;color:var(--gold2)}
+.pop.on{animation:popn 1.3s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes popn{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}13%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}25%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-85%) scale(1)}}
+.acts button.hit{animation:hit .28s}
+@keyframes hit{0%{transform:scale(1)}35%{transform:scale(.92)}70%{transform:scale(1.05)}100%{transform:scale(1)}}
+.eq-v.gain{animation:eqg .75s}
+.eq-v.lose{animation:eql .6s}
+@keyframes eqg{30%{text-shadow:0 0 24px var(--gold);color:var(--gold2)}}
+@keyframes eql{30%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.card,#count span,.stage.shake #cv,.acts button.hit{animation:none}.pop.on{animation-duration:1.3s;animation-timing-function:linear}}
+</style>
+</head>
+<body>
+
+<!-- ================= 首頁 ================= -->
+<main id="home">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="home-shade"></div>
+  <div class="home-in">
+    <section class="hero">
+      <h1><span>旺來</span><span>交易挑戰賽</span></h1>
+      <div class="who" aria-label="遮住的股名">? ? ? ?</div>
+      <p>一檔遮住名字的台股，歷史K線一根一根走。你看圖下單，結算才知道剛剛買的是誰。</p>
+    </section>
+    <section class="rules" aria-label="規則">
+        <div><b>一千萬</b><span>起跑資金。連闖三關，資產帶著走，歸零就出局。</span></div>
+        <div><b>多空都行</b><span>可以買進，也可以放空。手續費 0.1425%，賣出另計證交稅。</span></div>
+        <div><b>生命線</b><span>波段場的圖上有一條金色的線，價格在線上還是線下，自己看。</span></div>
+        <div><b>戰力</b><span>狙擊率 ×40 ＋ 總報酬 ×30 ＋ 獲利（萬）×9，三關打完結算。</span></div>
+    </section>
+
+    <section class="start" aria-label="開始遊戲">
+      <label for="nick">你的綽號</label>
+      <input id="nick" type="text" maxlength="12" autocomplete="off" placeholder="邊看盤邊大跳">
+      <div class="modes">
+        <button type="button" class="mode" id="mD" data-m="d" aria-pressed="true"><b>波段場</b><small>日K＋生命線，一關走半年</small></button>
+        <button type="button" class="mode" id="mI" data-m="i" aria-pressed="false"><b>當沖場</b><small id="mINote">5分K，一關走三天，節奏快</small></button>
+      </div>
+      <label class="chk"><input type="checkbox" id="hints"><span>開啟圖上提示（只描述位置和動能，不告訴你該怎麼做）</span></label>
+      <button type="button" class="go" id="go">進入操盤室</button>
+      <div class="mine" id="mine"></div>
+    </section>
+
+    <section class="board" aria-label="排行榜">
+      <div class="board-h">
+        <h2>英雄榜</h2>
+        <div class="tabs"><button type="button" data-lb="d" aria-pressed="true">波段場</button><button type="button" data-lb="i" aria-pressed="false">當沖場</button></div>
+        <span class="board-note" id="lbNote"></span>
+      </div>
+      <table class="lb"><thead><tr><th>名次</th><th>玩家</th><th>綜合戰力</th><th>狙擊率</th><th>總報酬</th><th>總獲利</th></tr></thead><tbody id="lbBody"></tbody></table>
+    </section>
+
+    <p class="foot">遊戲使用過去的台股歷史資料，純屬練習與娛樂。工具介紹，並非投資建議。<br>
+    Threads <a href="https://www.threads.net/@wowwow31001" target="_blank" rel="noopener">@wowwow31001</a>　<span id="ver"></span></p>
+  </div>
+</main>
+
+<!-- ================= 操盤室 ================= -->
+<div id="game" hidden>
+  <header class="bar">
+    <span class="brand">旺來交易挑戰賽</span>
+    <span class="rd" id="rd">第 1 / 3 關</span>
+    <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+    <span class="left num" id="left"></span>
+    <button type="button" class="quit" id="snd" aria-pressed="true">音效開</button>
+    <button type="button" class="quit" id="quit">離開</button>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="tag"><span class="q">? ? ? ?</span><span class="lg" id="legend"></span></div>
+    <div class="hint" id="hint" hidden></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div class="pop" id="pop" aria-hidden="true"></div>
+  </div>
+
+  <aside class="side">
+    <div class="box eq">
+      <div class="eq-l">總資產</div>
+      <div class="eq-v num" id="eq">1,000.0<small>萬</small></div>
+      <div class="kv">
+        <div>未實現<b class="num" id="upl">0</b></div>
+        <div>倉位<b class="num" id="posv">空手</b></div>
+        <div class="hide-m">均價<b class="num" id="avgv">－</b></div>
+        <div>可用<b class="num" id="cashv">1,000.0 萬</b></div>
+      </div>
+    </div>
+    <div class="box ord">
+      <div class="px"><span class="p num" id="price">0</span><span class="c num" id="chg"></span></div>
+      <div class="qrow">
+        <div class="qty">
+          <button type="button" class="st" id="qm" aria-label="減少張數">−</button>
+          <input id="qty" class="num" inputmode="numeric" value="10" aria-label="下單張數">
+          <button type="button" class="st" id="qp" aria-label="增加張數">＋</button>
+          <span>張</span>
+        </div>
+        <div class="chips"><button type="button" data-pct=".25">25%</button><button type="button" data-pct=".5">50%</button><button type="button" data-pct="1">全押</button></div>
+      </div>
+      <div class="cap" id="cap"></div>
+      <div class="acts">
+        <button type="button" class="b-sell" id="sell">放空</button>
+        <button type="button" class="b-flat" id="flat" disabled>平倉</button>
+        <button type="button" class="b-buy" id="buy">買進</button>
+      </div>
+    </div>
+    <div class="box run">
+      <div class="ctl">
+        <button type="button" class="play" id="play" aria-pressed="true">暫停</button>
+        <button type="button" id="step">下一根</button>
+        <button type="button" id="speed">1x</button>
+      </div>
+      <button type="button" class="settle" id="settle">結算本關</button>
+      <div class="keys">鍵盤：B 買　S 賣　C 平倉　空白鍵 暫停　→ 下一根</div>
+    </div>
+    <div class="log" id="log"><div class="none">還沒有交易</div></div>
+  </aside>
+</div>
+
+<!-- 關卡揭曉 -->
+<div class="ov" id="rev" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="revT">
+    <h3 id="revT">第 1 關結算，剛剛那檔是</h3>
+    <div class="ans" id="revAns"></div>
+    <div class="span num" id="revSpan"></div>
+    <canvas id="revCv"></canvas>
+    <div class="duo">
+      <div>你這一關<b class="num" id="revMe"></b></div>
+      <div>這關損益<b class="num" id="revPf"></b></div>
+    </div>
+    <div class="line" id="revLine"></div>
+    <div class="row"><button type="button" class="btn-g" id="revNext">下一關</button></div>
+  </div>
+</div>
+
+<!-- 最終成績 -->
+<div class="ov" id="fin" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="finT">
+    <h3 id="finT">三關打完，綜合戰力</h3>
+    <div class="power num" id="finP">0</div>
+    <div class="parts" id="finParts"></div>
+    <div class="rs" id="finRs"></div>
+    <div class="line" id="finLine"></div>
+    <div class="row">
+      <button type="button" class="btn-o" id="finCopy">複製戰績</button>
+      <button type="button" class="btn-o" id="finHome">回首頁</button>
+      <button type="button" class="btn-g" id="finAgain">再戰一場</button>
+    </div>
+  </div>
+</div>
+
+<div id="count" hidden><span>3</span></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   旺來交易挑戰賽 v5  —  純 HTML / JS，沒有框架，沒有後端也能玩
+   關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
+   所以直接雙擊 index.html 也能跑。
+   ===================================================================== */
+const VER = '5.3.0';
+const START = 10000000, ROUNDS = 3;
+const FEE = 0.001425;                    // 手續費，買賣都收
+const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
+const SPEEDS = [[700, '1x'], [350, '2x'], [140, '4x']];
+const DIR = {d: 'data/daily/', i: 'data/intra/'};
+const MODE_NAME = {d: '波段場', i: '當沖場'};
+/* 共用排行榜的網址。後端端點還沒上線之前會自動退回「這台裝置的紀錄」。 */
+const LB_API = 'https://web-production-e1521.up.railway.app/api/site/trade';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('tg_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v){ try { localStorage.setItem('tg_' + k, JSON.stringify(v)); } catch (_) {} }
+};
+const fmtP = p => p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2);
+const fmtWan = v => (v / 1e4).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const fmtInt = v => Math.round(v).toLocaleString('en-US');
+const fmtPow = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1500); }
+
+/* ---------------- 關卡載入 ---------------- */
+const IDX = {d: null, i: null};
+let epCatch = null;
+window.__IDX = (m, ids) => { IDX[m] = Array.isArray(ids) ? ids : []; };
+window.__EP = ep => { if (epCatch) epCatch(ep); };
+function loadScript(src){
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = () => { s.remove(); res(); };
+    s.onerror = () => { s.remove(); rej(new Error('載入失敗 ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+async function loadIndex(m){
+  if (IDX[m]) return IDX[m];
+  try { await loadScript(DIR[m] + 'index.js'); } catch (_) {}
+  if (!IDX[m]) IDX[m] = [];
+  return IDX[m];
+}
+let epQueue = Promise.resolve();
+function loadEpisode(m, remember = true){ const p = epQueue.then(() => loadEpisodeNow(m, remember)); epQueue = p.catch(() => {}); return p; }
+async function loadEpisodeNow(m, remember){
+  const ids = await loadIndex(m);
+  if (!ids.length) throw new Error('這個模式還沒有關卡資料');
+  let seen = store.get('seen_' + m, []);
+  let pool = ids.filter(id => seen.indexOf(id) < 0);
+  if (!pool.length){ seen = []; pool = ids.slice(); }
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  let got = null; epCatch = e => { got = e; };
+  try { await loadScript(DIR[m] + id + '.js'); } finally { epCatch = null; }
+  if (!got) throw new Error('關卡檔讀不到：' + id);
+  if (remember){ seen.push(id); store.set('seen_' + m, seen.slice(-Math.max(1, ids.length - 5))); }
+  return prep(got);
+}
+const sma = (a, n) => { const o = new Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++){ s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
+const ema = (a, n) => { const o = new Array(a.length), k = 2 / (n + 1); o[0] = a[0]; for (let i = 1; i < a.length; i++) o[i] = a[i] * k + o[i - 1] * (1 - k); return o; };
+function prep(ep){
+  try {
+    const raw = atob(String(ep.k).split('').reverse().join(''));
+    const who = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, ch => ch.charCodeAt(0))));
+    ep.code = String(who.c); ep.name = String(who.n);
+  } catch (_) { ep.code = '????'; ep.name = '未知'; }
+  ep.n = ep.c.length;
+  const day = ep.m === 'd';
+  ep.ma = day ? [[sma(ep.c, 5), '#8fb8ff', '5'], [sma(ep.c, 20), '#c79bff', '20'], [sma(ep.c, 60), '#6fd0b5', '60']]
+              : [[sma(ep.c, 5), '#8fb8ff', '5'], [sma(ep.c, 22), '#c79bff', '22'], [sma(ep.c, 60), '#6fd0b5', '60']];
+  const e12 = ema(ep.c, 12), e26 = ema(ep.c, 26);
+  ep.dif = e12.map((v, i) => v - e26[i]); ep.dea = ema(ep.dif, 9); ep.hist = ep.dif.map((v, i) => v - ep.dea[i]);
+  return ep;
+}
+function fmtT(ep, i){
+  const s = String(ep.t[i]);
+  return ep.m === 'd' ? s.slice(0, 4) + '/' + s.slice(4, 6) + '/' + s.slice(6, 8)
+                      : s.slice(0, 4) + '/' + s.slice(4, 6) + '/' + s.slice(6, 8) + ' ' + s.slice(8, 10) + ':' + s.slice(10, 12);
+}
+
+/* ---------------- K線圖（Canvas） ---------------- */
+const COL = {up: '#ec5148', down: '#2aa66d', gold: '#f0b429', grid: 'rgba(163,154,132,.13)', axis: '#8d846f', text: '#f4ecd9'};
+function sizeCanvas(cv){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  return {x, W, H};
+}
+/* o: {from, to, gap, marks, avg, panels, dates, signals, bare} */
+function drawChart(cv, ep, o){
+  const {x, W, H} = sizeCanvas(cv);
+  if (W < 40 || H < 40) return;
+  const axW = o.bare ? 0 : 52, from = o.from, to = o.to, n = to - from + 1 + (o.gap || 0);
+  const bw = (W - axW - 6) / n, X = i => (i - from) * bw + bw / 2 + 3;
+  const botPad = o.dates ? 18 : 4;
+  const pT = o.bare ? 6 : o.panels ? 34 : 10, pH = o.panels ? (H - pT - botPad) * 0.66 : H - pT - botPad;
+  const vT = pT + pH + 8, vH = o.panels ? (H - pT - botPad) * 0.13 : 0;
+  const mT = vT + vH + 8, mH = o.panels ? H - botPad - mT : 0;
+
+  let lo = Infinity, hi = -Infinity;
+  for (let i = from; i <= to; i++){ if (ep.l[i] < lo) lo = ep.l[i]; if (ep.h[i] > hi) hi = ep.h[i]; }
+  if (o.avg){ lo = Math.min(lo, o.avg); hi = Math.max(hi, o.avg); }
+  if (ep.g){
+    let glo = Infinity, ghi = -Infinity;
+    for (let i = from; i <= to; i++){ const g = ep.g[i]; if (g != null){ if (g < glo) glo = g; if (g > ghi) ghi = g; } }
+    if (glo >= lo * 0.86 && ghi <= hi * 1.14){ lo = Math.min(lo, glo); hi = Math.max(hi, ghi); }
+  }
+  const pad = (hi - lo) * 0.07 || hi * 0.01; lo -= pad; hi += pad;
+  const Y = p => pT + (hi - p) / (hi - lo) * pH;
+
+  x.font = '500 11px "Barlow Semi Condensed", sans-serif'; x.textBaseline = 'middle';
+  if (!o.bare){
+    x.strokeStyle = COL.grid; x.fillStyle = COL.axis; x.lineWidth = 1; x.textAlign = 'left';
+    for (let k = 0; k <= 4; k++){
+      const p = lo + (hi - lo) * k / 4, y = Math.round(Y(p)) + .5;
+      x.beginPath(); x.moveTo(0, y); x.lineTo(W - axW, y); x.stroke();
+      x.fillText(fmtP(p), W - axW + 6, y);
+    }
+  }
+  x.save(); x.beginPath(); x.rect(0, pT - 4, W - axW, pH + 8); x.clip();
+  const line = (arr, color, w, glow) => {
+    x.beginPath(); let on = false;
+    for (let i = from; i <= to; i++){ const v = arr[i]; if (v == null){ on = false; continue; } if (on) x.lineTo(X(i), Y(v)); else { x.moveTo(X(i), Y(v)); on = true; } }
+    x.strokeStyle = color; x.lineWidth = w; x.lineJoin = 'round';
+    if (glow){ x.shadowColor = color; x.shadowBlur = 10; }
+    x.stroke(); x.shadowBlur = 0;
+  };
+  if (!o.bare) ep.ma.forEach(m => line(m[0], m[1], 1, false));
+  const cw = Math.max(1, Math.min(bw * 0.72, 14));
+  for (let i = from; i <= to; i++){
+    const up = ep.c[i] >= ep.o[i], cx = X(i);
+    x.strokeStyle = x.fillStyle = up ? COL.up : COL.down; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(Math.round(cx) + .5, Y(ep.h[i])); x.lineTo(Math.round(cx) + .5, Y(ep.l[i])); x.stroke();
+    const y1 = Y(Math.max(ep.o[i], ep.c[i])), y2 = Y(Math.min(ep.o[i], ep.c[i]));
+    x.fillRect(cx - cw / 2, y1, cw, Math.max(1, y2 - y1));
+  }
+  if (ep.g) line(ep.g, COL.gold, o.bare ? 2 : 2.6, true);
+  if (o.avg){
+    x.setLineDash([5, 4]); x.strokeStyle = 'rgba(244,236,217,.75)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(0, Y(o.avg)); x.lineTo(W - axW, Y(o.avg)); x.stroke(); x.setLineDash([]);
+  }
+  if (o.signals){
+    for (let i = Math.max(from, 1); i <= to; i++){
+      const s = signalAt(ep, i); if (!s) continue;
+      x.fillStyle = s > 0 ? COL.up : COL.down; x.globalAlpha = .55;
+      x.beginPath(); x.arc(X(i), s > 0 ? Y(ep.l[i]) + 9 : Y(ep.h[i]) - 9, 2.4, 0, 6.3); x.fill(); x.globalAlpha = 1;
+    }
+  }
+  (o.marks || []).forEach(m => {
+    if (m.i < from || m.i > to) return;
+    const cx = X(m.i), buy = m.s > 0, y = buy ? Y(ep.l[m.i]) + 7 : Y(ep.h[m.i]) - 7, k = buy ? 1 : -1;
+    x.fillStyle = buy ? COL.up : COL.down; x.strokeStyle = '#12100b'; x.lineWidth = 1.5;
+    x.beginPath(); x.moveTo(cx, y); x.lineTo(cx - 6, y + 10 * k); x.lineTo(cx + 6, y + 10 * k); x.closePath(); x.fill(); x.stroke();
+  });
+  x.restore();
+
+  if (!o.bare){
+    const p = ep.c[to], y = clamp(Y(p), pT, pT + pH), up = ep.c[to] >= ep.o[to];
+    x.fillStyle = up ? COL.up : COL.down; x.fillRect(W - axW + 1, y - 9, axW - 3, 18);
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = '700 12px "Barlow Semi Condensed", sans-serif'; x.fillText(fmtP(p), W - axW + 6, y + .5);
+    if (o.avg){ x.fillStyle = COL.text; x.font = '500 11px "Noto Sans TC", sans-serif'; x.textAlign = 'right'; x.fillText('成本 ' + fmtP(o.avg), W - axW - 6, Y(o.avg) - 8); }
+  }
+  if (o.panels){
+    let vm = 0; for (let i = from; i <= to; i++) if (ep.q[i] > vm) vm = ep.q[i];
+    for (let i = from; i <= to; i++){
+      x.fillStyle = ep.c[i] >= ep.o[i] ? 'rgba(236,81,72,.6)' : 'rgba(42,166,109,.6)';
+      const h = vm ? ep.q[i] / vm * vH : 0; x.fillRect(X(i) - cw / 2, vT + vH - h, cw, h);
+    }
+    let mm = 1e-9; for (let i = from; i <= to; i++) mm = Math.max(mm, Math.abs(ep.hist[i]), Math.abs(ep.dif[i]), Math.abs(ep.dea[i]));
+    const MY = v => mT + mH / 2 - v / mm * (mH / 2 - 2);
+    x.strokeStyle = COL.grid; x.beginPath(); x.moveTo(0, Math.round(MY(0)) + .5); x.lineTo(W - axW, Math.round(MY(0)) + .5); x.stroke();
+    for (let i = from; i <= to; i++){
+      const v = ep.hist[i]; x.fillStyle = v >= 0 ? 'rgba(236,81,72,.75)' : 'rgba(42,166,109,.75)';
+      x.fillRect(X(i) - cw / 2, Math.min(MY(0), MY(v)), cw, Math.max(1, Math.abs(MY(v) - MY(0))));
+    }
+    const l2 = (arr, c) => { x.beginPath(); for (let i = from; i <= to; i++){ if (i === from) x.moveTo(X(i), MY(arr[i])); else x.lineTo(X(i), MY(arr[i])); } x.strokeStyle = c; x.lineWidth = 1; x.stroke(); };
+    l2(ep.dif, '#f0b429'); l2(ep.dea, '#8fb8ff');
+    x.fillStyle = COL.axis; x.font = '500 11px "Noto Sans TC", sans-serif'; x.textAlign = 'left';
+    x.fillText('量', W - axW + 6, vT + vH / 2); x.fillText('MACD', W - axW + 6, mT + mH / 2);
+  }
+  if (o.dates){
+    x.fillStyle = COL.axis; x.font = '500 11px "Barlow Semi Condensed", sans-serif'; x.textBaseline = 'alphabetic';
+    x.textAlign = 'left'; x.fillText(fmtT(ep, from), 4, H - 5);
+    x.textAlign = 'right'; x.fillText(fmtT(ep, to), W - axW - 4, H - 5);
+  }
+  return {X, Y, W, H, axW};
+}
+/* 當沖場的圖上提示：短均在長均上且動能放大＝轉強；反過來＝轉弱。只是描述，不是指令。 */
+function signalAt(ep, i){
+  const a = ep.ma[0][0], b = ep.ma[1][0];
+  if (i < 2 || a[i] == null || b[i] == null || b[i - 1] == null) return 0;
+  const slope = b[i] - b[i - 1], h = ep.hist[i], h0 = ep.hist[i - 1];
+  if (a[i] > b[i] && slope > 0 && h > 0 && h > h0) return 1;
+  if (a[i] < b[i] && slope < 0 && h < 0 && h < h0) return -1;
+  return 0;
+}
+function hintText(ep, i){
+  if (ep.m === 'd' && ep.g && ep.g[i] != null){
+    const above = ep.c[i] >= ep.g[i]; let n = 1;
+    while (i - n >= 0 && ep.g[i - n] != null && (ep.c[i - n] >= ep.g[i - n]) === above) n++;
+    const dist = (ep.c[i] / ep.g[i] - 1) * 100, k = i >= 10 && ep.g[i - 10] != null ? (ep.g[i] / ep.g[i - 10] - 1) * 100 : 0;
+    const bend = k > 0.4 ? '上彎' : k < -0.4 ? '下彎' : '走平';
+    return '價格在生命線' + (above ? '上方' : '下方') + '第 ' + n + ' 天，距離 ' + sgn(dist, 1) + '%　生命線' + bend;
+  }
+  const s = signalAt(ep, i), b = ep.ma[1][0];
+  if (s > 0) return '轉強：短均在上、動能放大';
+  if (s < 0) return '轉弱：短均在下、動能轉負';
+  if (b[i] != null && b[i - 1] != null && b[i] > b[i - 1]) return '中期均線向上，短線整理中';
+  return '方向不明，震盪中';
+}
+
+/* ---------------- 特效與音效 ----------------
+   買進：紅色衝擊波＋火花往上；放空：綠色衝擊波＋火花往下。
+   平倉賺錢：金幣噴出、大字跳損益，單筆賺 5% 以上加碼噴鳳梨；賠錢：畫面一震、碎片掉落。
+   音效用 WebAudio 現場合成，不用載任何音檔。 */
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+const SFX = {
+  ctx: null, on: !!store.get('snd', true),
+  ac(){ if (!SFX.on) return null; try { SFX.ctx = SFX.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return SFX.ctx; } catch (_) { return null; } },
+  tone(f, at, d, type, vol, f2){
+    const c = SFX.ac(); if (!c) return;
+    try {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (_) {}
+  },
+  buy(){ SFX.tone(523, 0, .09); SFX.tone(784, .07, .16); },
+  sell(){ SFX.tone(659, 0, .09); SFX.tone(440, .07, .16); },
+  /* 人聲：鋸齒波過三個共振峰濾波器，嘴型從「ㄨ」滑到「ㄚ」就是「哇」。
+     kind 'wa'＝賠錢的「哇～」（音高一路往下掉、尾巴發抖）；'wahoo'＝賺錢的「挖呼！」（「呼」跳高往上揚）。
+     想換成自己錄的聲音：放 sfx/wa.mp3、sfx/wahoo.mp3 進來就會優先用。 */
+  clip: {},
+  voice(kind, ctx){
+    if (!ctx && SFX.on && SFX.clip[kind]){ try { const a = SFX.clip[kind].cloneNode(); a.volume = .9; a.play().catch(() => {}); return; } catch (_) {} }
+    const c = ctx || SFX.ac(); if (!c) return;
+    try {
+      const t = c.currentTime + .02, osc = c.createOscillator(), out = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+      osc.type = 'sawtooth'; out.gain.value = 0.0001; out.connect(c.destination);
+      vib.frequency.value = 6.5; vg.gain.value = 0; vib.connect(vg); vg.connect(osc.frequency);
+      const fs = [[9, 1], [11, .6], [13, .22]].map(a => { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.Q.value = a[0]; g.gain.value = a[1]; osc.connect(f); f.connect(g); g.connect(out); return f.frequency; });
+      const U = [400, 850, 2700], A = [950, 1450, 2900], O = [560, 980, 2700], HOO = [520, 900, 2600];
+      const vow = (v, at, ramp) => fs.forEach((f, i) => { if (ramp) f.linearRampToValueAtTime(v[i], at); else f.setValueAtTime(v[i], at); });
+      const P = osc.frequency, Gn = out.gain; let end;
+      if (kind === 'wa'){
+        const V = .6;
+        vow(U, t); vow(A, t + .09, 1); vow(A, t + .55, 1); vow(O, t + .95, 1);
+        P.setValueAtTime(430, t); P.linearRampToValueAtTime(560, t + .1); P.linearRampToValueAtTime(480, t + .4); P.exponentialRampToValueAtTime(250, t + .95);
+        vg.gain.setValueAtTime(0, t + .15); vg.gain.linearRampToValueAtTime(24, t + .6);
+        Gn.setValueAtTime(0.0001, t); Gn.exponentialRampToValueAtTime(V, t + .05); Gn.setValueAtTime(V, t + .5); Gn.linearRampToValueAtTime(V * .7, t + .8); Gn.exponentialRampToValueAtTime(0.0001, t + 1.02);
+        end = t + 1.05;
+      } else {
+        const V = .5, h = t + .25;
+        vow(U, t); vow(A, t + .06, 1); vow(A, t + .16, 1);
+        P.setValueAtTime(360, t); P.linearRampToValueAtTime(480, t + .15);
+        Gn.setValueAtTime(0.0001, t); Gn.exponentialRampToValueAtTime(V, t + .03); Gn.setValueAtTime(V, t + .13); Gn.exponentialRampToValueAtTime(0.0001, t + .21);
+        vow(HOO, h - .02); P.setValueAtTime(640, h - .02); P.linearRampToValueAtTime(900, h + .13); P.linearRampToValueAtTime(835, h + .45);
+        vg.gain.setValueAtTime(0, h + .16); vg.gain.linearRampToValueAtTime(15, h + .4);
+        Gn.setValueAtTime(0.0001, h - .01); Gn.exponentialRampToValueAtTime(V * 1.5, h + .05); Gn.setValueAtTime(V * 1.5, h + .3); Gn.exponentialRampToValueAtTime(0.0001, h + .52);
+        const nb = c.createBuffer(1, Math.floor(c.sampleRate * .14), c.sampleRate), d = nb.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const ns = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain();
+        ns.buffer = nb; nf.type = 'bandpass'; nf.frequency.value = 1100; nf.Q.value = .8;
+        ng.gain.setValueAtTime(0.0001, h - .06); ng.gain.exponentialRampToValueAtTime(.06, h); ng.gain.exponentialRampToValueAtTime(0.0001, h + .08);
+        ns.connect(nf); nf.connect(ng); ng.connect(c.destination); ns.start(h - .06);
+        end = h + .56;
+      }
+      osc.start(t); vib.start(t); osc.stop(end); vib.stop(end);
+    } catch (_) {}
+  },
+  win(tier){ SFX.voice('wahoo'); SFX.SCALE.slice(0, Math.min(tier, 8)).forEach((f, i) => SFX.tone(f, .62 + i * .08, .3, 'sine', .07)); },
+  SCALE: [1047, 1319, 1568, 2093, 2637, 3136, 4186, 5274],
+  ping(m){ const f = SFX.SCALE[Math.min(m - 1, 7)]; SFX.tone(f, 0, .12, 'sine', .08); SFX.tone(f * 1.5, .09, .3, 'sine', .07); },
+  lose(){ SFX.voice('wa'); },
+  beep(hi){ SFX.tone(hi ? 1175 : 587, 0, hi ? .25 : .1, 'square', .05); },
+  reveal(){ SFX.tone(392, 0, .1); SFX.tone(523, .09, .1); SFX.tone(659, .18, .1); SFX.tone(784, .27, .3); },
+  fanfare(){ [523, 659, 784, 1047, 784, 1047].forEach((f, i) => SFX.tone(f, i * .11, i === 5 ? .5 : .14, 'triangle', .12)); },
+  paint(){ const b = $('snd'); b.textContent = SFX.on ? '音效開' : '音效關'; b.setAttribute('aria-pressed', SFX.on ? 'true' : 'false'); }
+};
+['wa', 'wahoo'].forEach(k => { try { const a = new Audio(); a.preload = 'auto'; a.addEventListener('canplaythrough', () => { SFX.clip[k] = a; }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/' + k + '.mp3'; } catch (_) {} });
+const buzz = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (_) {} };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+const FX = {
+  ps: [], raf: 0, last: 0,
+  add(p, delay){ p.t = -(delay || 0); FX.ps.push(p); if (!FX.raf){ FX.last = performance.now(); FX.raf = requestAnimationFrame(FX.loop); } },
+  clear(){ FX.ps = []; $('pop').classList.remove('on'); const st = $('cv').parentNode; st.classList.remove('fl-up', 'fl-dn', 'fl-win', 'shake'); },
+  loop(now){
+    const {x, W, H} = sizeCanvas($('fx')), dt = clamp((now - FX.last) / 1000, 0, .05); FX.last = now;
+    FX.ps = FX.ps.filter(p => (p.t += dt) < p.life);
+    for (const p of FX.ps){
+      if (p.t < 0) continue;
+      const k = p.t / p.life;
+      if (p.vx != null){ p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.vr) p.rot += p.vr * dt; }
+      x.globalAlpha = p.kind === 'ring' ? 1 - k : k > .7 ? (1 - k) / .3 : 1;
+      if (p.kind === 'ring'){
+        const e = 1 - Math.pow(1 - k, 3); x.strokeStyle = p.color; x.lineWidth = 1 + 4 * (1 - k);
+        x.beginPath(); x.arc(p.x, p.y, Math.max(1, p.r0 + (p.r1 - p.r0) * e), 0, 6.2832); x.stroke();
+      } else if (p.kind === 'spark'){
+        x.strokeStyle = p.color; x.lineWidth = p.size; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); x.stroke();
+      } else if (p.kind === 'coin'){
+        const w = Math.max(.12, Math.abs(Math.cos(p.rot)));
+        x.fillStyle = '#f0b429'; x.strokeStyle = '#8a6208'; x.lineWidth = 1.5;
+        x.beginPath(); x.ellipse(p.x, p.y, p.size * w, p.size, 0, 0, 6.2832); x.fill(); x.stroke();
+        x.fillStyle = '#ffe9a6'; x.beginPath(); x.ellipse(p.x - p.size * .2 * w, p.y - p.size * .25, p.size * .28 * w, p.size * .28, 0, 0, 6.2832); x.fill();
+      } else if (p.kind === 'emoji'){
+        x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.font = p.size + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.text, 0, 0); x.restore();
+      } else if (p.kind === 'shard'){
+        x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.color; x.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); x.restore();
+      } else if (p.kind === 'rays'){
+        x.save(); x.translate(p.x, p.y); x.rotate(p.t * .9); x.globalAlpha = .2 * Math.sin(Math.PI * k); x.fillStyle = COL.gold;
+        for (let i = 0; i < 12; i++){ x.rotate(6.2832 / 12); x.beginPath(); x.moveTo(0, 0); x.lineTo(p.size, -p.size * .11); x.lineTo(p.size, p.size * .11); x.closePath(); x.fill(); }
+        x.restore();
+      } else if (p.kind === 'text'){
+        x.font = '900 15px "Noto Sans TC", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.lineWidth = 4; x.strokeStyle = '#12100b'; x.lineJoin = 'round'; const y = p.y - 46 * (1 - Math.pow(1 - k, 2));
+        x.strokeText(p.text, p.x, y); x.fillStyle = p.color; x.fillText(p.text, p.x, y);
+      }
+    }
+    x.globalAlpha = 1;
+    FX.raf = FX.ps.length ? requestAnimationFrame(FX.loop) : 0;
+  },
+  pop(main, sub, c){
+    const el = $('pop'); el.textContent = '';
+    const b = document.createElement('b'); b.textContent = main; b.className = c; el.appendChild(b);
+    if (sub){ const s = document.createElement('span'); s.textContent = sub; el.appendChild(s); }
+    again(el, 'on');
+  },
+  /* e: {side, p, closed, opened, pnl, roi} */
+  trade(e){
+    const g = G && G.geo, st = $('cv').parentNode, up = e.side > 0, col = up ? COL.up : COL.down;
+    const px = g ? clamp(g.X(G.i), 30, g.W - 30) : st.clientWidth / 2, py = g ? clamp(g.Y(e.p), 40, g.H - 40) : st.clientHeight / 2;
+    again($(up ? 'buy' : 'sell'), 'hit');
+    const lots = q => q / 1000 + ' 張';
+    if (e.closed){
+      /* 這一筆每多賺 10% 就多疊一層特效：tier 0＝金幣，1＝噴鳳梨，2＝煙火，3＝金幣雨，4＝金色光芒，5＝鳳梨雨，6 以上每級再加一發煙火 */
+      const win = e.pnl > 0, tier = win ? Math.floor(e.roi / 10) : 0;
+      const title = ['', '漂亮', '神準', '狙擊手', '股神附身', '旺來！'][Math.min(tier, 5)];
+      G.streak = win ? (G.streak || 0) + 1 : 0;
+      FX.pop(sgn(e.pnl / 1e4, 1) + ' 萬', sgn(e.roi) + '%' + (title ? '　' + title : '') + (G.streak >= 2 ? '　連勝 ×' + G.streak : ''), cls(e.pnl));
+      again($('eq'), win ? 'gain' : 'lose'); $('eq').classList.remove(win ? 'lose' : 'gain');
+      if (win){
+        SFX.win(tier); buzz(tier ? [15, 40, 15, 40, 30] : [12, 40, 18]); again(st, 'fl-win');
+        if (!REDUCE){
+          const W = g ? g.W : st.clientWidth, H = g ? g.H : st.clientHeight;
+          const n = Math.round(clamp(8 + e.roi * 3, 8, 40));
+          for (let i = 0; i < n; i++){ const a = rnd(-2.6, -.54), v = rnd(240, 560); FX.add({kind: 'coin', x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1100, rot: rnd(0, 6), vr: rnd(6, 16), size: rnd(5, 8), life: rnd(.9, 1.5)}); }
+          FX.add({kind: 'ring', x: px, y: py, r0: 6, r1: tier ? 150 : 90, color: COL.gold, life: .6});
+          if (tier >= 1) for (let i = 0; i < 10; i++){ const a = rnd(-2.3, -.84), v = rnd(320, 640); FX.add({kind: 'emoji', text: '🍍', x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1000, rot: rnd(-.5, .5), vr: rnd(-5, 5), size: rnd(22, 34), life: rnd(1.2, 1.8)}); }
+          if (tier >= 2){
+            const shots = 2 + Math.min(Math.max(0, tier - 5), 6), cols = [COL.gold, COL.up, '#ffd978', '#8fb8ff', '#c79bff', '#6fd0b5'];
+            for (let k = 0; k < shots; k++){
+              const fx0 = rnd(W * .12, W * .88), fy0 = rnd(H * .1, H * .45), dl = .15 + k * .22, c1 = cols[k % cols.length], c2 = cols[(k + 2) % cols.length];
+              FX.add({kind: 'ring', x: fx0, y: fy0, r0: 3, r1: 60, color: c1, life: .45}, dl);
+              for (let i = 0; i < 26; i++){ const a = rnd(0, 6.2832), v = rnd(90, 330); FX.add({kind: 'spark', x: fx0, y: fy0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 220, size: rnd(1.6, 2.8), color: i % 2 ? c1 : c2, life: rnd(.6, 1.05)}, dl); }
+            }
+          }
+          if (tier >= 3) for (let i = 0; i < 44; i++) FX.add({kind: 'coin', x: rnd(0, W), y: -12, vx: rnd(-30, 30), vy: rnd(160, 380), g: 520, rot: rnd(0, 6), vr: rnd(6, 16), size: rnd(5, 9), life: rnd(1.5, 2.2)}, rnd(0, .7));
+          if (tier >= 4) FX.add({kind: 'rays', x: W / 2, y: H * .26, size: Math.max(W, H) * .75, life: 1.6});
+          if (tier >= 5) for (let i = 0; i < 22; i++) FX.add({kind: 'emoji', text: '🍍', x: rnd(0, W), y: -20, vx: rnd(-40, 40), vy: rnd(140, 320), g: 480, rot: rnd(-.6, .6), vr: rnd(-4, 4), size: rnd(24, 40), life: rnd(1.7, 2.4)}, rnd(.1, .9));
+        }
+      } else {
+        SFX.lose(); buzz(35);
+        if (!REDUCE){
+          again(st, 'shake');
+          for (let i = 0; i < 16; i++) FX.add({kind: 'shard', x: px + rnd(-8, 8), y: py, vx: rnd(-150, 150), vy: rnd(-160, 60), g: 900, rot: rnd(0, 6), vr: rnd(-9, 9), size: rnd(6, 12), color: i % 3 ? '#6f6857' : COL.down, life: rnd(.7, 1.1)});
+        }
+      }
+      FX.add({kind: 'text', text: (up ? '回補 ' : '賣出 ') + lots(e.closed), x: px, y: py - 16, color: '#f4ecd9', life: 1});
+    }
+    if (e.opened){
+      if (!e.closed){ (up ? SFX.buy : SFX.sell)(); buzz(12); again(st, up ? 'fl-up' : 'fl-dn'); }
+      FX.add({kind: 'text', text: (up ? '買進 ' : '放空 ') + lots(e.opened), x: px, y: py - (e.closed ? 38 : 16), color: col, life: 1.1});
+      if (!REDUCE){
+        FX.add({kind: 'ring', x: px, y: py, r0: 4, r1: 70, color: col, life: .5});
+        FX.add({kind: 'ring', x: px, y: py, r0: 2, r1: 36, color: COL.gold, life: .38});
+        const d = up ? -1 : 1;
+        for (let i = 0; i < 18; i++){ const a = rnd(-1.05, 1.05); const v = rnd(160, 420); FX.add({kind: 'spark', x: px, y: py, vx: Math.sin(a) * v, vy: d * Math.cos(a) * v, g: d * -260, size: rnd(1.5, 2.6), color: i % 3 ? col : COL.gold, life: rnd(.35, .7)}); }
+      }
+    }
+  }
+};
+/* 抱著的那筆單，未實現獲利每跨過一個 10% 就叮一聲、跳一個「+N0%」 */
+function milestone(){
+  if (!G || !G.pos){ if (G) G.mile = 0; return; }
+  const p = price(), roi = (p / G.avg - 1) * Math.sign(G.pos) * 100, m = Math.max(0, Math.floor(roi / 10));
+  if (m > (G.mile || 0)){
+    const g = G.geo, px = g ? clamp(g.X(G.i), 30, g.W - 30) : 100, py = g ? clamp(g.Y(p), 40, g.H - 40) : 100;
+    SFX.ping(m); buzz(10);
+    FX.add({kind: 'text', text: '+' + m * 10 + '%', x: px - 6, y: py - 18, color: COL.gold, life: 1.2});
+    if (!REDUCE){
+      FX.add({kind: 'ring', x: px, y: py, r0: 4, r1: 46 + m * 8, color: COL.gold, life: .5});
+      for (let i = 0; i < 6 + m * 3; i++){ const a = rnd(0, 6.2832), v = rnd(80, 240); FX.add({kind: 'spark', x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 200, size: rnd(1.4, 2.4), color: i % 2 ? COL.gold : '#ffd978', life: rnd(.4, .75)}); }
+    }
+  }
+  G.mile = m;
+}
+function scramble(set, final, pool, ms){
+  if (REDUCE || !final){ set(final); return; }
+  const t0 = performance.now();
+  (function step(now){
+    const k = Math.min(1, (now - t0) / ms), n = Math.floor(final.length * k); let s = final.slice(0, n);
+    for (let i = n; i < final.length; i++) s += pool[Math.floor(Math.random() * pool.length)];
+    set(k < 1 ? s : final); if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+function countUp(el, to, ms){
+  if (REDUCE){ el.textContent = fmtPow(to); return; }
+  const t0 = performance.now();
+  (function step(now){ const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtPow(k < 1 ? Math.round(to * e * 10) / 10 : to); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+
+/* ---------------- 遊戲狀態 ---------------- */
+let G = null;
+const equity = p => G.cash + G.pos * p;
+const price = () => G.ep.c[G.i];
+/* 還能再開幾張：部位市值不能超過總資產。放空那一邊要多留證交稅；沒指定方向時用保守的算法。 */
+function maxOpenLots(p, side){ const free = equity(p) - Math.abs(G.pos) * p, rate = FEE + (side > 0 ? 0 : TAX[G.mode]); return Math.max(0, Math.floor(free / (p * 1000 * (1 + rate)))); }
+function cashFlow(side, p, q){
+  const amt = p * q, fee = amt * FEE, tax = side < 0 ? amt * TAX[G.mode] : 0;
+  G.cash += -side * amt - fee - tax; G.costs += fee + tax;
+}
+/* side: +1 買、-1 賣。先平掉反向部位，剩下的才開新倉。 */
+function order(side, lots, closeOnly, quiet){
+  if (!G || G.busy) return false;
+  const p = price(); let sh = Math.round(lots) * 1000;
+  if (!(sh > 0)){ toast('先輸入張數'); return false; }
+  let did = false; const ev = {side, p, closed: 0, opened: 0, pnl: 0, roi: 0};
+  if (G.pos !== 0 && Math.sign(G.pos) !== side){
+    const dir = Math.sign(G.pos), q = Math.min(Math.abs(G.pos), sh);
+    const pnl = (p - G.avg) * q * dir, roi = (p / G.avg - 1) * dir * 100;
+    cashFlow(side, p, q); G.pos += side * q; sh -= q; did = true;
+    G.rets.push(roi); if (pnl > 0) G.wins++;
+    ev.closed = q; ev.pnl = pnl; ev.roi = roi;
+    addLog((dir > 0 ? '賣出' : '回補') + ' ' + q / 1000 + ' 張', p, pnl, roi);
+    if (G.pos === 0) G.avg = 0;
+  }
+  if (sh > 0 && !closeOnly){
+    const q = Math.min(sh, maxOpenLots(p, side) * 1000);
+    if (q <= 0){ if (!did){ toast('資金不夠再加 1 張'); return false; } }
+    else {
+      G.avg = (G.avg * Math.abs(G.pos) + p * q) / (Math.abs(G.pos) + q);
+      cashFlow(side, p, q); G.pos += side * q; did = true; ev.opened = q;
+      addLog((side > 0 ? '買進' : '放空') + ' ' + q / 1000 + ' 張', p);
+      if (q < sh) toast('資金只夠 ' + q / 1000 + ' 張，已成交');
+    }
+  }
+  if (did){ G.marks.push({i: G.i, s: side}); render(); if (!quiet) FX.trade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
+  return did;
+}
+function addLog(what, p, pnl, roi){
+  G.log.unshift({what, p, pnl, roi});
+  const el = $('log'); el.textContent = '';
+  G.log.slice(0, 40).forEach(r => {
+    const d = document.createElement('div'), b = document.createElement('b');
+    d.textContent = r.what + ' @ '; b.textContent = fmtP(r.p); d.appendChild(b);
+    if (r.pnl != null){ const s = document.createElement('span'); s.className = cls(r.pnl); s.textContent = '　' + sgn(r.pnl / 1e4, 1) + ' 萬（' + sgn(r.roi) + '%）'; d.appendChild(s); }
+    el.appendChild(d);
+  });
+}
+
+/* ---------------- 畫面更新 ---------------- */
+function viewRange(){
+  const cv = $('cv'), W = cv.clientWidth, bw = W < 560 ? 5.2 : W < 900 ? 7 : 8.5, gap = 3;
+  const n = Math.max(30, Math.floor((W - 58) / bw));
+  return {from: Math.max(0, G.i - n + 1 + gap), to: G.i, gap};
+}
+function render(){
+  if (!G || !G.ep) return;
+  const ep = G.ep, p = price(), eq = equity(p), v = viewRange();
+  G.geo = drawChart($('cv'), ep, {from: v.from, to: v.to, gap: v.gap, marks: G.marks, avg: G.pos ? G.avg : 0, panels: true, signals: G.hints && ep.m === 'i'});
+  const roi = (eq / START - 1) * 100, upl = G.pos ? (p - G.avg) * G.pos : 0;
+  const e = $('eq'); e.textContent = fmtWan(eq);
+  const sm = document.createElement('small'); sm.textContent = '萬　' + sgn(roi) + '%'; sm.className = cls(roi); e.appendChild(sm);
+  const u = $('upl'); u.textContent = G.pos ? sgn(upl / 1e4, 1) + ' 萬' : '0'; u.className = 'num ' + cls(upl);
+  const pv = $('posv'); pv.textContent = G.pos ? (G.pos > 0 ? '多 ' : '空 ') + Math.abs(G.pos) / 1000 + ' 張' : '空手'; pv.className = 'num ' + (G.pos > 0 ? 'up' : G.pos < 0 ? 'down' : '');
+  $('avgv').textContent = G.pos ? fmtP(G.avg) : '－';
+  $('cashv').textContent = fmtWan(Math.max(0, eq - Math.abs(G.pos) * p)) + ' 萬';
+  const prev = ep.c[G.i - 1] || p, ch = (p / prev - 1) * 100;
+  $('price').textContent = fmtP(p); $('price').className = 'p num ' + cls(ch);
+  $('chg').textContent = sgn(ch) + '%'; $('chg').className = 'c num ' + cls(ch);
+  $('buy').textContent = G.pos < 0 ? '回補' : '買進';
+  $('sell').textContent = G.pos > 0 ? '賣出' : '放空';
+  $('flat').disabled = !G.pos;
+  $('cap').textContent = '還能再開 ' + maxOpenLots(p) + ' 張';
+  const done = G.i - (ep.lead - 1), all = ep.n - ep.lead;
+  $('prog').style.width = (done / all * 100).toFixed(1) + '%';
+  $('left').textContent = '剩 ' + (all - done) + ' 根';
+  $('rd').textContent = '第 ' + G.round + ' / ' + ROUNDS + ' 關';
+  if (G.hints) $('hint').textContent = hintText(ep, G.i);
+}
+function setPlaying(on){
+  if (!G) return;
+  G.playing = on; clearInterval(G.timer); G.timer = null;
+  $('play').textContent = on ? '暫停' : '播放'; $('play').setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) G.timer = setInterval(tick, SPEEDS[G.speed][0]);
+}
+function tick(){
+  if (!G || G.busy || !G.ep) return;
+  if (G.i >= G.ep.n - 1){ settle(true); return; }
+  G.i++;
+  if (equity(price()) <= 0){ render(); bust(); return; }
+  render(); milestone();
+  if (G.i >= G.ep.n - 1) settle(true);
+}
+
+/* ---------------- 關卡流程 ---------------- */
+function countdown(){
+  return new Promise(res => {
+    const c = $('count'); let n = 3; c.hidden = false;
+    const show = () => { c.textContent = ''; const s = document.createElement('span'); s.textContent = n; c.appendChild(s); SFX.beep(false); };
+    show();
+    const t = setInterval(() => { n--; if (n <= 0){ clearInterval(t); c.hidden = true; SFX.beep(true); res(); } else show(); }, 800);
+  });
+}
+async function startRound(){
+  G.busy = true; setPlaying(false);
+  try { G.ep = await loadEpisode(G.mode); }
+  catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; goHome(); return; }
+  G.i = G.ep.lead - 1; G.pos = 0; G.avg = 0; G.marks = []; G.log = []; G.roundStart = G.cash; FX.clear();
+  $('log').innerHTML = '<div class="none">還沒有交易</div>';
+  const lg = $('legend'); lg.textContent = '';
+  const add = (c, t) => { const i = document.createElement('i'); i.style.background = c; lg.appendChild(i); lg.appendChild(document.createTextNode(t)); };
+  if (G.ep.g) add(COL.gold, G.mode === 'd' ? '生命線' : '長均線');
+  G.ep.ma.forEach(m => add(m[1], m[2]));
+  $('hint').hidden = !G.hints; $('cv').parentNode.classList.toggle('has-hint', G.hints);
+  $('home').hidden = true; $('game').hidden = false;
+  render();
+  await countdown();
+  if (!G) return;
+  G.busy = false; setPlaying(true);
+}
+function settle(auto){
+  if (!G || G.busy || !G.ep) return;
+  setPlaying(false);
+  if (G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true, true);
+  G.busy = true; FX.clear();
+  const ep = G.ep, eq = G.cash, me = (eq / G.roundStart - 1) * 100, pf = eq - G.roundStart;
+  G.rounds.push({code: ep.code, name: ep.name, from: fmtT(ep, ep.lead - 1), to: fmtT(ep, G.i), me, pf});
+  showReveal(ep, me, pf, eq, auto);
+}
+function showReveal(ep, me, pf, eq, auto){
+  $('revT').textContent = '第 ' + G.round + ' 關' + (auto ? '走完' : '結算') + '，剛剛那檔是';
+  const a = $('revAns'); a.textContent = ''; const sm = document.createElement('small'), nm = document.createTextNode(''); a.appendChild(sm); a.appendChild(nm);
+  scramble(v => { sm.textContent = v; }, ep.code, '0123456789', 450); scramble(v => { nm.nodeValue = v; }, ep.name, '金木水火土電光科技股聯華新大台', 750);
+  SFX.reveal();
+  $('revSpan').textContent = fmtT(ep, ep.lead - 1) + ' － ' + fmtT(ep, G.i);
+  const m = $('revMe'); m.textContent = sgn(me) + '%'; m.className = 'num ' + cls(me);
+  const b = $('revPf'); b.textContent = sgn(pf / 1e4, 1) + ' 萬'; b.className = 'num ' + cls(pf);
+  $('revLine').textContent = '';
+  const ln = $('revLine'), bb = document.createElement('b'); bb.textContent = fmtWan(eq) + ' 萬';
+  ln.appendChild(document.createTextNode('目前資產 ')); ln.appendChild(bb);
+  $('revNext').textContent = G.round >= ROUNDS ? '看最終成績' : '帶著資產進下一關';
+  $('rev').hidden = false;
+  requestAnimationFrame(() => drawChart($('revCv'), ep, {from: Math.max(0, ep.lead - 40), to: G.i, gap: 1, marks: G.marks, dates: true}));
+}
+function nextAfterReveal(){
+  $('rev').hidden = true;
+  if (!G) return;
+  if (G.round >= ROUNDS){ finish(false); return; }
+  G.round++; G.busy = false; startRound();
+}
+function bust(){
+  setPlaying(false); G.busy = true;
+  const ep = G.ep;
+  G.rounds.push({code: ep.code, name: ep.name, from: fmtT(ep, ep.lead - 1), to: fmtT(ep, G.i), me: -100, pf: -G.roundStart});
+  G.cash = 0; G.pos = 0; FX.clear();
+  finish(true);
+}
+function score(){
+  const eq = Math.max(0, G.cash), sniper = G.rets.length ? G.rets.reduce((a, b) => a + b, 0) / G.rets.length : 0;
+  const roi = (eq / START - 1) * 100, profit = eq - START, wan = profit / 1e4;
+  return {sniper, roi, profit, parts: [sniper * 40, roi * 30, wan * 9], power: Math.round((sniper * 40 + roi * 30 + wan * 9) * 10) / 10,
+          trades: G.rets.length, wins: G.wins};
+}
+function finish(busted){
+  const s = score();
+  $('finT').textContent = busted ? '資金歸零，第 ' + G.round + ' 關出局。綜合戰力' : '三關打完，綜合戰力';
+  countUp($('finP'), s.power, 900);
+  if (!busted && s.power > 0) SFX.fanfare(); else SFX.lose();
+  const parts = $('finParts'); parts.textContent = '';
+  [['狙擊率（每筆平均）', sgn(s.sniper) + '%', s.parts[0]], ['總報酬', sgn(s.roi) + '%', s.parts[1]], ['總獲利', sgn(s.profit / 1e4, 1) + ' 萬', s.parts[2]]].forEach(r => {
+    const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i');
+    d.textContent = r[0]; b.textContent = r[1]; i.textContent = sgn(r[2], 1) + ' 分'; d.appendChild(b); d.appendChild(i); parts.appendChild(d);
+  });
+  const rs = $('finRs'); rs.textContent = '';
+  G.rounds.forEach((r, k) => {
+    const d = document.createElement('div'), b = document.createElement('b');
+    b.textContent = r.code + ' ' + r.name; d.appendChild(document.createTextNode('第 ' + (k + 1) + ' 關　')); d.appendChild(b);
+    const s1 = document.createElement('span'); s1.className = cls(r.me); s1.textContent = '　' + sgn(r.me) + '%（' + sgn(r.pf / 1e4, 1) + ' 萬）'; d.appendChild(s1);
+    rs.appendChild(d);
+  });
+  $('finLine').textContent = '共 ' + s.trades + ' 筆交易' + (s.trades ? '，' + s.wins + ' 筆賺錢' : '') + '，交易成本 ' + fmtWan(G.costs) + ' 萬。';
+  const rec = {t: Date.now(), n: G.nick, m: G.mode, p: s.power, sn: Math.round(s.sniper * 100) / 100, roi: Math.round(s.roi * 100) / 100, pf: Math.round(s.profit), bust: busted ? 1 : 0};
+  const recs = store.get('recs', []); recs.push(rec); store.set('recs', recs.slice(-200));
+  G.last = rec; LB.push(rec);
+  $('fin').hidden = false;
+}
+function shareText(){
+  const r = G && G.last; if (!r) return '';
+  const url = /^https?:/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';
+  return '我在旺來交易挑戰賽（' + MODE_NAME[r.m] + '）打出綜合戰力 ' + fmtPow(r.p) + '，三關總報酬 ' + sgn(r.roi) + '%。換你試試。' + url;
+}
+function goHome(){
+  if (G){ clearInterval(G.timer); }
+  G = null; FX.clear();
+  $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true; $('home').hidden = false;
+  paintMine(); LB.show(LB.tab); hero.start();
+}
+function newGame(){
+  const nick = ($('nick').value || '').trim().slice(0, 12) || '邊看盤邊大跳';
+  store.set('nick', nick); store.set('mode', UI.mode); store.set('hints', $('hints').checked);
+  hero.stop();
+  G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: START, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
+       ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null};
+  $('speed').textContent = SPEEDS[G.speed][1];
+  $('fin').hidden = true;
+  startRound();
+}
+
+/* ---------------- 排行榜 ---------------- */
+const LB = {
+  tab: 'd', rows: {d: null, i: null}, online: false,
+  dev(){ let d = store.get('dev', ''); if (!/^[A-Za-z0-9_-]{16,40}$/.test(d)){ try { d = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]).join(''); } catch (_) { d = 'dev' + Date.now() + Math.random().toString(36).slice(2, 10); } store.set('dev', d); } return d; },
+  async call(path, body){
+    if (!LB_API || !/^https?:$/.test(location.protocol)) throw 0;
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
+    try {
+      const r = await fetch(LB_API + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: ac.signal} : {cache: 'no-store', signal: ac.signal});
+      if (!r.ok) throw r.status; return await r.json();
+    } finally { clearTimeout(t); }
+  },
+  local(m){
+    const best = {};
+    store.get('recs', []).filter(r => r.m === m).forEach(r => { if (!best[r.n] || r.p > best[r.n].p) best[r.n] = r; });
+    return Object.keys(best).map(k => best[k]).sort((a, b) => b.p - a.p).slice(0, 20);
+  },
+  async show(m){
+    LB.tab = m;
+    document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === m ? 'true' : 'false'));
+    LB.paint(LB.local(m), false);
+    try {
+      const j = await LB.call('/rank?m=' + m);
+      const rows = (j.rows || []).slice(0, 50).map(v => ({n: String(v.n || '').slice(0, 12), p: +v.p || 0, sn: +v.sn || 0, roi: +v.roi || 0, pf: +v.pf || 0}));
+      LB.online = true; if (LB.tab === m) LB.paint(rows, true);
+    } catch (_) { LB.online = false; }
+  },
+  paint(rows, online){
+    $('lbNote').textContent = online ? '所有玩家的最佳成績' : '目前顯示這台裝置上的紀錄';
+    const tb = $('lbBody'); tb.textContent = '';
+    if (!rows.length){ const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.className = 'empty'; td.textContent = '還沒有人上榜，第一名等你來拿。'; tr.appendChild(td); tb.appendChild(tr); return; }
+    const me = store.get('nick', '');
+    rows.forEach((r, k) => {
+      const tr = document.createElement('tr'); if (r.n === me) tr.className = 'me';
+      [k + 1, r.n, fmtPow(r.p), sgn(r.sn) + '%', sgn(r.roi) + '%', sgn(r.pf / 1e4, 1) + ' 萬'].forEach((v, c) => {
+        const td = document.createElement('td'); td.textContent = v; if (c >= 2) td.className = 'num' + (c >= 3 ? ' ' + cls(c === 3 ? r.sn : c === 4 ? r.roi : r.pf) : ''); tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  },
+  push(rec){ LB.call('/score', {id: LB.dev(), n: rec.n, m: rec.m, p: rec.p, sn: rec.sn, roi: rec.roi, pf: rec.pf}).catch(() => {}); }
+};
+
+/* ---------------- 首頁 ---------------- */
+const UI = {mode: 'd'};
+function setMode(m){ UI.mode = m; document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false')); }
+function paintMine(){
+  const recs = store.get('recs', []), el = $('mine'); el.textContent = '';
+  if (!recs.length) return;
+  const best = recs.reduce((a, b) => b.p > a.p ? b : a);
+  el.appendChild(document.createTextNode('你玩過 ' + recs.length + ' 場，最高戰力 '));
+  const b = document.createElement('b'); b.className = 'num'; b.textContent = fmtPow(best.p); el.appendChild(b);
+  el.appendChild(document.createTextNode('（' + MODE_NAME[best.m] + '）'));
+}
+/* 首頁背景：隨機一段遮名的K線自己在走 */
+const hero = {
+  ep: null, i: 0, t: null,
+  async start(){
+    hero.stop();
+    try { if (!hero.ep) hero.ep = await loadEpisode('d', false); } catch (_) { return; }
+    if (G) return;
+    hero.i = hero.ep.lead; hero.draw();
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    hero.t = setInterval(() => { hero.i++; if (hero.i >= hero.ep.n) hero.i = hero.ep.lead; hero.draw(); }, 420);
+  },
+  stop(){ clearInterval(hero.t); hero.t = null; },
+  draw(){ if ($('home').hidden) return; const cv = $('heroCv'), n = Math.max(40, Math.floor(cv.clientWidth / 13)); drawChart(cv, hero.ep, {from: Math.max(0, hero.i - n), to: hero.i, gap: 6, bare: true}); }
+};
+
+/* ---------------- 事件 ---------------- */
+function qtyVal(){ return clamp(parseInt($('qty').value, 10) || 0, 0, 99999); }
+function setQty(v){ $('qty').value = clamp(Math.round(v), 1, 99999); store.set('qty', +$('qty').value); }
+$('go').onclick = newGame;
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') newGame(); });
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => { if (!b.disabled) setMode(b.dataset.m); });
+document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => LB.show(b.dataset.lb));
+$('buy').onclick = () => order(1, qtyVal());
+$('sell').onclick = () => order(-1, qtyVal());
+$('flat').onclick = () => { if (G && G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true); };
+$('qm').onclick = () => { const v = qtyVal(); setQty(v - (v > 100 ? 10 : v > 20 ? 5 : 1)); };
+$('qp').onclick = () => { const v = qtyVal(); setQty(v + (v >= 100 ? 10 : v >= 20 ? 5 : 1)); };
+$('qty').addEventListener('change', () => setQty(qtyVal() || 1));
+document.querySelectorAll('[data-pct]').forEach(b => b.onclick = () => {
+  if (!G || !G.ep) return;
+  const n = Math.floor(maxOpenLots(price()) * +b.dataset.pct);
+  if (n < 1){ toast('資金不夠 1 張'); return; }
+  setQty(n);
+});
+$('play').onclick = () => { if (G && !G.busy) setPlaying(!G.playing); };
+$('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
+$('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
+$('settle').onclick = () => settle(false);
+$('quit').onclick = () => { if (!G) return; if (G.quitArm){ goHome(); return; } G.quitArm = true; toast('再按一次離開，這場不會留紀錄'); setTimeout(() => { if (G) G.quitArm = false; }, 2500); };
+$('snd').onclick = () => { SFX.on = !SFX.on; store.set('snd', SFX.on); SFX.paint(); SFX.beep(false); };
+$('revNext').onclick = nextAfterReveal;
+$('finAgain').onclick = newGame;
+$('finHome').onclick = goHome;
+$('finCopy').onclick = () => {
+  const t = shareText();
+  const ok = () => toast('戰績已複製，貼到 Threads 吧');
+  try { navigator.clipboard.writeText(t).then(ok, () => toast('複製失敗，請手動截圖')); } catch (_) { toast('複製失敗，請手動截圖'); }
+};
+document.addEventListener('keydown', e => {
+  if (!G || $('game').hidden || e.target.tagName === 'INPUT') return;
+  if (!$('rev').hidden){ if (e.key === 'Enter') nextAfterReveal(); return; }
+  if (!$('fin').hidden || G.busy) return;
+  const k = e.key.toLowerCase();
+  if (k === 'b') order(1, qtyVal());
+  else if (k === 's') order(-1, qtyVal());
+  else if (k === 'c'){ if (G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true); }
+  else if (k === ' '){ e.preventDefault(); setPlaying(!G.playing); }
+  else if (k === 'arrowright'){ setPlaying(false); tick(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.playing) setPlaying(false); });
+window.addEventListener('resize', () => { if (G) render(); else hero.draw && hero.ep && hero.draw(); });
+
+/* ---------------- 開機 ---------------- */
+(async function boot(){
+  $('ver').textContent = 'v' + VER; SFX.paint();
+  $('nick').value = store.get('nick', '');
+  $('hints').checked = !!store.get('hints', false);
+  $('qty').value = store.get('qty', 10);
+  const [d, i] = await Promise.all([loadIndex('d'), loadIndex('i')]);
+  if (!i.length){ $('mI').disabled = true; $('mINote').textContent = '5分K資料包還沒產生，先玩波段場'; }
+  if (!d.length){ $('mD').disabled = true; }
+  let m = store.get('mode', 'd'); if (m === 'i' && !i.length) m = 'd'; if (m === 'd' && !d.length && i.length) m = 'i';
+  setMode(m);
+  if (!d.length && !i.length){ $('go').disabled = true; $('go').textContent = '找不到關卡資料'; }
+  paintMine(); LB.show(m);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (G) render(); });
+  hero.start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# 每個交易日收盤後自動補 5 分 K 關卡（放上 GitHub 之後才會生效）
+name: intraday-pack
+on:
+  schedule:
+    - cron: '40 6 * * 1-5'   # 台北時間 14:40
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/build_intraday.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/intra
+          git diff --cached --quiet || git commit -m "intraday pack $(date -u +%F)"
+          git push
