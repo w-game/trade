@@ -806,9 +806,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.11.1"></script>
-<script src="meta.js?v=7.11.1"></script>
-<script src="lobby.js?v=7.11.1"></script>
+<script src="pixel.js?v=7.12.0"></script>
+<script src="meta.js?v=7.12.0"></script>
+<script src="lobby.js?v=7.12.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -816,7 +816,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.11.1';
+const VER = '7.12.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -858,7 +858,7 @@ function loadScript(src){
 }
 async function loadIndex(m){
   if (IDX[m]) return IDX[m];
-  try { await loadScript(DIR[m] + 'index.js'); } catch (_) {}
+  try { await loadScript(DIR[m] + 'index.js?v=' + VER); } catch (_) {}
   if (!IDX[m]) IDX[m] = [];
   return IDX[m];
 }
@@ -874,7 +874,7 @@ async function loadEpisodeNow(m, remember, forceId){
   if (!pool.length){ seen = []; pool = ids.slice(); }
   const id = forceId || pool[Math.floor(Math.random() * pool.length)];
   let got = null; epCatch = e => { got = e; };
-  try { await loadScript(DIR[m] + id + '.js'); } finally { epCatch = null; }
+  try { await loadScript(DIR[m] + id + '.js?v=' + VER); } finally { epCatch = null; }
   if (!got) throw new Error('關卡檔讀不到：' + id);
   if (remember){ seen.push(id); store.set('seen_' + m, seen.slice(-Math.max(1, ids.length - 5))); }
   return prep(got);
@@ -1925,7 +1925,7 @@ document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e
 
 
 /* ---------------- 版本檢查：有新版就跳出正在玩的人 ----------------
-   version.json 跟網站一起部署：{"v": "7.11.0", "force": true, "msg": "..."}
+   version.json 跟網站一起部署：{"v": "7.12.0", "force": false, "msg": "..."}
    每 60 秒、還有切回這個分頁時檢查一次。新版號比自己大就跳提示，force 為 true 時倒數 5 秒自動重新整理。
    正在比賽的人：這場照當下的資產結算（跟按「離開」一樣），再重新整理。 */
 const UPD = {

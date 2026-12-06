@@ -10,7 +10,13 @@ build_daily.py  —  交易挑戰賽「波段場」關卡產生器
 只用 Python 標準函式庫。
 
 用法：
-    python build_daily.py                       # 預設 300 關（其中 25% 是崩跌盤）
+    python build_daily.py                       # 預設 300 關
+
+選關規則（v2，每一關都跟生命線有關）：
+    - 回放第 10～50 根一定有一次「跌破／站回生命線」（之前在另一側待過 20 天以上）
+    - 事件之後要走出趨勢：從事件那根往上或往下走出 25% 以上，最後也要離開 12% 以上（不要區間盤）
+    - 成交量：整段平均每天至少 3,000 張，一半以上的日子超過 1,500 張（不要冷門股）
+    - 比例：站回後大漲 45%、跌破後崩跌 25%、假突破／假跌破等洗盤 30%
     python build_daily.py --n 400 --seed 7
     python build_daily.py --db D:\\APP\\wanglai-db\\wanglai.sqlite
 """
@@ -30,16 +36,36 @@ DEFAULT_OUT = os.path.join(ROOT, "data", "daily")
 LEAD = 120            # 開場就看得到的K棒數
 PLAY = 120            # 回放的K棒數（約半年）
 MIN_DATE = 20120101   # 關卡最早從哪一天取材
-MIN_AVG_VOL = 1_000_000   # 視窗內平均日成交量（股）下限＝1,000 張
+MIN_AVG_VOL = 3_000_000   # 視窗內平均日成交量（股）下限＝3,000 張
+MIN_MED_VOL = 1_500_000   # 成交量中位數下限＝1,500 張（擋掉偶爾爆量的冷門股）
 PRICE_LO, PRICE_HI = 10.0, 300.0   # 回放第一根的還原收盤價範圍
 MAX_DAY_MOVE = 0.105  # 單日漲跌超過這個比例視為資料異常或無漲跌幅限制，整段不用
 MIN_PLAY_RANGE = 0.25 # 回放區間高低差至少 25%，太平的不好玩
 MAX_PER_STOCK = 3     # 同一檔最多出幾關
 EVENT_SHARE = 0.65    # 幾成的關卡故意選在「跌破／站回生命線」附近
 EVENT_MIN_RUN = 20    # 事件前至少在另一側連續待幾天才算數
-CRASH_SHARE = 0.25    # 幾成的關卡是「崩跌盤」：回放期間往下崩，給放空的人練手
+CRASH_SHARE = 0.25    # 幾成的關卡是「崩跌盤」：跌破生命線後往下崩，給放空的人練手
+RALLY_SHARE = 0.45    # 幾成是「站回生命線後大漲」
+EV_FROM, EV_TO = 10, 50   # 事件落在回放的第幾根之間
+TREND_MOVE = 0.25     # 事件之後至少往一個方向走出這麼多
+TREND_END = 0.12      # 最後一根離事件那根至少這麼遠（不要區間盤）
 CRASH_END = -0.25     # 崩跌盤條件一：回放最後一根比第一根跌 25% 以上
 CRASH_DD = -0.35      #           或二：回放期間從高點崩 35% 以上，而且收在第一根下面 10% 以上
+
+
+def classify(ep, ev_i):
+    """事件在第 ev_i 根（整段索引）。回傳 'rally'／'crash'／'shake'，或 None（區間盤不要）。"""
+    c = ep["c"]
+    ce = c[ev_i]
+    after = c[ev_i:]
+    up, dn, end = max(after) / ce - 1, min(after) / ce - 1, c[-1] / ce - 1
+    if max(up, -dn) < TREND_MOVE or abs(end) < TREND_END:
+        return None
+    if is_crash(ep) and end < 0:
+        return "crash"
+    if end >= 0.15 and up >= 0.30:
+        return "rally"
+    return "shake"
 
 
 def is_crash(ep):
@@ -88,6 +114,9 @@ def cut(rows, start):
         vsum += vol
     if vsum / len(win) < MIN_AVG_VOL:
         return None
+    vols = sorted(r[6] for r in win)
+    if vols[len(vols) // 2] < MIN_MED_VOL:
+        return None
     if not (PRICE_LO <= c[LEAD] <= PRICE_HI):
         return None
     for i in range(1, len(c)):
@@ -118,53 +147,60 @@ def main(argv=None):
         "SELECT code, name FROM stocks WHERE active = 1") if len(c) == 4 and c.isdigit()]
     names = dict(stocks)
     max_date = con.execute("SELECT max(date) FROM daily").fetchone()[0]
-    events = [(c, d) for c, d in con.execute(
-        "SELECT code, date FROM events WHERE date >= ? AND run_before >= ?",
+    events = [(c, d, t) for c, d, t in con.execute(
+        "SELECT code, date, type FROM events WHERE date >= ? AND run_before >= ?",
         (MIN_DATE, EVENT_MIN_RUN)) if c in names]
     print("stocks %d, events %d, data to %d" % (len(stocks), len(events), max_date))
 
-    cache, used, out = {}, {}, []
-    tries, crashes, need_crash = 0, 0, int(round(a.n * CRASH_SHARE))
-    while len(out) < a.n and tries < a.n * 800:
-        tries += 1
-        want_crash = crashes < need_crash and (len(out) - crashes >= a.n - need_crash or rnd.random() < CRASH_SHARE * 1.5)
-        if want_crash:
-            code = rnd.choice(stocks)[0]
-            rows = load_stock(con, code, cache)
-            if len(rows) < LEAD + PLAY + 10:
+    # 每檔股票只讀一次：照代號打散，逐檔看它的生命線事件
+    by_code = {}
+    for code, d, typ in events:
+        by_code.setdefault(code, []).append((d, typ))
+    codes = sorted(by_code)
+    rnd.shuffle(codes)
+    quota = {"crash": int(round(a.n * CRASH_SHARE)), "rally": int(round(a.n * RALLY_SHARE))}
+    quota["shake"] = a.n - quota["crash"] - quota["rally"]
+    got = {"crash": 0, "rally": 0, "shake": 0}
+    out, seen = [], 0
+    for code in codes:
+        if len(out) >= a.n:
+            break
+        seen += 1
+        rows = load_stock(con, code, {})
+        at = {r[0]: k for k, r in enumerate(rows)}
+        evs = by_code[code][:]
+        rnd.shuffle(evs)
+        mine = []
+        for ev_date, typ in evs:
+            if len(mine) >= MAX_PER_STOCK or len(out) >= a.n:
+                break
+            idx = at.get(ev_date)
+            if idx is None:
                 continue
-            start = rnd.randint(0, len(rows) - LEAD - PLAY)
-        elif rnd.random() < EVENT_SHARE and events:
-            code, ev_date = rnd.choice(events)
-            rows = load_stock(con, code, cache)
-            idx = next((i for i, r in enumerate(rows) if r[0] == ev_date), -1)
-            if idx < 0:
-                continue
-            start = idx - LEAD - rnd.randint(5, 45)
-        else:
-            code = rnd.choice(stocks)[0]
-            rows = load_stock(con, code, cache)
-            if len(rows) < LEAD + PLAY + 10:
-                continue
-            start = rnd.randint(0, len(rows) - LEAD - PLAY)
-        if start < 0 or start + LEAD + PLAY > len(rows) or rows[start][0] < MIN_DATE:
-            continue
-        mine = used.setdefault(code, [])
-        if len(mine) >= MAX_PER_STOCK or any(abs(start - s) < PLAY for s in mine):
-            continue
-        ep = cut(rows, start)
-        if not ep:
-            continue
-        crash = is_crash(ep)
-        if want_crash and not crash:
-            continue
-        if not want_crash and crash and crashes >= need_crash:
-            continue
-        crashes += crash
-        mine.append(start)
-        out.append((code, ep))
-        if len(cache) > 300:
-            cache.clear()
+            for _ in range(3):
+                pos = rnd.randint(EV_FROM, EV_TO)
+                start = idx - LEAD - pos
+                if start < 0 or start + LEAD + PLAY > len(rows) or rows[start][0] < MIN_DATE:
+                    continue
+                if any(abs(start - s0) < PLAY for s0 in mine):
+                    break
+                ep = cut(rows, start)
+                if not ep:
+                    break   # 這段量太小或資料不乾淨，換下一個事件
+                kind = classify(ep, LEAD + pos)
+                if kind == "crash" and typ != "break":
+                    kind = "shake"
+                if kind == "rally" and typ != "reclaim":
+                    kind = "shake"
+                if kind is None or got[kind] >= quota[kind]:
+                    continue
+                got[kind] += 1
+                mine.append(start)
+                out.append((code, ep))
+                break
+    crashes = got["crash"]
+    print("picked: rally %d, crash %d, shake %d (looked at %d of %d stocks)"
+          % (got["rally"], got["crash"], got["shake"], seen, len(codes)), flush=True)
 
     rnd.shuffle(out)
     # 清掉舊關卡再寫新的（只動 d*.js 和 index.js）
