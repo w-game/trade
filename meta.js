@@ -1,0 +1,251 @@
+'use strict';
+/* =====================================================================
+   meta.js — 身價（資金帶著走）、等級、成就、角色外觀、連線（大廳／觀戰）
+   這個檔比 index.html 裡的主程式先載入，所以最上層不能直接用主程式的函式，
+   只在函式裡面用（那時主程式已經跑完了）。
+   ===================================================================== */
+const BASE_BANK = 10000000;      // 起跑資金，歸零後也回到這裡
+const BILLION = 1000000000;      // 十億：角色換金色外觀
+const BUST_LINE = 100000;        // 資產低於十萬算畢業（連一張都快買不起）
+
+/* ---------------- 個人檔案（存在這台裝置的瀏覽器） ---------------- */
+const PROF = (() => {
+  const d = {v: 1, bank: BASE_BANK, peak: BASE_BANK, xp: 0, games: 0, rounds: 0, trades: 0, tradeWins: 0, shortWins: 0, lifeWins: 0,
+             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3};
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('tg_prof') || 'null'); } catch (_) {}
+  const o = Object.assign(d, p && typeof p === 'object' ? p : {});
+  if (!(o.bank > 0) || !isFinite(o.bank)) o.bank = BASE_BANK;
+  if (!o.ach || typeof o.ach !== 'object') o.ach = {};
+  return o;
+})();
+function saveProf(){ try { localStorage.setItem('tg_prof', JSON.stringify(PROF)); } catch (_) {} }
+
+/* ---------------- 等級與外觀 ---------------- */
+const TIERS = [
+  {lv: 1,  name: '菜鳥散戶', color: '#c9ced6', hat: 'none'},
+  {lv: 5,  name: '小資族',   color: '#5aa9e6', hat: 'cap'},
+  {lv: 10, name: '波段手',   color: '#4cc38a', hat: 'antenna'},
+  {lv: 15, name: '操盤手',   color: '#a77bf3', hat: 'tophat'},
+  {lv: 20, name: '大戶',     color: '#ec5148', hat: 'tophat2'},
+  {lv: 25, name: '主力',     color: '#3a332b', hat: 'crown'}
+];
+const LV = {
+  need: lv => Math.round(60 * Math.pow(Math.max(0, lv - 1), 1.7)),
+  of(xp){ let l = 1; while (l < 99 && xp >= LV.need(l + 1)) l++; return l; },
+  tier(lv){ let t = 0; TIERS.forEach((x, i) => { if (lv >= x.lv) t = i; }); return t; },
+  prog(xp){ const l = LV.of(xp), a = LV.need(l), b = LV.need(l + 1); return {lv: l, cur: xp - a, span: Math.max(1, b - a)}; }
+};
+/* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子 */
+function lookOf(lv, bank){
+  const t = LV.tier(lv), T = TIERS[t], gold = bank >= BILLION;
+  return {tier: t, gold, title: gold ? '十億俱樂部' : T.name, color: gold ? '#f0b429' : T.color, hat: gold ? 'bigcrown' : T.hat,
+          scale: gold ? 1.28 : 1 + t * 0.045, sig: (gold ? 'g' : 't' + t)};
+}
+
+/* ---------------- 成就 ---------------- */
+const ACHS = [
+  ['first',  '初', '初試啼聲', '完成第一筆交易'],
+  ['win1',   '贏', '開張大吉', '第一筆賺錢的交易'],
+  ['win10',  '十', '小賺怡情', '單筆賺 10% 以上'],
+  ['win30',  '狙', '狙擊手', '單筆賺 30% 以上'],
+  ['win50',  '旺', '旺來！', '單筆賺 50% 以上'],
+  ['short',  '空', '空軍報到', '放空賺到錢'],
+  ['streak3','連', '三連勝', '連續 3 筆賺錢'],
+  ['streak5','霸', '五連霸', '連續 5 筆賺錢'],
+  ['quick',  '快', '快槍手', '3 根以內平倉而且賺錢'],
+  ['hold',   '抱', '抱得住', '一筆單抱超過 40 根而且賺錢'],
+  ['life',   '線', '線上人生', '波段場在生命線上方買進並賺錢，累積 5 次'],
+  ['clear',  '勤', '全勤獎', '打完一場三關'],
+  ['perfect','完', '完美的一場', '一場三關每一關都賺'],
+  ['day',    '沖', '當沖客', '打完一場當沖場'],
+  ['games10','老', '老司機', '打完 10 場'],
+  ['t100',   '百', '百戰老將', '累積 100 筆交易'],
+  ['bust',   '畢', '畢業典禮', '資金歸零一次'],
+  ['back',   '鳳', '浴火重生', '歸零之後身價回到兩千萬'],
+  ['b2k',    '富', '小有積蓄', '身價兩千萬'],
+  ['b5k',    '豪', '財務自由', '身價五千萬'],
+  ['b1y',    '億', '億萬富翁', '身價一億'],
+  ['b10y',   '皇', '十億俱樂部', '身價十億，角色換上金色外觀'],
+  ['emote',  '嗨', '社交達人', '在大廳比過 10 次表情'],
+  ['watch',  '觀', '看盤仔', '看過別人交易']
+];
+const ACH_BY = {}; ACHS.forEach(a => { ACH_BY[a[0]] = a; });
+
+const META = {
+  gain: null, queue: [], showing: false,
+  addXp(n){ n = Math.max(0, Math.round(n)); PROF.xp += n; if (META.gain) META.gain.xp += n; },
+  unlock(id){
+    if (PROF.ach[id] || !ACH_BY[id]) return;
+    PROF.ach[id] = Date.now(); META.addXp(50);
+    if (META.gain) META.gain.ach.push(id);
+    saveProf(); META.queue.push(id); META.pump();
+  },
+  pump(){
+    if (META.showing || !META.queue.length) return;
+    const a = ACH_BY[META.queue.shift()], el = document.getElementById('unlock'); if (!el) return;
+    META.showing = true;
+    el.querySelector('.ul-g').textContent = a[1]; el.querySelector('.ul-n').textContent = a[2]; el.querySelector('.ul-d').textContent = a[3];
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    try { SFX.reveal(); } catch (_) {}
+    setTimeout(() => { el.classList.remove('on'); META.showing = false; setTimeout(META.pump, 250); }, META.queue.length ? 1300 : 2600);
+  },
+  checkBank(){
+    const b = PROF.bank; if (b > PROF.peak) PROF.peak = b;
+    if (b >= 2e7) META.unlock('b2k'); if (b >= 5e7) META.unlock('b5k'); if (b >= 1e8) META.unlock('b1y'); if (b >= BILLION) META.unlock('b10y');
+    if (PROF.busts > 0 && b >= 2e7) META.unlock('back');
+  },
+  /* 把這場的結果寫回身價。低於十萬算畢業，回到一千萬。回傳 true 表示畢業了。 */
+  bankTo(eq){
+    eq = Math.max(0, Math.round(eq));
+    if (eq < BUST_LINE){ PROF.busts++; PROF.bank = BASE_BANK; META.unlock('bust'); return true; }
+    PROF.bank = eq; META.checkBank(); return false;
+  },
+  onGameStart(){
+    META.gain = {xp: 0, ach: [], lv0: LV.of(PROF.xp), bank0: PROF.bank};
+    PROF.live = {eq: PROF.bank}; saveProf();
+  },
+  onTick(){ if (!G || !G.ep) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
+  onTrade(ev){
+    if (!ev || !ev.closed) return;
+    PROF.trades++; META.unlock('first');
+    if (ev.pnl > 0){
+      PROF.tradeWins++; META.unlock('win1');
+      if (ev.roi >= 10) META.unlock('win10'); if (ev.roi >= 30) META.unlock('win30'); if (ev.roi >= 50) META.unlock('win50');
+      if (ev.short){ PROF.shortWins++; META.unlock('short'); }
+      if (ev.held <= 3) META.unlock('quick'); if (ev.held >= 40) META.unlock('hold');
+      if (ev.above && !ev.short){ PROF.lifeWins++; if (PROF.lifeWins >= 5) META.unlock('life'); }
+      const st = (G && G.streak) || 0; if (st > PROF.bestStreak) PROF.bestStreak = st;
+      if (st >= 3) META.unlock('streak3'); if (st >= 5) META.unlock('streak5');
+      if (ev.roi > PROF.bestRoi) PROF.bestRoi = Math.round(ev.roi * 100) / 100;
+      META.addXp(15 + Math.min(60, ev.roi * 2));
+    } else META.addXp(5);
+    if (PROF.trades >= 100) META.unlock('t100');
+    saveProf();
+  },
+  onRound(){ PROF.rounds++; META.addXp(25); saveProf(); },
+  /* 一場打完（三關走完或資金歸零）。s 是 score() 的結果。 */
+  onGame(s, busted){
+    PROF.games++; META.addXp(60);
+    const grad = META.bankTo(busted ? 0 : G.cash);
+    if (!busted && G.rounds.length >= ROUNDS){
+      META.unlock('clear');
+      if (G.rounds.every(r => r.me > 0)) META.unlock('perfect');
+      if (G.mode === 'i') META.unlock('day');
+    }
+    if (PROF.games >= 10) META.unlock('games10');
+    if (s.power > PROF.bestPw) PROF.bestPw = s.power;
+    PROF.live = null; saveProf();
+    const g = META.gain || {xp: 0, ach: [], lv0: LV.of(PROF.xp), bank0: PROF.bank};
+    META.gain = null;
+    return {xp: g.xp, ach: g.ach, lv0: g.lv0, lv1: LV.of(PROF.xp), bank0: g.bank0, bank1: PROF.bank, grad};
+  },
+  /* 中途按「離開」：用當下的資產結算身價，這場不算完成 */
+  onQuit(eq){ const grad = META.bankTo(eq); PROF.live = null; META.gain = null; saveProf(); return grad; },
+  /* 上一場沒打完就關掉網頁：開機時用最後看到的資產結算，避免「快賠光就重新整理」 */
+  settleInterrupted(){
+    if (!PROF.live || !(PROF.live.eq >= 0)) { PROF.live = null; return null; }
+    const before = PROF.bank, grad = META.bankTo(PROF.live.eq); PROF.live = null; saveProf();
+    return {before, after: PROF.bank, grad};
+  }
+};
+
+/* ---------------- 成就牆 ---------------- */
+function openAchWall(){
+  const ov = document.getElementById('achOv'), grid = document.getElementById('achGrid'); grid.textContent = '';
+  let got = 0;
+  ACHS.forEach(a => {
+    const on = !!PROF.ach[a[0]]; if (on) got++;
+    const d = document.createElement('div'); d.className = 'ach' + (on ? ' on' : '');
+    const g = document.createElement('i'); g.textContent = on ? a[1] : '？';
+    const n = document.createElement('b'); n.textContent = a[2];
+    const s = document.createElement('span'); s.textContent = a[3];
+    d.appendChild(g); d.appendChild(n); d.appendChild(s); grid.appendChild(d);
+  });
+  const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank);
+  document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + '　身價 ' + money(PROF.bank);
+  document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
+  document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
+  const nx = TIERS[L.tier + 1];
+  document.getElementById('achNext').textContent = L.gold ? '你已經是金色外觀了。' : (nx ? 'Lv ' + nx.lv + ' 會換成「' + nx.name + '」的外觀；' : '') + '身價到十億，角色會變成金色。';
+  ov.hidden = false;
+}
+
+/* ---------------- 連線：大廳在場名單、表情、觀戰 ---------------- */
+const NET = {
+  peers: new Map(), count: 0, watch: null, watchKey: '', timer: null, fails: 0, online: false, tried: false,
+  st: 'l', emote: null, es: 0, busy: false,
+  mine(){
+    const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
+    const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.root.rotation.y : 0,
+               lv, bank: PROF.bank, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
+    if (G && G.ep && NET.st === 't'){
+      const eq = equity(price());
+      p.roi = (eq / G.s0 - 1) * 100; p.ep = G.ep.id; p.i = G.i; p.rd = G.round; p.pos = G.pos / 1000; p.avg = G.avg; p.eq = eq; p.s0 = G.s0;
+      p.mk = G.marks.slice(-60).map(m => [m.i, m.s]);
+    }
+    return p;
+  },
+  async beat(){
+    if (NET.busy || document.hidden) return; NET.busy = true;
+    try {
+      const j = await LB.call('/room', {id: LB.dev(), p: NET.mine(), w: NET.watchKey});
+      NET.online = true; NET.fails = 0;
+      const now = performance.now(), seen = new Set();
+      (j.peers || []).slice(0, 80).forEach(o => { if (!o || !o.p || typeof o.k !== 'string') return; seen.add(o.k); NET.peers.set(o.k, o.p); o.p._t = now; });
+      Array.from(NET.peers.keys()).forEach(k => { if (!seen.has(k)) NET.peers.delete(k); });
+      NET.count = +j.n || 1; NET.watch = j.watch || null;
+    } catch (_) { if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; } }
+    NET.busy = false; NET.tried = true;
+    try { if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
+  },
+  start(){ if (NET.timer) return; NET.beat(); NET.timer = setInterval(NET.beat, 1500); },
+  stop(){ clearInterval(NET.timer); NET.timer = null; NET.peers.clear(); NET.watch = null; }
+};
+
+const WATCH = {
+  key: '', ep: null, epId: '', loading: '', lastSeen: 0,
+  open(key){
+    WATCH.key = key; WATCH.ep = null; WATCH.epId = ''; WATCH.lastSeen = performance.now();
+    NET.watchKey = key; NET.st = 's';
+    const p = NET.peers.get(key) || {};
+    document.getElementById('watchName').textContent = (p.n || '玩家') + ' 的盤';
+    document.getElementById('watchInfo').textContent = '連線中…';
+    document.getElementById('watch').hidden = false;
+    if (typeof LOBBY !== 'undefined') LOBBY.pause();
+    if (!PROF.watched){ PROF.watched = 1; saveProf(); } META.unlock('watch');
+    NET.beat();
+  },
+  close(){
+    WATCH.key = ''; NET.watchKey = ''; NET.watch = null; NET.st = 'l';
+    document.getElementById('watch').hidden = true;
+    if (typeof LOBBY !== 'undefined' && !document.getElementById('lobby').hidden) LOBBY.resume();
+  },
+  async sync(){
+    if (!WATCH.key || document.getElementById('watch').hidden) return;
+    const w = NET.watch, info = document.getElementById('watchInfo');
+    if (!w || w.k !== WATCH.key || !w.g){
+      const gone = !w || w.k !== WATCH.key;
+      info.textContent = !NET.online ? '連線中斷，重新連線中…' : gone ? '他離開了。' : '他現在沒有在交易（關卡之間或已經打完）。';
+      return;
+    }
+    const g = w.g, p = w.p || {};
+    if (g.ep !== WATCH.epId && WATCH.loading !== g.ep){
+      WATCH.loading = g.ep;
+      try { const ep = await loadEpisodeById(p.m === 'i' ? 'i' : 'd', g.ep); if (WATCH.key && WATCH.loading === g.ep){ WATCH.ep = ep; WATCH.epId = g.ep; } }
+      catch (_) { info.textContent = '這一關的資料讀不到。'; }
+      WATCH.loading = '';
+    }
+    const ep = WATCH.ep; if (!ep || WATCH.epId !== g.ep) return;
+    const cv = document.getElementById('watchCv'), W = cv.clientWidth, bw = W < 560 ? 5.2 : W < 900 ? 7 : 8.5;
+    const n = Math.max(30, Math.floor((W - 58) / bw)), to = Math.max(ep.lead - 1, Math.min(g.i, ep.n - 1));
+    drawChart(cv, ep, {from: Math.max(0, to - n + 4), to, gap: 3, marks: (g.mk || []).map(m => ({i: m[0], s: m[1]})), avg: g.pos ? g.avg : 0, panels: true});
+    const roi = g.s0 > 0 ? (g.eq / g.s0 - 1) * 100 : 0;
+    info.textContent = '';
+    const add = (t, c) => { const s = document.createElement('span'); s.textContent = t; if (c) s.className = c; info.appendChild(s); };
+    add((p.m === 'i' ? '當沖場' : '波段場') + ' 第 ' + g.rd + ' 關');
+    add('資產 ' + money(g.eq)); add('這場 ' + sgn(roi) + '%', cls(roi));
+    add(g.pos ? (g.pos > 0 ? '多 ' : '空 ') + Math.abs(g.pos) + ' 張 @ ' + fmtP(g.avg) : '空手', g.pos > 0 ? 'up' : g.pos < 0 ? 'down' : '');
+    add('剩 ' + Math.max(0, ep.n - 1 - to) + ' 根');
+  }
+};

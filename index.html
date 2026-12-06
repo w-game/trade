@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>旺來交易挑戰賽</title>
-<meta name="description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，三關定勝負。">
+<meta name="description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，資金帶著走，滾到十億。">
 <meta property="og:title" content="旺來交易挑戰賽">
-<meta property="og:description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，三關定勝負。">
+<meta property="og:description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，資金帶著走，滾到十億。">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#12100b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -202,6 +202,91 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
   .tag .lg{display:none}
   .hint{font-size:12px}
 }
+/* ---------- 大廳 ---------- */
+#lobby{position:fixed;inset:0;background:var(--ink);overflow:hidden}
+#lobbyCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lobbyTags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ltag{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;text-align:center;white-space:nowrap;background:rgba(18,16,11,.78);border:1px solid var(--line);border-radius:8px;padding:2px 8px;line-height:1.25;will-change:transform}
+.ltag b{display:block;font-size:13px;font-weight:700}
+.ltag span{display:block;font-size:11px;color:var(--dim)}
+.ltag.me{border-color:var(--gold);pointer-events:none}
+.ltag.me b{color:var(--gold2)}
+.ltag.trade{border-color:var(--up)}
+.ltag.trade span{color:var(--gold2)}
+.lbub{position:absolute;left:0;top:0;background:var(--text);color:#1a1405;font-weight:900;font-size:15px;border-radius:14px;padding:3px 12px;white-space:nowrap;opacity:0;transition:opacity .15s;will-change:transform}
+.lbub.on{opacity:1}
+#lobbyLoad{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);color:var(--dim);font-size:15px}
+#lobbyList{position:absolute;left:0;right:0;top:70px;bottom:150px;overflow-y:auto;padding:14px;display:grid;gap:8px;align-content:start}
+#lobbyList p{color:var(--dim);font-size:14px}
+#lobbyList button{text-align:left;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel)}
+.lh{position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 12px;background:linear-gradient(180deg,rgba(18,16,11,.92),rgba(18,16,11,0));pointer-events:none}
+.lh > *{pointer-events:auto}
+.lh-me{min-width:0}
+.lh-me b{font-size:16px;font-weight:900;margin-right:8px}
+.lh-me span{font-size:12.5px;color:var(--gold2)}
+.xp{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px;width:150px}
+.xp i{display:block;height:100%;width:0;background:var(--gold)}
+.xp.big{width:100%;height:8px;margin:10px 0 4px}
+.lh-bank{font-size:12px;color:var(--dim);line-height:1.2}
+.lh-bank b{display:block;font-family:var(--f-num);font-size:22px;color:var(--text)}
+.lh-r{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.lh-r span{font-size:12.5px;color:var(--dim);margin-right:4px}
+.lh-r button{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;background:rgba(27,24,17,.9)}
+.lf{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(18,16,11,.95) 60%,rgba(18,16,11,0));display:grid;gap:8px;pointer-events:none}
+.lf button,.lf .emo{pointer-events:auto}
+.emo{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;justify-content:center}
+.emo::-webkit-scrollbar{display:none}
+.emo button{flex:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700;background:rgba(27,24,17,.92)}
+.emo button:active{border-color:var(--gold);color:var(--gold2)}
+.lf-go{display:flex;gap:8px;justify-content:center;align-items:stretch}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--ink)}
+.seg button{padding:0 12px;font-size:14px;font-weight:700;color:var(--dim);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#231d0e;color:var(--gold2)}
+.seg button:disabled{opacity:.4}
+.lf-go .go{width:auto;flex:1 1 0;min-width:0;max-width:300px}
+.lf-tip{text-align:center;font-size:12px;color:var(--mute)}
+#peerCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,88vw);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:16px;display:grid;gap:4px;z-index:5}
+#peerCard b{font-size:20px;font-weight:900}
+#peerCard span{font-size:13.5px;color:var(--dim)}
+#peerCard div{display:flex;gap:8px;margin-top:10px}
+#peerCard button{flex:1;height:42px;border-radius:9px;font-weight:900}
+/* ---------- 觀戰 ---------- */
+#watch{position:fixed;inset:0;display:grid;grid-template-rows:46px minmax(0,1fr) auto;background:var(--ink);z-index:6}
+#watch .bar{grid-column:auto}
+.watch-live{font-size:12.5px;color:#fff;background:var(--up);border-radius:999px;padding:1px 10px}
+#watchCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.winfo{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel);font-size:14px;color:var(--dim);min-height:44px}
+.winfo span{font-family:var(--f-num),var(--f-ui);font-weight:600;color:var(--text)}
+.winfo span.up{color:var(--up)} .winfo span.down{color:var(--down)}
+/* ---------- 成就 ---------- */
+.card.wide{width:min(760px,100%)}
+.ach-sum{font-size:17px;font-weight:900;margin-top:4px}
+.ach-xp,.ach-next{font-size:12.5px;color:var(--dim)}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:14px;max-height:46vh;overflow-y:auto;padding-right:2px}
+.ach{display:grid;grid-template-columns:40px 1fr;gap:0 10px;align-items:center;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;opacity:.55}
+.ach i{grid-row:1/3;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--f-title);font-weight:900;font-size:19px;background:var(--panel2);color:var(--mute);border:2px solid var(--line)}
+.ach b{font-size:14px;line-height:1.3}
+.ach span{font-size:11.5px;color:var(--dim);line-height:1.35}
+.ach.on{opacity:1;border-color:#5d4a17}
+.ach.on i{background:var(--gold);color:#1a1405;border-color:var(--gold2)}
+#unlock{position:fixed;left:50%;top:-90px;transform:translateX(-50%);z-index:50;display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--gold);border-radius:14px;padding:10px 18px 10px 12px;transition:top .35s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:92vw}
+#unlock.on{top:14px}
+#unlock i{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1405;font-style:normal;font-family:var(--f-title);font-weight:900;font-size:22px}
+#unlock small{display:block;font-size:11.5px;color:var(--gold2)}
+#unlock b{display:block;font-size:16px;line-height:1.25}
+#unlock span{display:block;font-size:12px;color:var(--dim)}
+.fin-meta{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.fin-meta b{color:var(--text);font-family:var(--f-num),var(--f-ui)}
+.fin-meta .lvup{color:var(--gold2);font-weight:900}
+.go2{width:100%;margin-top:8px;padding:9px;font-size:13.5px;color:var(--dim);border:1px solid var(--line);border-radius:10px}
+.go2:disabled{opacity:.5}
+@media (max-width:820px){
+  .lh{flex-wrap:wrap;gap:6px 12px}
+  .xp{width:110px}
+  .lh-r span{display:none}
+  .lh-r button{padding:4px 10px;font-size:12.5px}
+  .emo{justify-content:flex-start}
+}
 /* ---------- 下單特效 ---------- */
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2}
@@ -238,10 +323,11 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
       <p>一檔遮住名字的台股，歷史K線一根一根走。你看圖下單，結算才知道剛剛買的是誰。</p>
     </section>
     <section class="rules" aria-label="規則">
-        <div><b>一千萬</b><span>起跑資金。連闖三關，資產帶著走，歸零就出局。</span></div>
+        <div><b>一千萬</b><span>起跑資金。一場三關，打完的資產帶到下一場繼續滾；賠到剩不到十萬就畢業，回到一千萬重來。</span></div>
         <div><b>多空都行</b><span>可以買進，也可以放空。手續費 0.1425%，賣出另計證交稅。</span></div>
         <div><b>生命線</b><span>波段場的圖上有一條金色的線，價格在線上還是線下，自己看。</span></div>
-        <div><b>戰力</b><span>狙擊率 ×40 ＋ 總報酬 ×30 ＋ 獲利（萬）×9，三關打完結算。</span></div>
+        <div><b>十億</b><span>身價滾到十億，你的角色會換上金色外觀。等級越高，角色也會跟著變。</span></div>
+        <div><b>大廳</b><span>進大廳可以看到其他玩家、比表情，點正在交易的人還能看他的盤。</span></div>
     </section>
 
     <section class="start" aria-label="開始遊戲">
@@ -252,17 +338,17 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
         <button type="button" class="mode" id="mI" data-m="i" aria-pressed="false"><b>當沖場</b><small id="mINote">5分K，一關走三天，節奏快</small></button>
       </div>
       <label class="chk"><input type="checkbox" id="hints"><span>開啟圖上提示（只描述位置和動能，不告訴你該怎麼做）</span></label>
-      <button type="button" class="go" id="go">進入操盤室</button>
+      <button type="button" class="go" id="goLobby">進入大廳</button>
+      <button type="button" class="go2" id="go">不逛大廳，直接開打</button>
       <div class="mine" id="mine"></div>
     </section>
 
     <section class="board" aria-label="排行榜">
       <div class="board-h">
-        <h2>英雄榜</h2>
-        <div class="tabs"><button type="button" data-lb="d" aria-pressed="true">波段場</button><button type="button" data-lb="i" aria-pressed="false">當沖場</button></div>
-        <span class="board-note" id="lbNote"></span>
+        <h2>身價榜</h2>
+        <span class="board-note lb-note"></span>
       </div>
-      <table class="lb"><thead><tr><th>名次</th><th>玩家</th><th>綜合戰力</th><th>狙擊率</th><th>總報酬</th><th>總獲利</th></tr></thead><tbody id="lbBody"></tbody></table>
+      <table class="lb"><thead><tr><th>名次</th><th>玩家</th><th>等級</th><th>身價</th><th>最高戰力</th></tr></thead><tbody class="lb-body"></tbody></table>
     </section>
 
     <p class="foot">遊戲使用過去的台股歷史資料，純屬練習與娛樂。工具介紹，並非投資建議。<br>
@@ -355,6 +441,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
     <div class="parts" id="finParts"></div>
     <div class="rs" id="finRs"></div>
     <div class="line" id="finLine"></div>
+    <div class="fin-meta" id="finMeta"></div>
     <div class="row">
       <button type="button" class="btn-o" id="finCopy">複製戰績</button>
       <button type="button" class="btn-o" id="finHome">回首頁</button>
@@ -363,9 +450,63 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
   </div>
 </div>
 
+<!-- ================= 大廳 ================= -->
+<div id="lobby" hidden>
+  <canvas id="lobbyCv"></canvas>
+  <div id="lobbyTags"></div>
+  <div id="lobbyList" hidden></div>
+  <div id="lobbyLoad">大廳載入中…</div>
+  <header class="lh">
+    <div class="lh-me"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
+    <div class="lh-bank">身價<b class="num" id="lhBank"></b></div>
+    <div class="lh-r"><span id="lhOnline"></span><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
+  </header>
+  <footer class="lf">
+    <div class="emo" id="emoBar"></div>
+    <div class="lf-go">
+      <div class="seg"><button type="button" data-lm="d" aria-pressed="true">波段場</button><button type="button" data-lm="i" aria-pressed="false">當沖場</button></div>
+      <button type="button" class="go" id="lobbyGo">開始交易</button>
+    </div>
+    <div class="lf-tip">點地板走過去，點別人看他的資料；正在交易的人可以看他的盤</div>
+  </footer>
+  <div id="peerCard" hidden><b id="pcName"></b><span id="pcInfo"></span><span id="pcState"></span><div><button type="button" class="btn-g" id="pcWatch">看他的盤</button><button type="button" class="btn-o" id="pcClose">關閉</button></div></div>
+</div>
+
+<!-- ================= 觀戰 ================= -->
+<div id="watch" hidden>
+  <header class="bar"><span class="rd" id="watchName"></span><span class="watch-live">觀戰中</span><span style="flex:1"></span><button type="button" class="quit" id="watchClose">回大廳</button></header>
+  <div class="stage"><canvas id="watchCv"></canvas><div class="tag"><span class="q">? ? ? ?</span></div></div>
+  <div class="winfo" id="watchInfo"></div>
+</div>
+
+<!-- 成就牆 -->
+<div class="ov" id="achOv" hidden>
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="achT">
+    <h3 id="achT">成就與等級</h3>
+    <div class="ach-sum" id="achSum"></div>
+    <div class="xp big"><i id="achBar"></i></div>
+    <div class="ach-xp" id="achXp"></div>
+    <div class="ach-next" id="achNext"></div>
+    <div class="ach-grid" id="achGrid"></div>
+    <div class="row"><button type="button" class="btn-g" id="achClose">關閉</button></div>
+  </div>
+</div>
+
+<!-- 身價榜（大廳裡開的） -->
+<div class="ov" id="rankOv" hidden>
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="rankT">
+    <h3 id="rankT">身價榜　<span class="lb-note"></span></h3>
+    <div style="max-height:56vh;overflow-y:auto;margin-top:8px"><table class="lb"><thead><tr><th>名次</th><th>玩家</th><th>等級</th><th>身價</th><th>最高戰力</th></tr></thead><tbody class="lb-body"></tbody></table></div>
+    <div class="row"><button type="button" class="btn-g" id="rankClose">關閉</button></div>
+  </div>
+</div>
+
+<div id="unlock" role="status"><i class="ul-g"></i><div><small>成就解鎖</small><b class="ul-n"></b><span class="ul-d"></span></div></div>
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
+<script src="meta.js"></script>
+<script src="lobby.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -373,7 +514,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '5.3.1';
+const VER = '6.0.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -391,6 +532,9 @@ const store = {
 };
 const fmtP = p => p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2);
 const fmtWan = v => (v / 1e4).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+/* 金額：一億以上用「億」，以下用「萬」 */
+const money = v => Math.abs(v) >= 1e8 ? (v / 1e8).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' 億' : fmtWan(v) + ' 萬';
+const smoney = v => (v > 0 ? '+' : v < 0 ? '−' : '') + money(Math.abs(v));
 const fmtInt = v => Math.round(v).toLocaleString('en-US');
 const fmtPow = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
@@ -418,13 +562,15 @@ async function loadIndex(m){
 }
 let epQueue = Promise.resolve();
 function loadEpisode(m, remember = true){ const p = epQueue.then(() => loadEpisodeNow(m, remember)); epQueue = p.catch(() => {}); return p; }
-async function loadEpisodeNow(m, remember){
-  const ids = await loadIndex(m);
+function loadEpisodeById(m, id){ const p = epQueue.then(() => loadEpisodeNow(m, false, id)); epQueue = p.catch(() => {}); return p; }
+async function loadEpisodeNow(m, remember, forceId){
+  const ids = forceId ? [forceId] : await loadIndex(m);
   if (!ids.length) throw new Error('這個模式還沒有關卡資料');
+  if (forceId && !/^[a-z0-9]{1,16}$/.test(forceId)) throw new Error('關卡代號不對');
   let seen = store.get('seen_' + m, []);
   let pool = ids.filter(id => seen.indexOf(id) < 0);
   if (!pool.length){ seen = []; pool = ids.slice(); }
-  const id = pool[Math.floor(Math.random() * pool.length)];
+  const id = forceId || pool[Math.floor(Math.random() * pool.length)];
   let got = null; epCatch = e => { got = e; };
   try { await loadScript(DIR[m] + id + '.js'); } finally { epCatch = null; }
   if (!got) throw new Error('關卡檔讀不到：' + id);
@@ -714,7 +860,7 @@ const FX = {
       const win = e.pnl > 0, tier = win ? Math.floor(e.roi / 10) : 0;
       const title = ['', '漂亮', '神準', '狙擊手', '股神附身', '旺來！'][Math.min(tier, 5)];
       G.streak = win ? (G.streak || 0) + 1 : 0;
-      FX.pop(sgn(e.pnl / 1e4, 1) + ' 萬', sgn(e.roi) + '%' + (title ? '　' + title : '') + (G.streak >= 2 ? '　連勝 ×' + G.streak : ''), cls(e.pnl));
+      FX.pop(smoney(e.pnl), sgn(e.roi) + '%' + (title ? '　' + title : '') + (G.streak >= 2 ? '　連勝 ×' + G.streak : ''), cls(e.pnl));
       again($('eq'), win ? 'gain' : 'lose'); $('eq').classList.remove(win ? 'lose' : 'gain');
       if (win){
         SFX.win(tier); buzz(tier ? [15, 40, 15, 40, 30] : [12, 40, 18]); again(st, 'fl-win');
@@ -809,7 +955,7 @@ function order(side, lots, closeOnly, quiet){
     const pnl = (p - G.avg) * q * dir, roi = (p / G.avg - 1) * dir * 100;
     cashFlow(side, p, q); G.pos += side * q; sh -= q; did = true; closeOnly = true;
     G.rets.push(roi); if (pnl > 0) G.wins++;
-    ev.closed = q; ev.pnl = pnl; ev.roi = roi;
+    ev.closed = q; ev.pnl = pnl; ev.roi = roi; ev.short = dir < 0; ev.held = G.i - (G.openI || G.i); ev.above = !!G.openAbove;
     addLog((dir > 0 ? '賣出' : '回補') + ' ' + q / 1000 + ' 張', p, pnl, roi);
     if (G.pos === 0) G.avg = 0;
   }
@@ -817,13 +963,14 @@ function order(side, lots, closeOnly, quiet){
     const q = Math.min(sh, maxOpenLots(p, side) * 1000);
     if (q <= 0){ if (!did){ toast('資金不夠再加 1 張'); return false; } }
     else {
+      if (G.pos === 0){ G.openI = G.i; G.openAbove = G.ep.m === 'd' && G.ep.g && G.ep.g[G.i] != null && p >= G.ep.g[G.i]; }
       G.avg = (G.avg * Math.abs(G.pos) + p * q) / (Math.abs(G.pos) + q);
       cashFlow(side, p, q); G.pos += side * q; did = true; ev.opened = q;
       addLog((side > 0 ? '買進' : '放空') + ' ' + q / 1000 + ' 張', p);
       if (q < sh) toast('資金只夠 ' + q / 1000 + ' 張，已成交');
     }
   }
-  if (did){ G.marks.push({i: G.i, s: side}); render(); if (!quiet) FX.trade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
+  if (did){ G.marks.push({i: G.i, s: side}); render(); if (!quiet) FX.trade(ev); else if (ev.closed) G.streak = ev.pnl > 0 ? (G.streak || 0) + 1 : 0; META.onTrade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
   return did;
 }
 function addLog(what, p, pnl, roi){
@@ -832,7 +979,7 @@ function addLog(what, p, pnl, roi){
   G.log.slice(0, 40).forEach(r => {
     const d = document.createElement('div'), b = document.createElement('b');
     d.textContent = r.what + ' @ '; b.textContent = fmtP(r.p); d.appendChild(b);
-    if (r.pnl != null){ const s = document.createElement('span'); s.className = cls(r.pnl); s.textContent = '　' + sgn(r.pnl / 1e4, 1) + ' 萬（' + sgn(r.roi) + '%）'; d.appendChild(s); }
+    if (r.pnl != null){ const s = document.createElement('span'); s.className = cls(r.pnl); s.textContent = '　' + smoney(r.pnl) + '（' + sgn(r.roi) + '%）'; d.appendChild(s); }
     el.appendChild(d);
   });
 }
@@ -847,13 +994,13 @@ function render(){
   if (!G || !G.ep) return;
   const ep = G.ep, p = price(), eq = equity(p), v = viewRange();
   G.geo = drawChart($('cv'), ep, {from: v.from, to: v.to, gap: v.gap, marks: G.marks, avg: G.pos ? G.avg : 0, panels: true, signals: G.hints && ep.m === 'i'});
-  const roi = (eq / START - 1) * 100, upl = G.pos ? (p - G.avg) * G.pos : 0;
-  const e = $('eq'); e.textContent = fmtWan(eq);
-  const sm = document.createElement('small'); sm.textContent = '萬　' + sgn(roi) + '%'; sm.className = cls(roi); e.appendChild(sm);
-  const u = $('upl'); u.textContent = G.pos ? sgn(upl / 1e4, 1) + ' 萬' : '0'; u.className = 'num ' + cls(upl);
+  const roi = (eq / G.s0 - 1) * 100, upl = G.pos ? (p - G.avg) * G.pos : 0, mm = money(eq).split(' ');
+  const e = $('eq'); e.textContent = mm[0];
+  const sm = document.createElement('small'); sm.textContent = mm[1] + '　' + sgn(roi) + '%'; sm.className = cls(roi); e.appendChild(sm);
+  const u = $('upl'); u.textContent = G.pos ? smoney(upl) : '0'; u.className = 'num ' + cls(upl);
   const pv = $('posv'); pv.textContent = G.pos ? (G.pos > 0 ? '多 ' : '空 ') + Math.abs(G.pos) / 1000 + ' 張' : '空手'; pv.className = 'num ' + (G.pos > 0 ? 'up' : G.pos < 0 ? 'down' : '');
   $('avgv').textContent = G.pos ? fmtP(G.avg) : '－';
-  $('cashv').textContent = fmtWan(Math.max(0, eq - Math.abs(G.pos) * p)) + ' 萬';
+  $('cashv').textContent = money(Math.max(0, eq - Math.abs(G.pos) * p));
   const prev = ep.c[G.i - 1] || p, ch = (p / prev - 1) * 100;
   $('price').textContent = fmtP(p); $('price').className = 'p num ' + cls(ch);
   $('chg').textContent = sgn(ch) + '%'; $('chg').className = 'c num ' + cls(ch);
@@ -878,7 +1025,7 @@ function tick(){
   if (G.i >= G.ep.n - 1){ settle(true); return; }
   G.i++;
   if (equity(price()) <= 0){ render(); bust(); return; }
-  render(); milestone();
+  render(); milestone(); META.onTick();
   if (G.i >= G.ep.n - 1) settle(true);
 }
 
@@ -894,7 +1041,7 @@ function countdown(){
 async function startRound(){
   G.busy = true; setPlaying(false);
   try { G.ep = await loadEpisode(G.mode); }
-  catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; goHome(); return; }
+  catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; META.onQuit(G.cash); goHub(); return; }
   G.i = G.ep.lead - 1; G.pos = 0; G.avg = 0; G.marks = []; G.log = []; G.roundStart = G.cash; FX.clear();
   $('log').innerHTML = '<div class="none">還沒有交易</div>';
   const lg = $('legend'); lg.textContent = '';
@@ -915,6 +1062,7 @@ function settle(auto){
   G.busy = true; FX.clear();
   const ep = G.ep, eq = G.cash, me = (eq / G.roundStart - 1) * 100, pf = eq - G.roundStart;
   G.rounds.push({code: ep.code, name: ep.name, from: fmtT(ep, ep.lead - 1), to: fmtT(ep, G.i), me, pf});
+  META.onRound();
   showReveal(ep, me, pf, eq, auto);
 }
 function showReveal(ep, me, pf, eq, auto){
@@ -924,9 +1072,9 @@ function showReveal(ep, me, pf, eq, auto){
   SFX.reveal();
   $('revSpan').textContent = fmtT(ep, ep.lead - 1) + ' － ' + fmtT(ep, G.i);
   const m = $('revMe'); m.textContent = sgn(me) + '%'; m.className = 'num ' + cls(me);
-  const b = $('revPf'); b.textContent = sgn(pf / 1e4, 1) + ' 萬'; b.className = 'num ' + cls(pf);
+  const b = $('revPf'); b.textContent = smoney(pf); b.className = 'num ' + cls(pf);
   $('revLine').textContent = '';
-  const ln = $('revLine'), bb = document.createElement('b'); bb.textContent = fmtWan(eq) + ' 萬';
+  const ln = $('revLine'), bb = document.createElement('b'); bb.textContent = money(eq);
   ln.appendChild(document.createTextNode('目前資產 ')); ln.appendChild(bb);
   $('revNext').textContent = G.round >= ROUNDS ? '看最終成績' : '帶著資產進下一關';
   $('rev').hidden = false;
@@ -946,18 +1094,20 @@ function bust(){
   finish(true);
 }
 function score(){
+  /* 戰力用「報酬率」算：獲利那一項以一千萬本金換算成萬，資金滾大了戰力也不會跟著灌水 */
   const eq = Math.max(0, G.cash), sniper = G.rets.length ? G.rets.reduce((a, b) => a + b, 0) / G.rets.length : 0;
-  const roi = (eq / START - 1) * 100, profit = eq - START, wan = profit / 1e4;
+  const roi = (eq / G.s0 - 1) * 100, profit = eq - G.s0, wan = roi * 10;
   return {sniper, roi, profit, parts: [sniper * 40, roi * 30, wan * 9], power: Math.round((sniper * 40 + roi * 30 + wan * 9) * 10) / 10,
           trades: G.rets.length, wins: G.wins};
 }
 function finish(busted){
-  const s = score();
-  $('finT').textContent = busted ? '資金歸零，第 ' + G.round + ' 關出局。綜合戰力' : '三關打完，綜合戰力';
+  const s = score(), m = META.onGame(s, busted);
+  NET.st = 'l';
+  $('finT').textContent = busted ? '資金歸零，第 ' + G.round + ' 關出局。這場戰力' : '三關打完，這場戰力';
   countUp($('finP'), s.power, 900);
   if (!busted && s.power > 0) SFX.fanfare(); else SFX.lose();
   const parts = $('finParts'); parts.textContent = '';
-  [['狙擊率（每筆平均）', sgn(s.sniper) + '%', s.parts[0]], ['總報酬', sgn(s.roi) + '%', s.parts[1]], ['總獲利', sgn(s.profit / 1e4, 1) + ' 萬', s.parts[2]]].forEach(r => {
+  [['狙擊率（每筆平均）', sgn(s.sniper) + '%', s.parts[0]], ['這場報酬', sgn(s.roi) + '%', s.parts[1]], ['這場損益', smoney(s.profit), s.parts[2]]].forEach(r => {
     const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i');
     d.textContent = r[0]; b.textContent = r[1]; i.textContent = sgn(r[2], 1) + ' 分'; d.appendChild(b); d.appendChild(i); parts.appendChild(d);
   });
@@ -965,90 +1115,136 @@ function finish(busted){
   G.rounds.forEach((r, k) => {
     const d = document.createElement('div'), b = document.createElement('b');
     b.textContent = r.code + ' ' + r.name; d.appendChild(document.createTextNode('第 ' + (k + 1) + ' 關　')); d.appendChild(b);
-    const s1 = document.createElement('span'); s1.className = cls(r.me); s1.textContent = '　' + sgn(r.me) + '%（' + sgn(r.pf / 1e4, 1) + ' 萬）'; d.appendChild(s1);
+    const s1 = document.createElement('span'); s1.className = cls(r.me); s1.textContent = '　' + sgn(r.me) + '%（' + smoney(r.pf) + '）'; d.appendChild(s1);
     rs.appendChild(d);
   });
-  $('finLine').textContent = '共 ' + s.trades + ' 筆交易' + (s.trades ? '，' + s.wins + ' 筆賺錢' : '') + '，交易成本 ' + fmtWan(G.costs) + ' 萬。';
-  const rec = {t: Date.now(), n: G.nick, m: G.mode, p: s.power, sn: Math.round(s.sniper * 100) / 100, roi: Math.round(s.roi * 100) / 100, pf: Math.round(s.profit), bust: busted ? 1 : 0};
-  const recs = store.get('recs', []); recs.push(rec); store.set('recs', recs.slice(-200));
-  G.last = rec; LB.push(rec);
+  $('finLine').textContent = '共 ' + s.trades + ' 筆交易' + (s.trades ? '，' + s.wins + ' 筆賺錢' : '') + '，交易成本 ' + money(G.costs) + '。';
+  /* 身價、經驗、成就 */
+  const fm = $('finMeta'); fm.textContent = '';
+  const line = (t, v, c) => { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); if (v != null){ const b = document.createElement('b'); b.textContent = v; if (c) b.className = c; d.appendChild(b); } fm.appendChild(d); return d; };
+  if (m.grad) line('資產不到十萬，畢業。身價回到 ', money(m.bank1), '');
+  else line('身價 ' + money(m.bank0) + ' → ', money(m.bank1), cls(m.bank1 - m.bank0));
+  line('經驗 ', '+' + m.xp);
+  if (m.lv1 > m.lv0){ const L = lookOf(m.lv1, PROF.bank); line('升級！Lv ' + m.lv0 + ' → Lv ' + m.lv1 + '（' + L.title + '）').className = 'lvup'; }
+  if (m.ach.length) line('解鎖成就：', m.ach.map(id => ACH_BY[id][2]).join('、'));
+  if (!m.grad && m.bank0 < BILLION && m.bank1 >= BILLION) line('身價破十億，角色換上金色外觀了。').className = 'lvup';
+  G.last = {m: G.mode, p: s.power, roi: Math.round(s.roi * 100) / 100, bank: PROF.bank};
+  LB.push();
+  $('finHome').textContent = UI.hub === 'lobby' ? '回大廳' : '回首頁';
   $('fin').hidden = false;
 }
 function shareText(){
   const r = G && G.last; if (!r) return '';
   const url = /^https?:/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';
-  return '我在旺來交易挑戰賽（' + MODE_NAME[r.m] + '）打出綜合戰力 ' + fmtPow(r.p) + '，三關總報酬 ' + sgn(r.roi) + '%。換你試試。' + url;
+  return '我在旺來交易挑戰賽（' + MODE_NAME[r.m] + '）這場報酬 ' + sgn(r.roi) + '%，身價滾到 ' + money(r.bank) + '。換你試試。' + url;
+}
+/* 打完或離開之後回去的地方：從大廳進來的回大廳，其他回首頁 */
+function goHub(){
+  if (G){ clearInterval(G.timer); }
+  G = null; FX.clear();
+  $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true;
+  if (UI.hub === 'lobby'){
+    $('lobby').hidden = false; NET.st = 'l'; NET.start(); LOBBY.hud();
+    if (LOBBY.ok) LOBBY.resume(); else if (LOBBY.failed) LOBBY.list();
+  } else goHome();
 }
 function goHome(){
   if (G){ clearInterval(G.timer); }
-  G = null; FX.clear();
-  $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true; $('home').hidden = false;
-  paintMine(); LB.show(LB.tab); hero.start();
+  G = null; FX.clear(); UI.hub = 'home'; NET.stop(); LOBBY.pause(); WATCH.key = ''; NET.watchKey = '';
+  $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true; $('lobby').hidden = true; $('watch').hidden = true; $('home').hidden = false;
+  paintMine(); LB.show(); hero.start();
 }
-function newGame(){
+function saveNick(){
   const nick = ($('nick').value || '').trim().slice(0, 12) || '邊看盤邊大跳';
   store.set('nick', nick); store.set('mode', UI.mode); store.set('hints', $('hints').checked);
-  hero.stop();
-  G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: START, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
-       ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null};
+  return nick;
+}
+async function enterLobby(){
+  saveNick(); UI.hub = 'lobby'; hero.stop();
+  $('home').hidden = true; $('lobby').hidden = false; $('lobbyLoad').hidden = false; $('lobbyList').hidden = true;
+  NET.st = 'l'; NET.start(); LOBBY.hud(); paintLobbyMode();
+  try { await LOBBY.load(); } catch (_) { $('lobbyLoad').hidden = true; LOBBY.list(); return; }
+  $('lobbyLoad').hidden = true;
+  if (!$('lobby').hidden && $('watch').hidden) LOBBY.resume();
+}
+function paintLobbyMode(){
+  document.querySelectorAll('[data-lm]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.lm === UI.mode ? 'true' : 'false'); b.disabled = !(IDX[b.dataset.lm] && IDX[b.dataset.lm].length); });
+}
+/* 中途離開：把部位平掉，用當下的資產結算身價 */
+function quitGame(){
+  if (!G) return;
+  setPlaying(false);
+  if (G.ep && G.pos && !G.busy) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true, true);
+  const eq = G.ep ? equity(price()) : G.cash, grad = META.onQuit(eq);
+  LB.push();
+  goHub();
+  toast(grad ? '資產不到十萬，畢業。身價回到一千萬' : '中途離開，身價照當下結算：' + money(PROF.bank));
+}
+function newGame(){
+  const nick = saveNick();
+  hero.stop(); LOBBY.pause(); $('lobby').hidden = true; $('home').hidden = true; $('peerCard').hidden = true;
+  G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: PROF.bank, s0: PROF.bank, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
+       ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null, openI: 0, openAbove: false};
+  META.onGameStart(); NET.st = 't'; NET.start();
   $('speed').textContent = SPEEDS[G.speed][1];
   $('fin').hidden = true;
   startRound();
 }
 
-/* ---------------- 排行榜 ---------------- */
+/* ---------------- 身價榜 ---------------- */
+/* 後端網址。測試時可以在 localStorage 設 tg_api 指到本機的後端。 */
+const API_TEST = store.get('api', '');
+const API_BASE = API_TEST || LB_API;
 const LB = {
-  tab: 'd', rows: {d: null, i: null}, online: false,
+  online: false,
   dev(){ let d = store.get('dev', ''); if (!/^[A-Za-z0-9_-]{16,40}$/.test(d)){ try { d = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]).join(''); } catch (_) { d = 'dev' + Date.now() + Math.random().toString(36).slice(2, 10); } store.set('dev', d); } return d; },
   async call(path, body){
-    if (!LB_API || !/^https?:$/.test(location.protocol)) throw 0;
+    if (!API_BASE || (!API_TEST && !/^https?:$/.test(location.protocol))) throw 0;
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
     try {
-      const r = await fetch(LB_API + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: ac.signal} : {cache: 'no-store', signal: ac.signal});
+      const r = await fetch(API_BASE + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: ac.signal} : {cache: 'no-store', signal: ac.signal});
       if (!r.ok) throw r.status; return await r.json();
     } finally { clearTimeout(t); }
   },
-  local(m){
-    const best = {};
-    store.get('recs', []).filter(r => r.m === m).forEach(r => { if (!best[r.n] || r.p > best[r.n].p) best[r.n] = r; });
-    return Object.keys(best).map(k => best[k]).sort((a, b) => b.p - a.p).slice(0, 20);
+  local(){
+    if (!PROF.games && PROF.bank === BASE_BANK) return [];
+    return [{k: LB.dev().slice(0, 8), n: store.get('nick', '') || '你', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0}];
   },
-  async show(m){
-    LB.tab = m;
-    document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === m ? 'true' : 'false'));
-    LB.paint(LB.local(m), false);
+  async show(){
+    LB.paint(LB.local(), false);
     try {
-      const j = await LB.call('/rank?m=' + m);
-      const rows = (j.rows || []).slice(0, 50).map(v => ({n: String(v.n || '').slice(0, 12), p: +v.p || 0, sn: +v.sn || 0, roi: +v.roi || 0, pf: +v.pf || 0}));
-      LB.online = true; if (LB.tab === m) LB.paint(rows, true);
+      const j = await LB.call('/rank');
+      const rows = (j.rows || []).slice(0, 50).map(v => ({k: String(v.k || ''), n: String(v.n || '').slice(0, 12), bank: +v.bank || 0, lv: +v.lv || 1, pw: +v.pw || 0}));
+      LB.online = true; LB.paint(rows, true);
     } catch (_) { LB.online = false; }
   },
   paint(rows, online){
-    $('lbNote').textContent = online ? '所有玩家的最佳成績' : '目前顯示這台裝置上的紀錄';
-    const tb = $('lbBody'); tb.textContent = '';
-    if (!rows.length){ const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.className = 'empty'; td.textContent = '還沒有人上榜，第一名等你來拿。'; tr.appendChild(td); tb.appendChild(tr); return; }
-    const me = store.get('nick', '');
-    rows.forEach((r, k) => {
-      const tr = document.createElement('tr'); if (r.n === me) tr.className = 'me';
-      [k + 1, r.n, fmtPow(r.p), sgn(r.sn) + '%', sgn(r.roi) + '%', sgn(r.pf / 1e4, 1) + ' 萬'].forEach((v, c) => {
-        const td = document.createElement('td'); td.textContent = v; if (c >= 2) td.className = 'num' + (c >= 3 ? ' ' + cls(c === 3 ? r.sn : c === 4 ? r.roi : r.pf) : ''); tr.appendChild(td);
+    document.querySelectorAll('.lb-note').forEach(e => { e.textContent = online ? '所有玩家，照身價排' : '還沒連上，先顯示這台裝置的紀錄'; });
+    const me = LB.dev().slice(0, 8);
+    document.querySelectorAll('.lb-body').forEach(tb => {
+      tb.textContent = '';
+      if (!rows.length){ const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.className = 'empty'; td.textContent = '還沒有人上榜，第一名等你來拿。'; tr.appendChild(td); tb.appendChild(tr); return; }
+      rows.forEach((r, k) => {
+        const tr = document.createElement('tr'); if (r.k === me) tr.className = 'me';
+        const L = lookOf(r.lv, r.bank);
+        [k + 1, r.n, 'Lv ' + r.lv + ' ' + L.title, money(r.bank), fmtPow(r.pw)].forEach((v, c) => {
+          const td = document.createElement('td'); td.textContent = v; if (c >= 3) td.className = 'num'; tr.appendChild(td);
+        });
+        tb.appendChild(tr);
       });
-      tb.appendChild(tr);
     });
   },
-  push(rec){ LB.call('/score', {id: LB.dev(), n: rec.n, m: rec.m, p: rec.p, sn: rec.sn, roi: rec.roi, pf: rec.pf}).catch(() => {}); }
+  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0}).catch(() => {}); }
 };
 
 /* ---------------- 首頁 ---------------- */
-const UI = {mode: 'd'};
+const UI = {mode: 'd', hub: 'home'};
 function setMode(m){ UI.mode = m; document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false')); }
 function paintMine(){
-  const recs = store.get('recs', []), el = $('mine'); el.textContent = '';
-  if (!recs.length) return;
-  const best = recs.reduce((a, b) => b.p > a.p ? b : a);
-  el.appendChild(document.createTextNode('你玩過 ' + recs.length + ' 場，最高戰力 '));
-  const b = document.createElement('b'); b.className = 'num'; b.textContent = fmtPow(best.p); el.appendChild(b);
-  el.appendChild(document.createTextNode('（' + MODE_NAME[best.m] + '）'));
+  const el = $('mine'), p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank); el.textContent = '';
+  el.appendChild(document.createTextNode('Lv ' + p.lv + ' ' + L.title + '　身價 '));
+  const b = document.createElement('b'); b.className = 'num'; b.textContent = money(PROF.bank); el.appendChild(b);
+  if (PROF.games) el.appendChild(document.createTextNode('　打過 ' + PROF.games + ' 場'));
 }
 /* 首頁背景：隨機一段遮名的K線自己在走 */
 const hero = {
@@ -1066,12 +1262,22 @@ const hero = {
 };
 
 /* ---------------- 事件 ---------------- */
-function qtyVal(){ return clamp(parseInt($('qty').value, 10) || 0, 0, 99999); }
-function setQty(v){ $('qty').value = clamp(Math.round(v), 1, 99999); store.set('qty', +$('qty').value); }
-$('go').onclick = newGame;
-$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') newGame(); });
+function qtyVal(){ return clamp(parseInt($('qty').value, 10) || 0, 0, 9999999); }
+function setQty(v){ $('qty').value = clamp(Math.round(v), 1, 9999999); store.set('qty', +$('qty').value); }
+$('go').onclick = () => { UI.hub = 'home'; newGame(); };
+$('goLobby').onclick = enterLobby;
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') enterLobby(); });
+$('lobbyGo').onclick = () => { if (IDX[UI.mode] && IDX[UI.mode].length) newGame(); else toast('這個模式還沒有關卡'); };
+document.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { if (!b.disabled){ setMode(b.dataset.lm); paintLobbyMode(); } });
+EMOTES.forEach((e, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e.label; b.onclick = () => { if (LOBBY.ok) LOBBY.emote(i); else { NET.emote = i; NET.es++; toast(e.say); } }; $('emoBar').appendChild(b); });
+$('lbAch').onclick = openAchWall;
+$('achClose').onclick = () => { $('achOv').hidden = true; };
+$('lbRank').onclick = () => { $('rankOv').hidden = false; LB.show(); };
+$('rankClose').onclick = () => { $('rankOv').hidden = true; };
+$('lbHome').onclick = goHome;
+$('pcClose').onclick = () => { $('peerCard').hidden = true; };
+$('watchClose').onclick = () => WATCH.close();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { if (!b.disabled) setMode(b.dataset.m); });
-document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => LB.show(b.dataset.lb));
 $('buy').onclick = () => order(1, qtyVal());
 $('sell').onclick = () => order(-1, qtyVal());
 $('flat').onclick = () => { if (G && G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true); };
@@ -1088,11 +1294,11 @@ $('play').onclick = () => { if (G && !G.busy) setPlaying(!G.playing); };
 $('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
 $('settle').onclick = () => settle(false);
-$('quit').onclick = () => { if (!G) return; if (G.quitArm){ goHome(); return; } G.quitArm = true; toast('再按一次離開，這場不會留紀錄'); setTimeout(() => { if (G) G.quitArm = false; }, 2500); };
+$('quit').onclick = () => { if (!G) return; if (G.quitArm){ quitGame(); return; } G.quitArm = true; toast('再按一次離開：會用現在的資產結算身價'); setTimeout(() => { if (G) G.quitArm = false; }, 2500); };
 $('snd').onclick = () => { SFX.on = !SFX.on; store.set('snd', SFX.on); SFX.paint(); SFX.beep(false); };
 $('revNext').onclick = nextAfterReveal;
 $('finAgain').onclick = newGame;
-$('finHome').onclick = goHome;
+$('finHome').onclick = goHub;
 $('finCopy').onclick = () => {
   const t = shareText();
   const ok = () => toast('戰績已複製，貼到 Threads 吧');
@@ -1110,7 +1316,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'arrowright'){ setPlaying(false); tick(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.playing) setPlaying(false); });
-window.addEventListener('resize', () => { if (G) render(); else hero.draw && hero.ep && hero.draw(); });
+window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').hidden) WATCH.sync(); else hero.draw && hero.ep && hero.draw(); });
 
 /* ---------------- 開機 ---------------- */
 (async function boot(){
@@ -1123,8 +1329,10 @@ window.addEventListener('resize', () => { if (G) render(); else hero.draw && her
   if (!d.length){ $('mD').disabled = true; }
   let m = store.get('mode', 'd'); if (m === 'i' && !i.length) m = 'd'; if (m === 'd' && !d.length && i.length) m = 'i';
   setMode(m);
-  if (!d.length && !i.length){ $('go').disabled = true; $('go').textContent = '找不到關卡資料'; }
-  paintMine(); LB.show(m);
+  if (!d.length && !i.length){ $('go').disabled = true; $('goLobby').disabled = true; $('goLobby').textContent = '找不到關卡資料'; }
+  const it = META.settleInterrupted();
+  if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一千萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);
+  paintMine(); LB.show();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (G) render(); });
   hero.start();
 })();
