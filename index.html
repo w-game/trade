@@ -514,6 +514,20 @@ button.look:hover{background:#3a3222}
 .wh-it.hot,.wh-it:hover{background:var(--b-gold);color:#2a1c04;text-shadow:none;transform:translate(-50%,-50%) scale(1.12);z-index:2}
 .wh-c{position:absolute;width:52px;height:52px;transform:translate(-50%,-50%);font-size:24px;line-height:1;background:linear-gradient(180deg,#5a4c35 0 50%,#463b29 50% 100%);color:var(--text);box-shadow:var(--btn);border:0}
 .wh-tip{position:absolute;transform:translate(-50%,0);font-size:12px;color:var(--gold2);text-shadow:2px 2px 0 #000;white-space:nowrap;pointer-events:none}
+/* 比賽中收到的反應：上方橫幅、往上飄的大圖示、標頭計數 */
+.rxban{position:absolute;left:50%;top:46px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:92%}
+.rxb{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;background:rgba(18,16,11,.95);box-shadow:0 -3px 0 0 var(--rc),0 3px 0 0 var(--rc),-3px 0 0 0 var(--rc),3px 0 0 0 var(--rc),0 -6px 0 0 #000,0 6px 0 0 #000,-6px 0 0 0 #000,6px 0 0 0 #000,0 9px 0 0 rgba(0,0,0,.5);animation:rxbin 3.6s steps(36) forwards}
+.rxb canvas{width:48px;height:48px;flex:none}
+.rxb b{display:block;font-size:12px;color:var(--dim);line-height:1.3}
+.rxb span{display:block;font-size:24px;color:var(--rc);text-shadow:2px 2px 0 #000;line-height:1.2;white-space:nowrap}
+@keyframes rxbin{0%{transform:translateY(-24px) scale(.6);opacity:0}6%{transform:translateY(0) scale(1.12);opacity:1}11%{transform:scale(1)}85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+.rxf{position:absolute;bottom:40px;width:48px;height:48px;z-index:4;pointer-events:none;opacity:0;animation:rxfly 2.4s steps(24) forwards}
+@keyframes rxfly{0%{transform:translate(0,0) scale(.5);opacity:0}10%{opacity:1;transform:translate(0,-30px) scale(1.1)}100%{transform:translate(var(--dx),-340px) scale(.9);opacity:0}}
+.rxcount{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#2a1c04;background:var(--b-gold);padding:0 8px;box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000;white-space:nowrap}
+.rxcount canvas{width:20px;height:20px}
+.rxcount.bump{animation:rxbump .5s steps(5)}
+@keyframes rxbump{30%{transform:scale(1.35)}100%{transform:none}}
+@media (max-width:820px){.bar .quit{white-space:nowrap;font-size:12px;padding:6px 2px}.rxban{top:38px}.rxb canvas{width:36px;height:36px}.rxb span{font-size:16px}.rxf{width:36px;height:36px}}
 /* 觀戰反應泡泡 */
 .rxs{position:absolute;right:12px;bottom:80px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
 .stage.has-hint .rxs{bottom:110px}
@@ -546,6 +560,7 @@ button.look:hover{background:#3a3222}
       <div class="who" aria-label="遮住的股名">? ? ? ?</div>
       <p>台股名稱遮起來，不看新聞、不看財報、不管基本面，純粹用K線判斷走勢。一千萬起跑，往億萬富翁邁進；結算才知道剛剛買的是誰。</p>
       <button type="button" class="intro-again" id="introAgain">▶ 看開場介紹</button>
+      <button type="button" class="intro-again musBtn">音樂開</button>
     </section>
     <section class="rules" aria-label="規則">
         <div><b>一千萬</b><span>起跑資金。一場三關，打完的資產帶到下一場繼續滾；賠到剩不到十萬就畢業，回到一千萬重來。</span></div>
@@ -593,9 +608,11 @@ button.look:hover{background:#3a3222}
     <span class="brand">旺來交易挑戰賽</span>
     <span class="rd" id="rd">第 1 / 3 關</span>
     <span class="eye" id="eye" hidden></span>
+    <span class="rxcount" id="rxCount" hidden></span>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <span class="left num" id="left"></span>
     <button type="button" class="quit" id="snd" aria-pressed="true">音效開</button>
+    <button type="button" class="quit musBtn" aria-pressed="true">音樂開</button>
     <button type="button" class="quit" id="quit">離開</button>
   </header>
 
@@ -605,7 +622,7 @@ button.look:hover{background:#3a3222}
     <div class="hint" id="hint" hidden></div>
     <canvas id="fx" aria-hidden="true"></canvas>
     <div class="pop" id="pop" aria-hidden="true"></div>
-    <div class="rxs" id="rxGame" aria-live="polite"></div>
+    <div class="rxban" id="rxBan" aria-live="polite"></div>
   </div>
 
   <aside class="side">
@@ -692,7 +709,7 @@ button.look:hover{background:#3a3222}
   <header class="lh">
     <div class="lh-me"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
     <div class="lh-bank">身價<b class="num" id="lhBank"></b></div>
-    <div class="lh-r"><span id="lhOnline"></span><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
+    <div class="lh-r"><span id="lhOnline"></span><button type="button" class="musBtn">音樂開</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
   </header>
   <footer class="lf">
     <div class="lf-go">
@@ -751,9 +768,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.6.0"></script>
-<script src="meta.js?v=7.6.0"></script>
-<script src="lobby.js?v=7.6.0"></script>
+<script src="pixel.js?v=7.8.0"></script>
+<script src="meta.js?v=7.8.0"></script>
+<script src="lobby.js?v=7.8.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -761,7 +778,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.6.0';
+const VER = '7.8.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1073,6 +1090,158 @@ const SFX = {
   fanfare(){ [523, 659, 784, 1047, 784, 1047].forEach((f, i) => SFX.tone(f, i * .11, i === 5 ? .5 : .14, 'triangle', .12)); },
   paint(){ const b = $('snd'); b.textContent = SFX.on ? '音效開' : '音效關'; b.setAttribute('aria-pressed', SFX.on ? 'true' : 'false'); }
 };
+
+/* ---------------- 8-bit 音效＋晶片音樂（v7.8） ----------------
+   全部用 WebAudio 現場合成。想換成自己做的音樂（例如 Suno）：
+   放 sfx/bgm_lobby.mp3、sfx/bgm_game.mp3、sfx/bgm_intro.mp3 進來就會優先播。 */
+Object.assign(SFX, {
+  vm: 1, nbuf: null,
+  tone(f, at, d, type, vol, f2){
+    const c = SFX.ac(); if (!c) return;
+    try {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at, v = (vol || 0.12) * SFX.vm;
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (_) {}
+  },
+  noise(at, d, vol, f0, f1, q){
+    const c = SFX.ac(); if (!c) return;
+    try {
+      if (!SFX.nbuf){ const b = c.createBuffer(1, c.sampleRate, c.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; SFX.nbuf = b; }
+      const sN = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at;
+      sN.buffer = SFX.nbuf; f.type = 'bandpass'; f.Q.value = q || 1; f.frequency.setValueAtTime(f0 || 1200, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d);
+      g.gain.setValueAtTime((vol || .1) * SFX.vm, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      sN.connect(f); f.connect(g); g.connect(c.destination); sN.start(t, Math.random() * .5); sN.stop(t + d + .02);
+    } catch (_) {}
+  },
+  arp(ns, at, step, type, vol, d){ ns.forEach((f, i) => SFX.tone(f, at + i * step, d || step * 1.5, type || 'square', vol || .05)); },
+  click(){ SFX.tone(1320, 0, .03, 'square', .018); },
+  buy(){ SFX.arp([523, 659, 784, 1047], 0, .045, 'square', .05); SFX.tone(1047, .18, .18, 'triangle', .06, 1568); },
+  sell(){ SFX.arp([880, 740, 587, 440], 0, .045, 'square', .05); SFX.noise(.17, .1, .05, 900, 300); },
+  coin(at){ at = at || 0; SFX.tone(988, at, .06, 'square', .05); SFX.tone(1319, at + .06, .24, 'square', .05); },
+  win(tier){
+    SFX.voice('wahoo'); SFX.coin(.55);
+    if (tier >= 1){ const runs = [[1047, 1319, 1568], [1047, 1319, 1568, 2093], [784, 988, 1175, 1568, 1976], [1047, 1319, 1568, 2093, 2637, 2093, 2637]]; SFX.arp(runs[Math.min(3, tier - 1)], .85, .07, 'square', .045); }
+    if (tier >= 3) SFX.fanfare(1.35);
+    if (tier >= 5) for (let k = 0; k < 12; k++) SFX.tone(2000 + Math.random() * 2500, 2.1 + k * .05, .08, 'sine', .03);
+  },
+  ping(m){ SFX.coin(); SFX.arp(SFX.SCALE.slice(0, Math.min(m + 1, 6)), .25, .05, 'square', .03); },
+  lose(){ SFX.voice('wa'); SFX.tone(392, .05, .55, 'sawtooth', .04, 98); SFX.noise(.05, .28, .07, 300, 80, .7); },
+  beep(hi){ if (hi){ SFX.tone(1047, 0, .12, 'square', .05); SFX.tone(1568, .1, .32, 'square', .05); } else SFX.tone(523, 0, .1, 'square', .045); },
+  reveal(){ SFX.arp([392, 523, 659, 784, 1047], 0, .08, 'square', .05); SFX.tone(1568, .42, .42, 'triangle', .05); },
+  unlock(){ SFX.arp([784, 988, 1175, 1568], 0, .07, 'square', .05); SFX.arp([1568, 2093], .32, .09, 'sine', .04); },
+  levelup(){ SFX.arp([523, 659, 784, 1047, 1319, 1568, 2093], 0, .06, 'square', .05); SFX.tone(2093, .45, .55, 'triangle', .05); },
+  fanfare(at){
+    at = at || 0;
+    [[523, 0, .12], [523, .13, .12], [523, .26, .12], [659, .39, .36], [523, .78, .12], [659, .91, .12], [784, 1.04, .62]].forEach(n => SFX.tone(n[0], at + n[1], n[2], 'square', .055));
+    [[262, 0, .38], [392, .39, .38], [523, .78, .8]].forEach(n => SFX.tone(n[0], at + n[1], n[2], 'triangle', .08));
+  },
+  /* 觀戰反應：每一種有自己的聲音 */
+  react(code){
+    switch (code){
+      case 0: SFX.tone(1568, 0, .08, 'square', .05); SFX.tone(2093, .07, .26, 'square', .045); break;
+      case 1: SFX.noise(0, .35, .08, 400, 3200, .8); SFX.tone(330, 0, .32, 'square', .04, 990); break;
+      case 2: [262, 330, 392].forEach(f => SFX.tone(f, 0, .45, 'triangle', .05)); break;
+      case 3: SFX.tone(1200, 0, .38, 'sine', .06, 300); SFX.noise(.32, .08, .04, 2000); break;
+      case 4: [0, .09, .18, .27].forEach((t, i) => SFX.tone(i % 2 ? 880 : 988, t, .07, 'square', .04)); break;
+      case 5: SFX.coin(); SFX.coin(.16); SFX.tone(2637, .4, .2, 'sine', .03); break;
+      case 6: SFX.arp([1319, 1568, 1976, 2637, 3136], 0, .05, 'sine', .04); break;
+      case 7: SFX.tone(660, 0, .22, 'triangle', .05, 590); SFX.tone(590, .22, .42, 'triangle', .05, 440); break;
+    }
+  },
+  /* 大廳表情的聲音；別人比的小聲一點 */
+  emote(id, vol){
+    SFX.vm = vol || 1;
+    switch (id){
+      case 0: SFX.tone(880, 0, .08, 'square', .04, 1320); SFX.tone(1320, .1, .1, 'square', .04, 1760); break;
+      case 1: SFX.tone(1568, 0, .2, 'square', .045); break;
+      case 2: SFX.arp([523, 659, 784, 659, 523, 784], 0, .12, 'square', .035); break;
+      case 3: SFX.tone(330, 0, .2, 'square', .05, 990); break;
+      case 4: SFX.tone(784, 0, .06, 'square', .04); SFX.tone(784, .18, .06, 'square', .04); break;
+      case 5: SFX.tone(311, 0, .08, 'square', .045); SFX.tone(262, .16, .1, 'square', .045); break;
+      case 6: SFX.noise(0, .12, .12, 500, 120, .6); SFX.tone(150, 0, .12, 'sine', .08, 50); break;
+      case 7: SFX.tone(700, 0, .55, 'square', .04, 110); SFX.noise(.5, .15, .07, 250, 80); break;
+    }
+    SFX.vm = 1;
+  }
+});
+
+const MUSIC = {
+  on: !!store.get('music', true), want: '', cur: '', unlocked: false, timer: 0, g: null, T: null, step: 0, next: 0, el: null, files: {},
+  N: {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11},
+  hz(n){ const m = /^([A-G])(#?)(\d)$/.exec(n); if (!m) return 0; return 440 * Math.pow(2, ((+m[3] + 1) * 12 + MUSIC.N[m[1]] + (m[2] ? 1 : 0) - 69) / 12); },
+  TRACKS: {
+    lobby: {bpm: 112, vol: .5, kick: [0, 4], snare: [2, 6], hat: 1, chords: ['C3', 'A2', 'F2', 'G2'],
+      mel: ['E5 . G5 . A5 G5 E5 .', 'C5 . E5 . D5 C5 A4 .', 'A4 C5 D5 . C5 . A4 .', 'D5 . B4 . G4 . . .',
+            'E5 G5 C6 . A5 G5 E5 .', 'A5 . G5 E5 D5 . C5 .', 'A4 C5 F5 . E5 D5 C5 .', 'D5 . G4 . B4 D5 G5 .']},
+    game: {bpm: 128, vol: .45, kick: [0, 2, 4, 6], snare: [2, 6], hat: 1, chords: ['A2', 'F2', 'C3', 'G2'],
+      mel: ['A4 . C5 . E5 . C5 .', 'F4 . A4 . C5 . A4 .', 'E4 . G4 . C5 . E5 .', 'D5 . B4 . G4 . B4 D5',
+            'A5 . G5 E5 . C5 . E5', 'F5 . E5 C5 . A4 . C5', 'E5 . G5 . C6 . B5 G5', 'D5 . B4 . G4 B4 D5 .']},
+    intro: {bpm: 100, vol: .5, kick: [0, 4], snare: [6], hat: 0, chords: ['C3', 'F2', 'G2', 'C3'],
+      mel: ['C5 E5 G5 C6 . G5 E5 G5', 'F5 A5 C6 . A5 . F5 .', 'G5 . B5 . D6 . B5 G5', 'C6 . . G5 C6 . E6 .']}
+  },
+  ac(){ try { SFX.ctx = SFX.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return SFX.ctx; } catch (_) { return null; } },
+  set(name){ MUSIC.want = name || ''; MUSIC.sync(); },
+  sync(){
+    const w = MUSIC.on && MUSIC.unlocked && !document.hidden ? MUSIC.want : '';
+    if (w === MUSIC.cur) return;
+    MUSIC.stop(); if (!w) return;
+    MUSIC.cur = w;
+    /* 有自己放的 mp3 就播 mp3 */
+    const f = MUSIC.files[w];
+    if (f === undefined){
+      MUSIC.files[w] = null;
+      try { const a = new Audio(); a.loop = true; a.volume = .4; a.addEventListener('canplaythrough', () => { MUSIC.files[w] = a; if (MUSIC.cur === w){ MUSIC.stop(); MUSIC.cur = w; a.currentTime = 0; a.play().catch(() => {}); MUSIC.el = a; } }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/bgm_' + w + '.mp3'; } catch (_) {}
+    } else if (f){ MUSIC.el = f; f.currentTime = 0; f.play().catch(() => {}); return; }
+    const c = MUSIC.ac(), T = MUSIC.T = MUSIC.TRACKS[w]; if (!c || !T) return;
+    T.steps = T.steps || T.mel.join(' ').split(/\s+/);
+    const g = MUSIC.g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(T.vol * .5, c.currentTime + .8); g.connect(c.destination);
+    MUSIC.step = 0; MUSIC.next = c.currentTime + .08;
+    MUSIC.timer = setInterval(MUSIC.tick, 25);
+  },
+  stop(){
+    clearInterval(MUSIC.timer); MUSIC.timer = 0;
+    if (MUSIC.g){ const g = MUSIC.g, c = SFX.ctx; try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(g.gain.value, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + .25); setTimeout(() => g.disconnect(), 400); } catch (_) {} MUSIC.g = null; }
+    if (MUSIC.el){ try { MUSIC.el.pause(); } catch (_) {} MUSIC.el = null; }
+    MUSIC.cur = '';
+  },
+  tick(){
+    const c = SFX.ctx, T = MUSIC.T; if (!c || !T || !MUSIC.g) return;
+    const sp = 60 / T.bpm / 2;
+    while (MUSIC.next < c.currentTime + .15){ MUSIC.play(MUSIC.step, MUSIC.next, sp); MUSIC.next += sp; MUSIC.step = (MUSIC.step + 1) % T.steps.length; }
+  },
+  v(type, f, t, d, vol, f2){
+    const c = SFX.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(MUSIC.g); o.start(t); o.stop(t + d + .02);
+  },
+  hit(t, d, vol, f0, f1){
+    const c = SFX.ctx; if (!SFX.nbuf){ const b = c.createBuffer(1, c.sampleRate, c.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; SFX.nbuf = b; }
+    const sN = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    sN.buffer = SFX.nbuf; f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    sN.connect(f); f.connect(g); g.connect(MUSIC.g); sN.start(t, Math.random() * .5); sN.stop(t + d + .02);
+  },
+  play(s, t, sp){
+    try {
+      const T = MUSIC.T, e = s % 8, bar = Math.floor(s / 8), root = MUSIC.hz(T.chords[bar % T.chords.length]);
+      const n = T.steps[s]; if (n && n !== '.') MUSIC.v('square', MUSIC.hz(n), t, sp * .85, .07);
+      MUSIC.v('triangle', e % 2 ? root * 2 : root, t, sp * .8, .16);
+      if (e % 2 === 1) MUSIC.v('square', root * 4 * (e % 4 === 1 ? 1.26 : 1.5), t, sp * .5, .018);
+      if (T.kick.indexOf(e) >= 0) MUSIC.v('sine', 150, t, .14, .32, 40);
+      if (T.snare.indexOf(e) >= 0) MUSIC.hit(t, .12, .16, 1800);
+      if (T.hat) MUSIC.hit(t, .03, e % 2 ? .03 : .05, 8000);
+    } catch (_) {}
+  },
+  paint(){ document.querySelectorAll('.musBtn').forEach(b => { b.textContent = MUSIC.on ? '音樂開' : '音樂關'; b.setAttribute('aria-pressed', MUSIC.on ? 'true' : 'false'); }); },
+  toggle(){ MUSIC.on = !MUSIC.on; store.set('music', MUSIC.on); MUSIC.unlocked = true; MUSIC.paint(); MUSIC.stop(); MUSIC.sync(); }
+};
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!MUSIC.unlocked){ MUSIC.unlocked = true; MUSIC.sync(); } }, {passive: true}));
+document.addEventListener('visibilitychange', () => MUSIC.sync());
+/* 一般按鈕的小音效（買賣、轉盤這些有自己的聲音） */
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && !b.matches('.b-buy,.b-sell,.b-flat,.wh-btn,.wh-it,#snd,.musBtn')) SFX.click(); }, true);
 ['wa', 'wahoo'].forEach(k => { try { const a = new Audio(); a.preload = 'auto'; a.addEventListener('canplaythrough', () => { SFX.clip[k] = a; }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/' + k + '.mp3'; } catch (_) {} });
 const buzz = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (_) {} };
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1315,7 +1484,7 @@ function countdown(){
   });
 }
 async function startRound(){
-  G.busy = true; setPlaying(false);
+  G.busy = true; setPlaying(false); MUSIC.set('game');
   try { G.ep = await loadEpisode(G.mode); }
   catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; META.onQuit(G.cash); goHub(); return; }
   G.i = G.ep.lead - 1; G.pos = 0; G.avg = 0; G.marks = []; G.log = []; G.roundStart = G.cash; FX.clear();
@@ -1377,7 +1546,7 @@ function score(){
           trades: G.rets.length, wins: G.wins};
 }
 function finish(busted){
-  const s = score(), m = META.onGame(s, busted);
+  const s = score(), m = META.onGame(s, busted); MUSIC.set('');
   NET.st = 'l';
   $('finT').textContent = busted ? '資金歸零，第 ' + G.round + ' 關出局。這場戰力' : '三關打完，這場戰力';
   countUp($('finP'), s.power, 900);
@@ -1395,7 +1564,7 @@ function finish(busted){
     rs.appendChild(d);
   });
   $('finLine').textContent = '共 ' + s.trades + ' 筆交易' + (s.trades ? '，' + s.wins + ' 筆賺錢' : '') + '，交易成本 ' + money(G.costs) + '。' + (G.maxEye ? '這場最多同時有 ' + G.maxEye + ' 個人在看' + (G.reacts ? '，收到 ' + G.reacts + ' 個反應' : '') + '。' : '');
-  NET.watchers = 0; paintEye();
+  NET.watchers = 0; paintEye(); $('rxCount').hidden = true;
   /* 身價、經驗、成就 */
   const fm = $('finMeta'); fm.textContent = '';
   const line = (t, v, c) => { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); if (v != null){ const b = document.createElement('b'); b.textContent = v; if (c) b.className = c; d.appendChild(b); } fm.appendChild(d); return d; };
@@ -1403,6 +1572,7 @@ function finish(busted){
   else line('身價 ' + money(m.bank0) + ' → ', money(m.bank1), cls(m.bank1 - m.bank0));
   line('經驗 ', '+' + m.xp);
   if (m.lv1 > m.lv0){
+    setTimeout(() => SFX.levelup(), 1300);
     const L = lookOf(m.lv1, PROF.bank, PROF.av), L0 = lookOf(m.lv0, m.bank0, PROF.av), d = line('升級！Lv ' + m.lv0 + ' → Lv ' + m.lv1 + '（' + L.title + '）');
     d.className = 'lvup lvav'; d.insertBefore(PX.portrait(m.lv1, PROF.bank, 1, {a: PROF.av}), d.firstChild);
     if (L.stage > L0.stage) line('換上新裝：' + PX.STAGES[L.stage].add).className = 'lvup';
@@ -1426,6 +1596,7 @@ function goHub(){
   if (G){ clearInterval(G.timer); }
   G = null; FX.clear();
   $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true;
+  MUSIC.set('lobby');
   if (UI.hub === 'lobby'){
     $('lobby').hidden = false; NET.st = 'l'; NET.start(); LOBBY.hud();
     if (LOBBY.ok) LOBBY.resume(); else if (LOBBY.failed) LOBBY.list();
@@ -1435,7 +1606,7 @@ function goHome(){
   if (G){ clearInterval(G.timer); }
   G = null; FX.clear(); UI.hub = 'home'; NET.stop(); LOBBY.pause(); WATCH.key = ''; NET.watchKey = '';
   $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true; $('lobby').hidden = true; $('watch').hidden = true; $('home').hidden = false;
-  paintMine(); LB.show(); hero.start();
+  paintMine(); LB.show(); hero.start(); MUSIC.set('lobby');
 }
 function saveNick(){
   const nick = ($('nick').value || '').trim().slice(0, 12) || '邊看盤邊大跳';
@@ -1468,7 +1639,7 @@ function newGame(){
   hero.stop(); LOBBY.pause(); $('lobby').hidden = true; $('home').hidden = true; $('peerCard').hidden = true;
   G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: PROF.bank, s0: PROF.bank, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
        ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null, openI: 0, openAbove: false};
-  META.onGameStart(); NET.st = 't'; NET.watchers = 0; paintEye(); NET.start();
+  META.onGameStart(); NET.st = 't'; NET.watchers = 0; paintEye(); $('rxCount').hidden = true; NET.start();
   $('speed').textContent = SPEEDS[G.speed][1];
   $('fin').hidden = true;
   startRound();
@@ -1582,7 +1753,7 @@ const INTRO = {
   ],
   i: 0, t0: 0, raf: 0, typed: 0, typeT: 0, candles: null, done: false,
   play(){
-    INTRO.i = 0; INTRO.done = false; $('intro').hidden = false; hero.stop();
+    INTRO.i = 0; INTRO.done = false; $('intro').hidden = false; hero.stop(); MUSIC.set('intro');
     INTRO.candles = (() => { let p = 60; const a = []; for (let k = 0; k < 34; k++){ const o = p; p = Math.max(25, Math.min(135, p + (Math.random() - .36) * 11)); a.push({o, c: p, h: Math.max(o, p) + Math.random() * 4, l: Math.min(o, p) - Math.random() * 4}); } return a; })();
     INTRO.start(0); cancelAnimationFrame(INTRO.raf); INTRO.raf = requestAnimationFrame(INTRO.frame);
   },
@@ -1598,7 +1769,7 @@ const INTRO = {
     if (INTRO.i < INTRO.scenes.length - 1) INTRO.start(INTRO.i + 1); else INTRO.close();
   },
   close(){
-    cancelAnimationFrame(INTRO.raf); $('intro').hidden = true; store.set('intro_seen', 1);
+    cancelAnimationFrame(INTRO.raf); $('intro').hidden = true; store.set('intro_seen', 1); MUSIC.set(G ? 'game' : 'lobby');
     if (!$('home').hidden){ hero.start(); try { $('nick').focus({preventScroll: true}); } catch (_) {} }
   },
   frame(now){
@@ -1871,6 +2042,7 @@ $('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
 $('settle').onclick = () => settle(false);
 $('quit').onclick = () => { if (!G) return; if (G.quitArm){ quitGame(); return; } G.quitArm = true; toast('再按一次離開：會用現在的資產結算身價'); setTimeout(() => { if (G) G.quitArm = false; }, 2500); };
+document.querySelectorAll('.musBtn').forEach(b => b.onclick = MUSIC.toggle); MUSIC.paint();
 $('snd').onclick = () => { SFX.on = !SFX.on; store.set('snd', SFX.on); SFX.paint(); SFX.beep(false); };
 $('revNext').onclick = nextAfterReveal;
 $('finAgain').onclick = newGame;
@@ -1908,7 +2080,7 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   if (!d.length && !i.length){ $('go').disabled = true; $('goLobby').disabled = true; $('goLobby').textContent = '找不到關卡資料'; }
   const it = META.settleInterrupted();
   if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一千萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);
-  paintMine(); LB.show();
+  paintMine(); LB.show(); MUSIC.set('lobby');
   if (!store.get('intro_seen', 0)) setTimeout(() => { if (!$('home').hidden && !G) INTRO.play(); }, 350);
   try { if (document.fonts && document.fonts.load) document.fonts.load('12px "Cubic 11"').then(() => { if (G) render(); else if (hero.ep) hero.draw(); paintMine(); }); } catch (_) {}
   hero.start();

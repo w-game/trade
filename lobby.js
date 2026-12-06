@@ -223,13 +223,14 @@ const LOBBY = {
     const now = performance.now();
     av.em = id; av.emT0 = now; av.emUntil = now + e.ms;
     av.bub.textContent = e.say; av.bub.classList.add('on'); av.bubUntil = now + 2400;
+    if (av !== LOBBY.me) try { SFX.emote(id, .35); } catch (_) {}
   },
   emote(id){
     if (!LOBBY.me) return;
     LOBBY.me.tx = LOBBY.me.x; LOBBY.me.tz = LOBBY.me.z;
     LOBBY.doEmote(LOBBY.me, id); NET.emote = id; NET.es++;
     PROF.emotes = (PROF.emotes || 0) + 1; if (PROF.emotes >= 10) META.unlock('emote'); saveProf();
-    try { SFX.beep(false); } catch (_) {}
+    try { SFX.emote(id, 1); } catch (_) {}
   },
 
   /* 螢幕座標 → 世界像素 */

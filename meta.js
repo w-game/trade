@@ -114,7 +114,7 @@ const META = {
     META.showing = true;
     el.querySelector('.ul-g').textContent = a[1]; el.querySelector('.ul-n').textContent = a[2]; el.querySelector('.ul-d').textContent = a[3];
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    try { SFX.reveal(); } catch (_) {}
+    try { SFX.unlock(); } catch (_) {}
     setTimeout(() => { el.classList.remove('on'); META.showing = false; setTimeout(META.pump, 250); }, META.queue.length ? 1300 : 2600);
   },
   checkBank(){
@@ -246,6 +246,41 @@ const RX = {
     const t = document.createElement('span'); t.textContent = r.t; d.appendChild(t);
     d.style.marginRight = Math.floor(Math.random() * 36) + 'px';
     box.appendChild(d); setTimeout(() => d.remove(), 3000);
+  },
+  icon(code, n){
+    const cv = document.createElement('canvas'); cv.width = n; cv.height = n; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    const ic = PX.icon(REACTS[code].ic), sc = Math.min(n / ic.width, n / ic.height);
+    x.drawImage(ic, (n - ic.width * sc) / 2, (n - ic.height * sc) / 2, ic.width * sc, ic.height * sc); return cv;
+  },
+  /* 比賽中收到反應：畫面上方大橫幅＋一串大圖示往上飄＋標頭的反應計數會跳 */
+  combo: {code: -1, n: 0, t: 0},
+  game(who, code){
+    const r = REACTS[code]; if (!r) return;
+    const st = document.getElementById('cv').parentNode, now = performance.now(), cb = RX.combo;
+    if (cb.code === code && now - cb.t < 2500) cb.n++; else { cb.code = code; cb.n = 1; }
+    cb.t = now;
+    /* 橫幅 */
+    const box = document.getElementById('rxBan');
+    while (box.children.length >= 3) box.firstChild.remove();
+    const d = document.createElement('div'); d.className = 'rxb'; d.style.setProperty('--rc', r.c);
+    d.appendChild(RX.icon(code, 48));
+    const tx = document.createElement('div'), n = document.createElement('b'), t = document.createElement('span');
+    n.textContent = (who || '有人') + ' 送你'; t.textContent = r.t + (cb.n > 1 ? '　×' + cb.n : ''); tx.appendChild(n); tx.appendChild(t); d.appendChild(tx);
+    box.appendChild(d); setTimeout(() => d.remove(), 3600);
+    /* 往上飄的大圖示 */
+    if (!REDUCE){
+      for (let k = 0; k < 4; k++){
+        const f = RX.icon(code, 48); f.className = 'rxf';
+        f.style.left = (62 + Math.random() * 30) + '%'; f.style.animationDelay = (k * .16) + 's'; f.style.setProperty('--dx', (Math.random() * 80 - 40).toFixed(0) + 'px');
+        st.appendChild(f); setTimeout(() => f.remove(), 2600 + k * 160);
+      }
+    }
+    /* 標頭計數 */
+    const c = document.getElementById('rxCount'); c.hidden = false; c.textContent = '';
+    c.appendChild(RX.icon(code, 24)); c.appendChild(document.createTextNode(' 反應 ' + ((G && G.reacts) || 1)));
+    c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+    try { SFX.react(code); } catch (_) {}
+    try { if (navigator.vibrate) navigator.vibrate([12, 30, 12]); } catch (_) {}
   }
 };
 
@@ -280,7 +315,7 @@ const NET = {
       NET.watchers = wn; if (G && wn > (G.maxEye || 0)) G.maxEye = wn;
       /* 收到的反應：交易中的人看自己收到的，觀戰的人看大家送給同一個人的（自己送的已經先顯示了） */
       const mine = LB.dev().slice(0, 8);
-      if (G && NET.st === 't') (j.reacts || []).forEach(x => { if (x.i > NET.rk){ RX.show(document.getElementById('rxGame'), x.n, x.c); G.reacts = (G.reacts || 0) + 1; try { SFX.tone(1568, 0, .08, 'square', .03); } catch (_) {} } });
+      if (G && NET.st === 't') (j.reacts || []).forEach(x => { if (x.i > NET.rk){ G.reacts = (G.reacts || 0) + 1; RX.game(x.n, x.c); } });
       if (NET.watchKey && j.watch && j.watch.r) j.watch.r.forEach(x => { if (x.i > NET.rk && x.s !== mine) RX.show(document.getElementById('rxWatch'), x.n, x.c); });
       if (+j.rs > NET.rk) NET.rk = +j.rs;
     } catch (_) { if (r >= 0 && NET.react < 0) NET.react = r; if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; NET.watchers = 0; } }
@@ -295,7 +330,7 @@ const WATCH = {
   key: '', ep: null, epId: '', loading: '', lastSeen: 0,
   open(key){
     WATCH.key = key; WATCH.ep = null; WATCH.epId = ''; WATCH.lastSeen = performance.now();
-    NET.watchKey = key; NET.st = 's';
+    NET.watchKey = key; NET.st = 's'; try { MUSIC.set('game'); } catch (_) {}
     const p = NET.peers.get(key) || {};
     document.getElementById('watchName').textContent = (p.n || '玩家') + ' 的盤';
     document.getElementById('watchInfo').textContent = '連線中…';
@@ -311,11 +346,11 @@ const WATCH = {
     NET.reactAt = now; NET.react = code;
     RX.show(document.getElementById('rxWatch'), store.get('nick', '') || '你', code);
     PROF.reacted = (PROF.reacted || 0) + 1; saveProf();
-    try { SFX.tone(1319, 0, .08, 'square', .04); } catch (_) {}
+    try { SFX.react(code); } catch (_) {}
     if (!NET.busy) NET.beat();
   },
   close(){
-    WATCH.key = ''; NET.watchKey = ''; NET.watch = null; NET.st = 'l';
+    WATCH.key = ''; NET.watchKey = ''; NET.watch = null; NET.st = 'l'; try { MUSIC.set('lobby'); } catch (_) {}
     document.getElementById('watch').hidden = true;
     if (typeof LOBBY !== 'undefined' && !document.getElementById('lobby').hidden) LOBBY.resume();
   },
