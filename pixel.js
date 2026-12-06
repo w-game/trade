@@ -273,11 +273,39 @@ const PX = (() => {
     else { g.r(c, 1, 1, 5, '#ffd978', true); g.r(1, c, 5, 1, '#ffd978', true); }
     g.p(c, c, '#ffffff', true); return g.canvas();
   }
+  /* 反應小圖示（10×10，外框自動描） */
+  const ICON_ART = {
+    thumb: ['...ss.....', '...ss.....', '..sss.....', '..sss.....', 'bbssssssd.', 'bbsssssss.', 'bbssssssd.', 'bbsssssss.', 'bbsssssd..', '..........'],
+    fire:  ['....r.....', '...rr..r..', '...rrr.rr.', '..rroorrr.', '.rrrooorr.', '.rrooyoorr', 'rrooyyyoor', 'rrooyyyoor', '.rroyyyor.', '..rrrrrr..'],
+    shield:['bbbbbbbbbb', 'bwbbbbbbdb', 'bwbbwwbbdb', 'bbbbwwbbdb', 'bwwwwwwwdb', '.bbbwwbbd.', '.bbbwwbbd.', '..bbbbbd..', '...bbbd...', '....bd....'],
+    drop:  ['....c.....', '....c.....', '...ccc....', '...ccc....', '..cwccc...', '.cwccccc..', '.cwccccc..', '.ccccccd..', '..ccccd...', '...ddd....'],
+    laugh: ['..yyyyyy..', '.yyyyyyyy.', 'yyyyyyyyyy', 'ykkyyyykky', 'tyyyyyyyyt', 'tymmmmmmyt', 'yymwwwwmyy', 'yyymmmmyyo', '.yyyyyyyo.', '..oooooo..'],
+    star:  ['....g.....', '....g.....', '...ggg....', 'gggghgggg.', '.ggghggg..', '..ggggg...', '..ggogg...', '.ggo.ogg..', '.go...og..', '.o.....o..'],
+    qq:    ['..yyyyyy..', '.yyyyyyyy.', 'yyyyyyyyyy', 'ykkyyyykky', 'ytyyyyyyty', 'ytyyyyyyty', 'ytyymmyyty', 'ytymyymyto', '.tyyyyyyt.', '..oooooo..']
+  };
+  const ICON_PAL = {s: '#f6d2a8', d: '#d9a77a', b: '#5aa9e6', w: '#f4f1ea', r: '#ec5148', o: '#f0b429', y: '#ffd978', c: '#8fb8ff', k: '#2a1d14', m: '#b5584a', t: '#8fb8ff', g: '#ffd978', h: '#fff1b8'};
+  ICON_PAL.icon_shield_d = '#1f6fb5';
+  const iconCache = {};
+  function icon(name){
+    if (iconCache[name]) return iconCache[name];
+    if (name === 'pine'){ ensure(); return (iconCache[name] = PINEF); }
+    const art = ICON_ART[name] || ICON_ART.star, g = new Grid(12, 12);
+    art.forEach((row, y) => row.split('').forEach((ch, x) => {
+      if (ch === '.') return;
+      let col = ICON_PAL[ch];
+      if (name === 'shield' && ch === 'd') col = '#1f6fb5';
+      if (name === 'drop' && ch === 'd') col = '#5a7fc0';
+      if (name === 'star' && ch === 'o') col = '#c98a12';
+      if ((name === 'laugh' || name === 'qq') && ch === 'o') col = '#d9a21f';
+      g.p(x + 1, y + 1, col);
+    }));
+    g.outline(OUT); return (iconCache[name] = scale2x(g.canvas()));
+  }
   let COIN = null, PINE = null, PINEF = null, STAR = null;
   const ensure = () => { if (!COIN){ COIN = coinFrames().map(scale2x); PINE = scale2x(pineapple(false)); PINEF = scale2x(pineapple(true)); STAR = [scale2x(star(false)), scale2x(star(true))]; } };
 
   return {
-    STAGES, stageOf, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts,
+    STAGES, stageOf, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts, icon,
     /* 下面這些圖都已經是兩倍細的版本：avatar 80×80、coin 18×18、pine 22×30、star 14×14 */
     get coin(){ ensure(); return COIN; }, get pine(){ ensure(); return PINE; }, get pineFace(){ ensure(); return PINEF; }, get star(){ ensure(); return STAR; },
     /* 給畫面用的角色頭像：放大 k 倍的 canvas 元素 */

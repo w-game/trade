@@ -186,10 +186,36 @@ function openAchWall(){
   ov.hidden = false;
 }
 
+/* ---------------- 觀戰反應：觀眾送給正在交易的人，只有代號，沒有自由文字 ---------------- */
+const REACTS = [
+  {t: '讚啦',   ic: 'thumb',  c: '#f0b429'},
+  {t: '衝啊！', ic: 'fire',   c: '#ec5148'},
+  {t: '穩住',   ic: 'shield', c: '#5aa9e6'},
+  {t: '好險',   ic: 'drop',   c: '#8fb8ff'},
+  {t: '笑死',   ic: 'laugh',  c: '#4cc38a'},
+  {t: '旺來！', ic: 'pine',   c: '#ffd978'},
+  {t: '神操作', ic: 'star',   c: '#ffb13d'},
+  {t: 'QQ',     ic: 'qq',     c: '#c79bff'}
+];
+/* 在畫面右下角飄一個反應泡泡。box 是放泡泡的容器。 */
+const RX = {
+  show(box, who, code){
+    const r = REACTS[code]; if (!r || !box) return;
+    while (box.children.length >= 6) box.firstChild.remove();
+    const d = document.createElement('div'); d.className = 'rx'; d.style.setProperty('--rc', r.c);
+    const cv = document.createElement('canvas'); cv.width = 24; cv.height = 24; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    const ic = PX.icon(r.ic); x.drawImage(ic, 0, 0, 24, 24); d.appendChild(cv);
+    const n = document.createElement('b'); n.textContent = who || '有人'; d.appendChild(n);
+    const t = document.createElement('span'); t.textContent = r.t; d.appendChild(t);
+    d.style.marginRight = Math.floor(Math.random() * 36) + 'px';
+    box.appendChild(d); setTimeout(() => d.remove(), 3000);
+  }
+};
+
 /* ---------------- 連線：大廳在場名單、表情、觀戰 ---------------- */
 const NET = {
   peers: new Map(), count: 0, watch: null, watchKey: '', timer: null, fails: 0, online: false, tried: false, watchers: 0,
-  st: 'l', emote: null, es: 0, busy: false,
+  st: 'l', emote: null, es: 0, busy: false, react: -1, rk: 0, reactAt: 0,
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
     const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.h : 1,
@@ -203,8 +229,9 @@ const NET = {
   },
   async beat(){
     if (NET.busy || document.hidden) return; NET.busy = true;
+    const r = NET.react; NET.react = -1;
     try {
-      const j = await LB.call('/room', {id: LB.dev(), p: NET.mine(), w: NET.watchKey});
+      const j = await LB.call('/room', {id: LB.dev(), p: NET.mine(), w: NET.watchKey, r, rk: NET.rk});
       NET.online = true; NET.fails = 0;
       const now = performance.now(), seen = new Set();
       (j.peers || []).slice(0, 80).forEach(o => { if (!o || !o.p || typeof o.k !== 'string') return; seen.add(o.k); NET.peers.set(o.k, o.p); o.p._t = now; });
@@ -214,7 +241,12 @@ const NET = {
       const wn = NET.st === 't' ? (+j.watchers || 0) : 0;
       if (wn > NET.watchers && G) toast(wn === 1 ? '有人來看你的盤了' : '現在有 ' + wn + ' 個人在看你的盤');
       NET.watchers = wn; if (G && wn > (G.maxEye || 0)) G.maxEye = wn;
-    } catch (_) { if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; NET.watchers = 0; } }
+      /* 收到的反應：交易中的人看自己收到的，觀戰的人看大家送給同一個人的（自己送的已經先顯示了） */
+      const mine = LB.dev().slice(0, 8);
+      if (G && NET.st === 't') (j.reacts || []).forEach(x => { if (x.i > NET.rk){ RX.show(document.getElementById('rxGame'), x.n, x.c); G.reacts = (G.reacts || 0) + 1; try { SFX.tone(1568, 0, .08, 'square', .03); } catch (_) {} } });
+      if (NET.watchKey && j.watch && j.watch.r) j.watch.r.forEach(x => { if (x.i > NET.rk && x.s !== mine) RX.show(document.getElementById('rxWatch'), x.n, x.c); });
+      if (+j.rs > NET.rk) NET.rk = +j.rs;
+    } catch (_) { if (r >= 0 && NET.react < 0) NET.react = r; if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; NET.watchers = 0; } }
     NET.busy = false; NET.tried = true;
     try { paintEye(); if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
   },
@@ -234,6 +266,16 @@ const WATCH = {
     if (typeof LOBBY !== 'undefined') LOBBY.pause();
     if (!PROF.watched){ PROF.watched = 1; saveProf(); } META.unlock('watch');
     NET.beat();
+  },
+  /* 送反應：先在自己畫面上飄，下一次連線送出（不到 0.7 秒連按會被擋） */
+  react(code){
+    const now = performance.now();
+    if (now - NET.reactAt < 700){ toast('慢一點，對方看不過來'); return; }
+    NET.reactAt = now; NET.react = code;
+    RX.show(document.getElementById('rxWatch'), store.get('nick', '') || '你', code);
+    PROF.reacted = (PROF.reacted || 0) + 1; saveProf();
+    try { SFX.tone(1319, 0, .08, 'square', .04); } catch (_) {}
+    if (!NET.busy) NET.beat();
   },
   close(){
     WATCH.key = ''; NET.watchKey = ''; NET.watch = null; NET.st = 'l';
