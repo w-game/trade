@@ -6,17 +6,24 @@
    ===================================================================== */
 const BASE_BANK = 10000000;      // 起跑資金，歸零後也回到這裡
 const BILLION = 1000000000;      // 十億：角色換金色外觀
-const BUST_LINE = 100000;        // 資產低於十萬算畢業（連一張都快買不起）
+const BUST_LINE = 100000;
+const REBIRTH_AT = 1e13;         // 十兆：可以轉生
+/* 轉數的叫法和顏色：一轉冰藍、二轉紫、三轉紅、四轉金、五轉以上彩虹 */
+const RB_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+const rbName = n => n > 0 ? (n <= 10 ? RB_NUM[n] : n) + '轉' : '';
+const RB_COL = ['', '#7fe0ff', '#c79bff', '#ff6b6b', '#ffd978', 'rainbow'];
+const rbCol = n => n > 0 ? RB_COL[Math.min(5, n)] : '';        // 資產低於十萬算畢業（連一張都快買不起）
 
 /* ---------------- 個人檔案（存在這台裝置的瀏覽器） ---------------- */
 const PROF = (() => {
   const d = {v: 1, bank: BASE_BANK, peak: BASE_BANK, xp: 0, games: 0, rounds: 0, trades: 0, tradeWins: 0, shortWins: 0, lifeWins: 0,
-             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0, vip: false, wear: -1};
+             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0, vip: false, wear: -1, rb: 0, rbLog: []};
   let p = null;
   try { p = JSON.parse(localStorage.getItem('tg_prof') || 'null'); } catch (_) {}
   const o = Object.assign(d, p && typeof p === 'object' ? p : {});
   if (!(o.bank > 0) || !isFinite(o.bank)) o.bank = BASE_BANK;
   if (!o.ach || typeof o.ach !== 'object') o.ach = {};
+  o.rb = Math.max(0, Math.min(99, o.rb | 0)); if (!Array.isArray(o.rbLog)) o.rbLog = [];
   return o;
 })();
 function saveProf(){ try { localStorage.setItem('tg_prof', JSON.stringify(PROF)); } catch (_) {} }
@@ -97,6 +104,7 @@ const ACHS = [
   ['b10y',   '皇', '十億俱樂部', '身價十億，角色換上金色外觀'],
   ['b100y',  '鑽', '百億鑽石', '身價百億，換上白金鑽石裝，交易時坐豪華看盤區'],
   ['b1000y', '帝', '千億帝王', '身價千億，換上旺來帝王裝'],
+  ['rebirth','轉', '轉生之人', '身價十兆之後轉生，從一千萬重新開始'],
   ['emote',  '嗨', '社交達人', '在大廳比過 10 次表情'],
   ['watch',  '觀', '看盤仔', '看過別人交易']
 ];
@@ -171,6 +179,15 @@ const META = {
     return {xp: g.xp, ach: g.ach, lv0: g.lv0, lv1: LV.of(PROF.xp), bank0: g.bank0, bank1: PROF.bank, grad};
   },
   /* 中途按「離開」：用當下的資產結算身價，這場不算完成 */
+  /* 轉生：身價十兆以上才可以。身價回到一千萬，等級、成就、衣櫃都留著，轉數 +1 */
+  rebirth(){
+    if (PROF.bank < REBIRTH_AT) return false;
+    PROF.rbLog.push({t: Date.now(), bank: Math.round(PROF.bank)}); PROF.rbLog = PROF.rbLog.slice(-20);
+    PROF.rb = Math.min(99, (PROF.rb | 0) + 1); PROF.bank = BASE_BANK; PROF.live = null;
+    saveProf(); META.unlock('rebirth');
+    try { LB.push(); } catch (_) {}
+    return true;
+  },
   onQuit(eq){ const grad = META.bankTo(eq); PROF.live = null; META.gain = null; saveProf(); return grad; },
   /* 上一場沒打完就關掉網頁：開機時用最後看到的資產結算，避免「快賠光就重新整理」 */
   settleInterrupted(){
@@ -301,7 +318,7 @@ const NET = {
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
     const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.h : 1,
-               lv, bank: PROF.bank, a: PROF.av || 0, wr: myWear(), st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
+               lv, bank: PROF.bank, a: PROF.av || 0, wr: myWear(), rb: PROF.rb | 0, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
     if (G && G.ep && NET.st === 't'){
       const eq = equity(price());
       p.roi = (eq / G.s0 - 1) * 100; p.ep = G.ep.id; p.i = G.i; p.rd = G.round; p.pos = G.pos / 1000; p.avg = G.avg; p.eq = eq; p.s0 = G.s0;

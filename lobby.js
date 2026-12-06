@@ -28,6 +28,10 @@ const LOBBY = {
   VIP: [[-3.5, -4.6], [0, -4.6], [3.5, -4.6], [-1.75, -2.0], [1.75, -2.0]],
   VIP_BANK: 10000000000,
   VIP_ZONE: {x0: -5.6, x1: 5.6, z: -0.4},
+  /* 人多的時候兩間看盤室往下加排：滿 18 人加一排、滿 24 人再加一排（最多 30 個座位） */
+  EXTRA: [2.6, 5.0].map(z => [-14.5, -12, -9.5, 9.5, 12, 14.5].map(x => [x, z])),
+  rows: 0, rowsT: 0,
+  desks(){ let a = LOBBY.DESKS; for (let r = 0; r < LOBBY.rows; r++) a = a.concat(LOBBY.EXTRA[r]); return a; },
   FONT: '"Cubic 11", "Microsoft JhengHei", sans-serif',
   wx: x => 280 + x * 16,
   wy: z => 160 + z * 12,
@@ -309,13 +313,33 @@ const LOBBY = {
     return V.z;
   },
 
+  /* 名牌：轉過的人前面掛「二轉」色塊 */
+  nameTag(av, name, rb){
+    const b = av.tag.firstChild, key = name + '|' + rb; if (b._k === key) return; b._k = key; b.textContent = '';
+    if (rb > 0){ const i = document.createElement('i'); i.textContent = rbName(rb); b.appendChild(i); }
+    b.appendChild(document.createTextNode(name));
+    const c = rbCol(rb); av.tag.classList.toggle('rb', rb > 0); av.tag.classList.toggle('rbx', c === 'rainbow');
+    av.tag.style.setProperty('--rbc', c === 'rainbow' ? '#ffd978' : c || '');
+  },
+  /* 轉生之人上線：大字幕＋從天而降的光柱＋音效 */
+  announce(av, name, rb){
+    const box = document.getElementById('lobby'); if (!box || box.hidden) return;
+    const c = rbCol(rb), d = document.createElement('div'); d.className = 'rbann' + (c === 'rainbow' ? ' rainbow' : ''); d.style.setProperty('--rbc', c === 'rainbow' ? '#ffd978' : c);
+    const b = document.createElement('b'); b.textContent = rbName(rb) + '　' + name + '　降臨'; d.appendChild(b);
+    const sp = document.createElement('span'); sp.textContent = '轉生之人上線了'; d.appendChild(sp);
+    const old = box.querySelectorAll('.rbann'); old.forEach((o, i) => { o.style.top = (18 + (old.length - i) * 12) + '%'; });
+    box.appendChild(d); setTimeout(() => d.remove(), 4300);
+    if (av){ av.beamT = performance.now(); av.beamC = c; }
+    try { SFX.fanfare(); } catch (_) {}
+  },
+
   cardKey: '',
   card(key){
     const p = NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
     LOBBY.cardKey = key;
     const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr), box = document.getElementById('pcAv');
     box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2, {a: p.a, wr: p.wr}));
-    document.getElementById('pcName').textContent = p.n || '玩家';
+    document.getElementById('pcName').textContent = ((p.rb | 0) > 0 ? rbName(p.rb | 0) + '　' : '') + (p.n || '玩家');
     document.getElementById('pcInfo').textContent = 'Lv ' + (p.lv || 1) + '　' + L.title + '　身價 ' + money(p.bank || 0);
     const st = document.getElementById('pcState'), b = document.getElementById('pcWatch');
     st.textContent = p.st === 't' ? '正在打' + (p.m === 'i' ? '當沖場' : '波段場') + '，這場 ' + sgn(p.roi || 0) + '%' : p.st === 's' ? '正在看別人的盤' : '在大廳閒晃';
@@ -326,6 +350,7 @@ const LOBBY = {
     let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     if (vip) for (let k = 0; k < LOBBY.VIP.length; k++){ const s = 'v' + ((h + k) % LOBBY.VIP.length); if (!taken[s]){ taken[s] = 1; return LOBBY.VIP[+s.slice(1)]; } }
     for (let k = 0; k < LOBBY.DESKS.length; k++){ const s = (h + k) % LOBBY.DESKS.length; if (!taken[s]){ taken[s] = 1; return LOBBY.DESKS[s]; } }
+    for (let r = 0; r < LOBBY.rows; r++) for (let k = 0; k < 6; k++){ const s = 'x' + r + '_' + ((h + k) % 6); if (!taken[s]){ taken[s] = 1; return LOBBY.EXTRA[r][(h + k) % 6]; } }
     const d = LOBBY.DESKS[h % LOBBY.DESKS.length]; return [d[0] + ((h >> 3) % 5 - 2) * .3, d[1] + 1.1];
   },
 
@@ -336,21 +361,33 @@ const LOBBY = {
     if (LOBBY.failed){ LOBBY.list(); return; }
     if (!LOBBY.ok) return;
     const taken = {}, keys = Array.from(NET.peers.keys()).slice(0, 30);
+    /* 一般看盤室要坐幾個人（百億的先坐豪華區） → 決定要不要加排 */
+    let vipN = 0, norm = 0;
+    keys.forEach(k => { const p = NET.peers.get(k); if (p.st !== 't') return; if ((+p.bank || 0) >= LOBBY.VIP_BANK && vipN < LOBBY.VIP.length) vipN++; else norm++; });
+    const want = norm > 24 ? 2 : norm > 18 ? 1 : 0;
+    if (want > LOBBY.rows){ LOBBY.rows = want; LOBBY.rowsT = performance.now(); try { toast('人太多了，看盤室加開一排座位'); } catch (_) {} }
+    else if (want < LOBBY.rows) LOBBY.rows = want;
     LOBBY.peers.forEach((av, k) => { if (keys.indexOf(k) < 0){ LOBBY.dropAvatar(av); LOBBY.peers.delete(k); } });
     keys.forEach(k => {
       const p = NET.peers.get(k); let av = LOBBY.peers.get(k);
-      if (!av){ av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = +p.x || 0; av.z = av.tz = +p.z || 0; av.es = p.es; }
+      if (!av){
+        av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = +p.x || 0; av.z = av.tz = +p.z || 0; av.es = p.es;
+        /* 轉生之人上線：剛進大廳時已經在場的不算，之後才進來的才廣播 */
+        if ((p.rb | 0) > 0 && LOBBY.synced) LOBBY.announce(av, p.n || '玩家', p.rb | 0);
+      }
+      av.rb = Math.max(0, Math.min(99, p.rb | 0));
       av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0, p.a, p.wr));
       if (p.st === 't'){ const d = LOBBY.slotOf(k, taken, (+p.bank || 0) >= LOBBY.VIP_BANK); av.tx = d[0]; av.tz = d[1]; }
       else { av.tx = clamp(+p.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = LOBBY.gate(av.tx, clamp(+p.z || 0, LOBBY.BOUND.z0, LOBBY.BOUND.z1), (+p.bank || 0) >= LOBBY.VIP_BANK); }
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
       if (p.e != null && p.es !== av.es && av.es !== -1) LOBBY.doEmote(av, p.e);
       av.es = p.es;
-      av.tag.firstChild.textContent = p.n || '玩家';
+      LOBBY.nameTag(av, p.n || '玩家', av.rb);
       av.tag.lastChild.textContent = p.st === 't' ? '交易中 ' + sgn(p.roi || 0, 1) + '%' : p.st === 's' ? '看盤中' : 'Lv ' + (p.lv || 1);
       av.tag.classList.toggle('trade', p.st === 't');
     });
     LOBBY.boardN = NET.online ? NET.count : 1;
+    if (NET.online) LOBBY.synced = true;
     /* 打開的名片跟著更新（他可能剛開始交易） */
     const pc = document.getElementById('peerCard');
     if (!pc.hidden && LOBBY.cardKey){ if (NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
@@ -365,7 +402,8 @@ const LOBBY = {
     document.getElementById('lhOnline').textContent = NET.online ? '線上 ' + NET.count + ' 人' : NET.tried ? '沒連上，只看得到自己' : '連線中…';
     if (LOBBY.me){
       LOBBY.setLook(LOBBY.me, L);
-      LOBBY.me.tag.firstChild.textContent = store.get('nick', '') || '無名氏'; LOBBY.me.tag.lastChild.textContent = 'Lv ' + p.lv + '（你）';
+      LOBBY.me.rb = PROF.rb | 0;
+      LOBBY.nameTag(LOBBY.me, store.get('nick', '') || '無名氏', LOBBY.me.rb); LOBBY.me.tag.lastChild.textContent = 'Lv ' + p.lv + '（你）';
     }
   },
   /* 畫不出大廳的裝置：退回名單 */
@@ -408,6 +446,22 @@ const LOBBY = {
     const X = LOBBY.x, d = av.d, fx = LOBBY.wx(av.x), fy = LOBBY.wy(av.z);
     const h2 = v => Math.round(v * 2) / 2, px = h2(fx - LOBBY.camX), py = h2(fy - LOBBY.camY);
     const {p, dy, rot, flip} = LOBBY.pose(av, now), spr = PX.avatar(d, p);
+    /* 轉生之人：腳下轉動的魔法陣；剛上線那幾秒有一道從天而降的光柱 */
+    if (av.rb > 0 && !rot){
+      const c = rbCol(av.rb), RBC = PX.RB, n = 16, sp = now / 900;
+      for (let k = 0; k < n; k++){
+        const a = sp + k / n * Math.PI * 2, rx = 14, ry = 4.5, cx = h2(px + Math.cos(a) * rx), cy = h2(py + Math.sin(a) * ry);
+        X.fillStyle = c === 'rainbow' ? RBC[k % 10] : c; X.globalAlpha = k % 2 ? .55 : .95; X.fillRect(cx - .5, cy - .5, k % 4 === 0 ? 1.5 : 1, 1);
+      }
+      X.globalAlpha = .3; X.fillStyle = c === 'rainbow' ? '#ffd978' : c; X.fillRect(px - 9, py - .5, 18, 1); X.globalAlpha = 1;
+    }
+    if (av.beamT && now - av.beamT < 3200 && !rot){
+      const t = (now - av.beamT) / 3200, w = 14 * (1 - t) + 4, c = av.beamC === 'rainbow' ? '#fff1b8' : (av.beamC || '#ffd978');
+      X.globalAlpha = .55 * (1 - t); X.fillStyle = c; X.fillRect(h2(px - w / 2), py - 400, w, 400);
+      X.globalAlpha = .8 * (1 - t); X.fillStyle = '#ffffff'; X.fillRect(h2(px - w / 6), py - 400, Math.max(1, w / 3), 400);
+      for (let k = 0; k < 10; k++){ const a = k / 10 * Math.PI * 2 + now / 300, r = 6 + t * 30; X.fillRect(h2(px + Math.cos(a) * r), h2(py - 10 + Math.sin(a) * r * .4), 1, 1); }
+      X.globalAlpha = 1;
+    }
     /* 千億：腳下金色光圈＋往上冒的金光柱 */
     if (d.aura && !rot){
       const pu = .5 + .5 * Math.sin(now / 420 + av.seed);
@@ -546,6 +600,17 @@ const LOBBY = {
     R(cx + 8, fy - 13, .5, .5, Math.floor(now / 700 + i) % 2 ? '#ffd978' : '#8a6a20');
     return fy;
   },
+  /* 加排時，看盤室的地毯跟著往下延伸 */
+  drawRug(now){
+    const X = LOBBY.x, ox = -LOBBY.camX, oy = -LOBBY.camY, y0 = 178, y1 = 178 + LOBBY.rows * 29;
+    const grow = Math.min(1, (now - LOBBY.rowsT) / 500), yy1 = y0 + (y1 - y0) * grow;
+    [[20, 148], [412, 540]].forEach(cp => {
+      X.fillStyle = '#12141b'; X.fillRect(cp[0] - .5 + ox, y0 - 1 + oy, cp[1] - cp[0] + 1, yy1 - y0 + 1.5);
+      X.fillStyle = '#c9962a'; X.fillRect(cp[0] + ox, y0 - 1 + oy, cp[1] - cp[0], yy1 - y0 + 1);
+      X.fillStyle = '#242937'; X.fillRect(cp[0] + 2 + ox, y0 - 3 + oy, cp[1] - cp[0] - 4, yy1 - y0 + 1);
+      X.fillStyle = '#2f3548'; for (let y = y0; y < yy1 - 2; y += 7) for (let x = cp[0] + 6; x < cp[1] - 4; x += 7) X.fillRect(x + ox, y + oy, .5, .5);
+    });
+  },
   drawScreen(now){
     const X = LOBBY.x, ox0 = -LOBBY.camX, oy = -LOBBY.camY;
     let ox = ox0 + LOBBY.SX;
@@ -622,9 +687,11 @@ const LOBBY = {
     X.drawImage(LOBBY.bg, -ox - LOBBY.PADX, -oy - LOBBY.PADY, LOBBY.bg.width / 2, LOBBY.bg.height / 2);
     const cxr = LOBBY.camX; LOBBY.camX = ox; LOBBY.camY = oy;
     LOBBY.drawScreen(now);
+    if (LOBBY.rows) LOBBY.drawRug(now);
     /* 桌子和角色照前後順序畫 */
     const items = LOBBY.DESKS.map((d, i) => ({y: LOBBY.wy(d[1] - 1.05) + 4, draw: () => LOBBY.drawDesk(i, d, now)}));
     LOBBY.VIP.forEach((d, i) => items.push({y: LOBBY.wy(d[1] - 1.05) + 4, draw: () => LOBBY.drawLux(i, d, now)}));
+    for (let r = 0; r < LOBBY.rows; r++) LOBBY.EXTRA[r].forEach((d, i) => items.push({y: LOBBY.wy(d[1] - 1.05) + 4, draw: () => LOBBY.drawDesk(20 + r * 6 + i, d, now)}));
     all.forEach(av => items.push({y: LOBBY.wy(av.z), av}));
     items.sort((a, b) => a.y - b.y);
     items.forEach(it => {

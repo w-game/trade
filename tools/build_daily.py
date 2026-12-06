@@ -18,6 +18,7 @@ build_daily.py  —  交易挑戰賽「波段場」關卡產生器
     - 成交量：整段平均每天至少 3,000 張，一半以上的日子超過 1,500 張（不要冷門股）
     - 比例：站回後大漲 45%、跌破後崩跌 25%、假突破／假跌破等洗盤 30%
     python build_daily.py --n 400 --seed 7
+    python build_daily.py --kind range           # 轉生後的「盤整盤」：碰到生命線但多空不明，存到 data/range（r0001…）
     python build_daily.py --db D:\\APP\\wanglai-db\\wanglai.sqlite
 """
 import argparse
@@ -32,6 +33,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEFAULT_DB = os.path.join(os.path.dirname(ROOT), "wanglai-db", "wanglai.sqlite")
 DEFAULT_OUT = os.path.join(ROOT, "data", "daily")
+RANGE_OUT = os.path.join(ROOT, "data", "range")
+# 盤整盤（轉生後才會抽到）：回放期間來回穿越生命線，高低差 12%~35%，頭尾差不到 8%
+R_RANGE_LO, R_RANGE_HI = 0.12, 0.35
+R_END = 0.08
+R_CROSS = 4               # 回放期間收盤至少穿越生命線幾次
 
 LEAD = 120            # 開場就看得到的K棒數
 PLAY = 120            # 回放的K棒數（約半年）
@@ -68,6 +74,15 @@ def classify(ep, ev_i):
     return "shake"
 
 
+def is_range(ep):
+    """盤整盤：回放頭尾差不大，而且收盤一直在生命線上下來回。"""
+    c, g = ep["c"], ep["g"]
+    if abs(c[-1] / c[LEAD - 1] - 1) >= R_END:
+        return False
+    cross = sum(1 for i in range(LEAD + 1, len(c)) if (c[i] > g[i]) != (c[i - 1] > g[i - 1]))
+    return cross >= R_CROSS
+
+
 def is_crash(ep):
     c = ep["c"][LEAD - 1:]
     peak, mdd = c[0], 0.0
@@ -93,7 +108,7 @@ def load_stock(con, code, cache):
     return cache[code]
 
 
-def cut(rows, start):
+def cut(rows, start, rng=None):
     """rows[start : start+LEAD+PLAY] 轉成關卡；不合格回傳 None。"""
     win = rows[start:start + LEAD + PLAY]
     if len(win) < LEAD + PLAY:
@@ -123,7 +138,11 @@ def cut(rows, start):
         if abs(c[i] / c[i - 1] - 1) > MAX_DAY_MOVE:
             return None
     hi_p, lo_p = max(h[LEAD:]), min(l[LEAD:])
-    if hi_p / lo_p - 1 < MIN_PLAY_RANGE:
+    span = hi_p / lo_p - 1
+    if rng:
+        if not (rng[0] <= span <= rng[1]):
+            return None
+    elif span < MIN_PLAY_RANGE:
         return None
     return {"t": t, "o": o, "h": h, "l": l, "c": c, "q": q, "g": g}
 
@@ -134,7 +153,13 @@ def main(argv=None):
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=20261203)
+    ap.add_argument("--kind", choices=["trend", "range"], default="trend")
     a = ap.parse_args(argv)
+    if a.kind == "range":
+        if a.out == DEFAULT_OUT:
+            a.out = RANGE_OUT
+        if a.n == 300:
+            a.n = 150
 
     if not os.path.exists(a.db):
         print("DB not found: %s" % a.db)
@@ -160,6 +185,8 @@ def main(argv=None):
     rnd.shuffle(codes)
     quota = {"crash": int(round(a.n * CRASH_SHARE)), "rally": int(round(a.n * RALLY_SHARE))}
     quota["shake"] = a.n - quota["crash"] - quota["rally"]
+    if a.kind == "range":
+        quota = {"crash": 0, "rally": 0, "shake": a.n}
     got = {"crash": 0, "rally": 0, "shake": 0}
     out, seen = [], 0
     for code in codes:
@@ -184,9 +211,16 @@ def main(argv=None):
                     continue
                 if any(abs(start - s0) < PLAY for s0 in mine):
                     break
-                ep = cut(rows, start)
+                ep = cut(rows, start, (R_RANGE_LO, R_RANGE_HI) if a.kind == "range" else None)
                 if not ep:
                     break   # 這段量太小或資料不乾淨，換下一個事件
+                if a.kind == "range":
+                    if not is_range(ep):
+                        continue
+                    got["shake"] += 1
+                    mine.append(start)
+                    out.append((code, ep))
+                    break
                 kind = classify(ep, LEAD + pos)
                 if kind == "crash" and typ != "break":
                     kind = "shake"
@@ -203,22 +237,23 @@ def main(argv=None):
           % (got["rally"], got["crash"], got["shake"], seen, len(codes)), flush=True)
 
     rnd.shuffle(out)
+    pre = "r" if a.kind == "range" else "d"
     # 清掉舊關卡再寫新的（只動 d*.js 和 index.js）
     for fn in os.listdir(a.out):
-        if fn.endswith(".js") and (fn.startswith("d") or fn == "index.js"):
+        if fn.endswith(".js") and (fn.startswith(pre) or fn == "index.js"):
             try:
                 os.remove(os.path.join(a.out, fn))
             except OSError:
                 pass
     ids = []
     for i, (code, ep) in enumerate(out, 1):
-        eid = "d%04d" % i
+        eid = pre + "%04d" % i
         ep = dict({"v": 1, "m": "d", "id": eid, "lead": LEAD, "k": mask(code, names[code])}, **ep)
         with open(os.path.join(a.out, eid + ".js"), "w", encoding="utf-8", newline="\n") as f:
             f.write("__EP(" + json.dumps(ep, ensure_ascii=False, separators=(",", ":")) + ");\n")
         ids.append(eid)
     with open(os.path.join(a.out, "index.js"), "w", encoding="utf-8", newline="\n") as f:
-        f.write('__IDX("d",' + json.dumps(ids, separators=(",", ":")) + ");\n")
+        f.write('__IDX("' + pre + '",' + json.dumps(ids, separators=(",", ":")) + ");\n")
     print("wrote %d episodes (%d stocks, %d crash) -> %s" % (len(ids), len(set(c for c, _ in out)), crashes, a.out))
     return 0
 

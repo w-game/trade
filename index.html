@@ -230,6 +230,9 @@ table.lb{width:100%;border-collapse:collapse;font-size:16px}
 .ltag span{display:block;font-size:12px;color:var(--dim)}
 .ltag.me{border-color:var(--gold);pointer-events:none}
 .ltag.me b{color:var(--gold2)}
+.ltag.rb{border-color:var(--rbc,#ffd978);box-shadow:0 0 0 1px var(--rbc,#ffd978)}
+.ltag b i{font-style:normal;color:#1a1405;background:var(--rbc,#ffd978);padding:0 4px;margin-right:4px}
+.ltag.rbx b i{background:linear-gradient(90deg,#ff6b6b,#f0b429,#4cc38a,#5aa9e6,#c79bff)}
 .ltag.trade{border-color:var(--up)}
 .ltag.trade span{color:var(--gold2)}
 .lbub{position:absolute;left:0;top:0;background:var(--text);color:#1a1405;font-weight:400;font-size:16px;border-radius:14px;padding:3px 12px;white-space:nowrap;opacity:0;transition:opacity .15s;will-change:transform}
@@ -453,6 +456,34 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .vip select{height:36px;padding:0 8px;background:#0b0a07;color:var(--text);border:0;box-shadow:0 -2px 0 0 var(--line2),0 2px 0 0 var(--line2),-2px 0 0 0 var(--line2),2px 0 0 0 var(--line2);font-size:12px}
 /* 管理員：放消息 */
 .adm{font-size:12px;color:#1a1405;background:var(--gold);border-radius:999px;padding:1px 10px;white-space:nowrap}
+/* 轉生 */
+.rbbtn{display:block;width:100%;margin-top:12px;height:48px;font-size:16px;color:#1a1405;background:linear-gradient(90deg,#ff6b6b,#f0b429,#4cc38a,#5aa9e6,#c79bff,#ff6b6b);background-size:200% 100%;animation:rbflow 2.4s linear infinite;border:0;box-shadow:0 -2px 0 0 #fff1b8,0 2px 0 0 #8a6a20,-2px 0 0 0 #fff1b8,2px 0 0 0 #8a6a20}
+@keyframes rbflow{to{background-position:200% 0}}
+.lh-r button.rbbtn{display:inline-block;width:auto;height:auto;margin:0;padding:4px 12px;font-size:12px;color:#1a1405!important;background:linear-gradient(90deg,#ff6b6b,#f0b429,#4cc38a,#5aa9e6,#c79bff,#ff6b6b)!important;background-size:200% 100%!important}
+.rbtag{font-size:12px;padding:0 6px;margin-right:4px;color:#1a1405;background:var(--rbc,#7fe0ff)}
+.rbtag.rainbow{background:linear-gradient(90deg,#ff6b6b,#f0b429,#4cc38a,#5aa9e6,#c79bff)}
+#rbOv{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#4a3a14,#0d0b07 62%);overflow:hidden}
+#rbOv .rb-in{position:relative;text-align:center;padding:20px;max-width:560px}
+#rbOv h2{font-family:var(--f-title);font-weight:400;font-size:44px;line-height:1.15;color:#fff1b8;text-shadow:3px 3px 0 #8a1428,-1px -1px 0 #000}
+#rbOv .rb-sub{margin-top:8px;font-size:16px;color:var(--text)}
+#rbOv .rb-av{margin:18px auto 6px;width:max-content;animation:rbfloat 1.6s steps(8) infinite alternate}
+@keyframes rbfloat{from{transform:translateY(4px)}to{transform:translateY(-8px)}}
+#rbOv .rb-ring{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;border:4px dashed rgba(255,217,120,.55);animation:rbspin 6s linear infinite;pointer-events:none}
+#rbOv .rb-ring.b{width:300px;height:300px;margin:-150px 0 0 -150px;border-color:rgba(199,155,255,.5);animation-duration:4s;animation-direction:reverse}
+@keyframes rbspin{to{transform:rotate(360deg)}}
+#rbOv .rb-note{margin-top:10px;font-size:12px;color:var(--dim);line-height:1.6}
+#rbOv .row{justify-content:center;gap:12px}
+#rbOv .row button{height:48px;min-width:120px;padding:0 24px;font-size:16px}
+#rbOv .rb-note{background:rgba(13,11,7,.85);padding:8px 12px}
+#rbOv.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:rbflash .9s forwards;pointer-events:none}
+@keyframes rbflash{from{opacity:1}to{opacity:0}}
+/* 大廳：轉生之人上線 */
+.rbann{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;padding:14px 26px;background:rgba(10,8,4,.88);box-shadow:0 -3px 0 0 var(--rbc,#ffd978),0 3px 0 0 var(--rbc,#ffd978),-3px 0 0 0 var(--rbc,#ffd978),3px 0 0 0 var(--rbc,#ffd978);animation:rbann 4.2s forwards;white-space:nowrap}
+.rbann b{display:block;font-family:var(--f-title);font-weight:400;font-size:30px;color:var(--rbc,#ffd978);text-shadow:2px 2px 0 #000}
+.rbann span{display:block;font-size:12px;color:var(--text);margin-top:4px}
+.rbann.rainbow b{background:linear-gradient(90deg,#ff6b6b,#f0b429,#4cc38a,#5aa9e6,#c79bff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+@keyframes rbann{0%{opacity:0;transform:translateX(-50%) scale(2.2)}10%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+@media (prefers-reduced-motion:reduce){.rbbtn,#rbOv .rb-ring,#rbOv .rb-av,.rbann{animation:none}}
 .lh-r .lbnews{color:#1a1405!important;background:var(--gold)!important}
 .npw{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--dim)}
 .npw input{flex:1;max-width:220px;height:36px;padding:0 10px;background:#0b0a07;border:1px solid var(--line);font-size:16px;color:var(--text)}
@@ -627,6 +658,7 @@ button.look:hover{background:#3a3222}
       <button type="button" class="go" id="goLobby">進入大廳</button>
       <button type="button" class="go2" id="go">不逛大廳，直接開打</button>
       <div class="mine" id="mine"></div>
+      <button hidden type="button" class="rbbtn" id="meRb">身價破十兆：轉生</button>
     </section>
 
     <section class="board" aria-label="排行榜">
@@ -708,6 +740,18 @@ button.look:hover{background:#3a3222}
   </aside>
 </div>
 
+<!-- 轉生 -->
+<div id="rbOv" hidden>
+  <div class="rb-ring"></div><div class="rb-ring b"></div>
+  <div class="rb-in" role="dialog" aria-modal="true" aria-labelledby="rbT">
+    <h2 id="rbT">轉生</h2>
+    <div class="rb-sub" id="rbSub"></div>
+    <div class="rb-av" id="rbAv"></div>
+    <div class="rb-note" id="rbNote"></div>
+    <div class="row" id="rbRow"></div>
+  </div>
+</div>
+
 <!-- 管理員：放消息 -->
 <div class="ov" id="newsOv" hidden>
   <div class="card news" role="dialog" aria-modal="true" aria-labelledby="newsT">
@@ -764,7 +808,7 @@ button.look:hover{background:#3a3222}
   <header class="lh">
     <div class="lh-me"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
     <div class="lh-bank">身價<b class="num" id="lhBank"></b></div>
-    <div class="lh-r"><span id="lhOnline"></span><button hidden type="button" class="musBtn">音樂開</button><button hidden type="button" id="lbNews" class="lbnews">放消息</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
+    <div class="lh-r"><span id="lhOnline"></span><button hidden type="button" class="musBtn">音樂開</button><button hidden type="button" id="lbRb" class="rbbtn">轉生</button><button hidden type="button" id="lbNews" class="lbnews">放消息</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
   </header>
   <footer class="lf">
     <div class="lf-go">
@@ -843,9 +887,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.16.0"></script>
-<script src="meta.js?v=7.16.0"></script>
-<script src="lobby.js?v=7.16.0"></script>
+<script src="pixel.js?v=7.17.0"></script>
+<script src="meta.js?v=7.17.0"></script>
+<script src="lobby.js?v=7.17.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -853,12 +897,12 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.16.0';
+const VER = '7.17.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
 const SPEEDS = [[700, '1x'], [350, '2x'], [140, '4x']];
-const DIR = {d: 'data/daily/', i: 'data/intra/'};
+const DIR = {d: 'data/daily/', i: 'data/intra/', r: 'data/range/'};
 const MODE_NAME = {d: '波段場', i: '當沖場'};
 /* 共用排行榜的網址。後端端點還沒上線之前會自動退回「這台裝置的紀錄」。 */
 const LB_API = 'https://web-production-e1521.up.railway.app/api/site/trade';
@@ -882,7 +926,7 @@ const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1500); }
 
 /* ---------------- 關卡載入 ---------------- */
-const IDX = {d: null, i: null};
+const IDX = {d: null, i: null, r: null};
 let epCatch = null;
 window.__IDX = (m, ids) => { IDX[m] = Array.isArray(ids) ? ids : []; };
 window.__EP = ep => { if (epCatch) epCatch(ep); };
@@ -904,6 +948,9 @@ let epQueue = Promise.resolve();
 function loadEpisode(m, remember = true){ const p = epQueue.then(() => loadEpisodeNow(m, remember)); epQueue = p.catch(() => {}); return p; }
 function loadEpisodeById(m, id){ const p = epQueue.then(() => loadEpisodeNow(m, false, id)); epQueue = p.catch(() => {}); return p; }
 async function loadEpisodeNow(m, remember, forceId){
+  /* 轉生過的人，波段場有一定機率抽到「盤整盤」（多空不明），轉越多越常遇到 */
+  if (forceId && /^r\d/.test(forceId)) m = 'r';
+  else if (!forceId && m === 'd' && PROF.rb > 0 && Math.random() < Math.min(.7, .3 + .1 * PROF.rb)){ const r = await loadIndex('r'); if (r.length) m = 'r'; }
   const ids = forceId ? [forceId] : await loadIndex(m);
   if (!ids.length) throw new Error('這個模式還沒有關卡資料');
   if (forceId && !/^[a-z0-9]{1,16}$/.test(forceId)) throw new Error('關卡代號不對');
@@ -1495,6 +1542,47 @@ const NEWS = {
     ['列入處置股票，改成人工撮合', -.22, 5]
   ]
 };
+/* ---------------- 轉生 ---------------- */
+const RB = {
+  can: () => PROF.bank >= REBIRTH_AT,
+  paint(){
+    const on = RB.can();
+    const a = $('meRb'); if (a) a.hidden = !on;
+    const b = $('lbRb'); if (b) b.hidden = !on;
+  },
+  btn(row, text, cls, fn){ const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = fn; row.appendChild(b); return b; },
+  open(){
+    if (!RB.can()) return;
+    const n = (PROF.rb | 0) + 1, p = LV.prog(PROF.xp);
+    $('rbOv').className = ''; $('rbT').textContent = '要' + rbName(n) + '嗎？';
+    $('rbSub').textContent = '身價 ' + money(PROF.bank) + '，已經到頂了。';
+    const av = $('rbAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, PROF.bank, 3, {a: PROF.av, wr: myWear()}));
+    $('rbNote').textContent = '轉生之後：身價回到一千萬重新開始（回不去）。等級、成就、衣櫃都留著，名字前面掛「' + rbName(n) + '」，身價榜排在沒轉過的人前面，上線全大廳都會看到。波段場會開始混進「盤整盤」：碰到生命線之後上上下下、多空不明，轉越多遇到越多。';
+    const row = $('rbRow'); row.textContent = '';
+    RB.btn(row, '先不要', 'btn-o', () => { $('rbOv').hidden = true; });
+    RB.btn(row, '轉生！', 'btn-g', RB.go);
+    $('rbOv').hidden = false;
+  },
+  go(){
+    if (!META.rebirth()) { $('rbOv').hidden = true; return; }
+    const n = PROF.rb, p = LV.prog(PROF.xp), ov = $('rbOv');
+    ov.className = 'flash'; void ov.offsetWidth;
+    $('rbT').textContent = '第 ' + n + ' 次轉生'; $('rbT').style.color = rbCol(n) === 'rainbow' ? '#ffd978' : rbCol(n);
+    $('rbSub').textContent = '轉生之人 ' + (store.get('nick', '') || '無名氏') + '，' + rbName(n) + '降臨';
+    const av = $('rbAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, PROF.bank, 3, {a: PROF.av, wr: myWear()}));
+    $('rbNote').textContent = '身價回到 ' + money(PROF.bank) + '。這次盤面會更難：盤整盤會混進來，看清楚再出手。';
+    const row = $('rbRow'); row.textContent = '';
+    RB.btn(row, '出發', 'btn-g', () => { ov.hidden = true; ov.className = ''; $('rbT').style.color = ''; RB.after(); });
+    try { SFX.fanfare(); setTimeout(() => SFX.levelup(), 700); } catch (_) {}
+    try { buzz([30, 60, 30, 60, 120]); } catch (_) {}
+  },
+  after(){
+    try { paintMine(); } catch (_) {}
+    RB.paint();
+    try { if (typeof LOBBY !== 'undefined' && LOBBY.ok){ LOBBY.hud(); LOBBY.announce(LOBBY.me, store.get('nick', '') || '你', PROF.rb); } } catch (_) {}
+  }
+};
+
 const ADM = {
   pw: '',
   on: () => !!(PROF.vip && store.get('admin', false)),
@@ -1731,6 +1819,7 @@ function finish(busted){
   if (!m.grad && m.bank0 < BILLION && m.bank1 >= BILLION) line('身價破十億，角色換上金色外觀了。').className = 'lvup';
   if (!m.grad && m.bank0 < 1e10 && m.bank1 >= 1e10) line('身價破百億！換上白金鑽石裝，交易時坐豪華看盤區。').className = 'lvup';
   if (!m.grad && m.bank0 < 1e11 && m.bank1 >= 1e11) line('身價破千億！旺來帝王裝上身。').className = 'lvup';
+  if (!m.grad && m.bank1 >= REBIRTH_AT) line('身價破十兆！可以轉生了：首頁或大廳右上按「轉生」。').className = 'lvup';
   G.last = {m: G.mode, p: s.power, roi: Math.round(s.roi * 100) / 100, bank: PROF.bank};
   LB.push();
   $('finHome').textContent = UI.hub === 'lobby' ? '回大廳' : '回首頁';
@@ -1771,7 +1860,11 @@ async function enterLobby(){
   NET.st = 'l'; NET.start(); LOBBY.hud(); paintLobbyMode();
   try { await LOBBY.load(); } catch (_) { $('lobbyLoad').hidden = true; LOBBY.list(); return; }
   $('lobbyLoad').hidden = true;
-  if (!$('lobby').hidden && $('watch').hidden) LOBBY.resume();
+  if (!$('lobby').hidden && $('watch').hidden){
+    LOBBY.resume();
+    /* 轉生之人自己進大廳也要有排場 */
+    if (PROF.rb > 0) setTimeout(() => { try { LOBBY.announce(LOBBY.me, store.get('nick', '') || '你', PROF.rb); } catch (_) {} }, 400);
+  }
 }
 function paintLobbyMode(){
   document.querySelectorAll('[data-lm]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.lm === UI.mode ? 'true' : 'false'); b.disabled = !(IDX[b.dataset.lm] && IDX[b.dataset.lm].length); });
@@ -1814,13 +1907,13 @@ const LB = {
   },
   local(){
     if (!PROF.games && PROF.bank === BASE_BANK) return [];
-    return [{k: LB.dev().slice(0, 8), n: store.get('nick', '') || '你', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0}];
+    return [{k: LB.dev().slice(0, 8), n: store.get('nick', '') || '你', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0, rb: PROF.rb | 0}];
   },
   async show(){
     LB.paint(LB.local(), false);
     try {
       const j = await LB.call('/rank');
-      const rows = (j.rows || []).slice(0, 50).map(v => ({k: String(v.k || ''), n: String(v.n || '').slice(0, 12), bank: +v.bank || 0, lv: +v.lv || 1, pw: +v.pw || 0, av: +v.av || 0}));
+      const rows = (j.rows || []).slice(0, 50).map(v => ({k: String(v.k || ''), n: String(v.n || '').slice(0, 12), bank: +v.bank || 0, lv: +v.lv || 1, pw: +v.pw || 0, av: +v.av || 0, rb: Math.max(0, Math.min(99, v.rb | 0))}));
       LB.online = true; LB.paint(rows, true);
     } catch (_) { LB.online = false; }
   },
@@ -1835,7 +1928,11 @@ const LB = {
         const L = lookOf(r.lv, r.bank, r.av);
         [k + 1, r.n, 'Lv ' + r.lv + ' ' + L.title, money(r.bank), fmtPow(r.pw)].forEach((v, c) => {
           const td = document.createElement('td');
-          if (c === 1){ const w = document.createElement('div'); w.className = 'who'; w.appendChild(PX.portrait(r.lv, r.bank, 1, {a: r.av})); const sp = document.createElement('span'); sp.textContent = v; w.appendChild(sp); td.appendChild(w); }
+          if (c === 1){
+            const w = document.createElement('div'); w.className = 'who'; w.appendChild(PX.portrait(r.lv, r.bank, 1, {a: r.av}));
+            if (r.rb){ const t = document.createElement('span'); t.className = 'rbtag' + (rbCol(r.rb) === 'rainbow' ? ' rainbow' : ''); t.style.setProperty('--rbc', rbCol(r.rb)); t.textContent = rbName(r.rb); w.appendChild(t); }
+            const sp = document.createElement('span'); sp.textContent = v; w.appendChild(sp); td.appendChild(w);
+          }
           else { td.textContent = v; if (c >= 3) td.className = 'num'; }
           tr.appendChild(td);
         });
@@ -1843,7 +1940,7 @@ const LB = {
       });
     });
   },
-  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0}).catch(() => {}); }
+  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0, rb: PROF.rb | 0}).catch(() => {}); }
 };
 
 /* ---------------- 首頁 ---------------- */
@@ -1859,6 +1956,8 @@ function paintMine(){
   el.appendChild(document.createTextNode('Lv ' + p.lv + ' ' + L.title + '　身價 '));
   const b = document.createElement('b'); b.className = 'num'; b.textContent = money(PROF.bank); el.appendChild(b);
   if (PROF.games) el.appendChild(document.createTextNode('　打過 ' + PROF.games + ' 場'));
+  if (PROF.rb){ const t = document.createElement('span'); t.className = 'rbtag' + (rbCol(PROF.rb) === 'rainbow' ? ' rainbow' : ''); t.style.setProperty('--rbc', rbCol(PROF.rb)); t.textContent = rbName(PROF.rb); el.insertBefore(t, el.firstChild); }
+  RB.paint();
 }
 /* 首頁選造型：男女、髮色、膚色（存在 PROF.av，大廳和身價榜都看得到） */
 function paintAvPick(){
@@ -2082,7 +2181,7 @@ document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e
 
 
 /* ---------------- 版本檢查：有新版就跳出正在玩的人 ----------------
-   version.json 跟網站一起部署：{"v": "7.16.0", "force": false, "msg": "..."}
+   version.json 跟網站一起部署：{"v": "7.17.0", "force": false, "msg": "..."}
    每 60 秒、還有切回這個分頁時檢查一次。新版號比自己大就跳提示，force 為 true 時倒數 5 秒自動重新整理。
    正在比賽的人：這場照當下的資產結算（跟按「離開」一樣），再重新整理。 */
 const UPD = {
@@ -2291,6 +2390,8 @@ function paintChips(){
 }
 $('play').onclick = () => { if (G && !G.busy) setPlaying(!G.playing); };
 $('lbNews').onclick = () => ADM.open();
+$('meRb').onclick = () => RB.open();
+$('lbRb').onclick = () => RB.open();
 $('newsClose').onclick = () => ADM.close();
 $('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
