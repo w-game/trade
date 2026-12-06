@@ -511,6 +511,9 @@ button.look:hover{background:#3a3222}
 .wh-it{position:absolute;left:0;top:0;width:66px;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:0;padding:4px 2px 6px;font-size:12px;line-height:1.3;color:var(--text);background:var(--b-dark);box-shadow:var(--btn);border:0;transition:left .16s steps(4),top .16s steps(4)}
 .wh-it canvas{width:36px;height:36px;display:block}
 .wh-it.ic canvas{width:28px;height:28px;margin:4px 0}
+.wh-it.lock{background:#1d1910;color:var(--mute);text-shadow:none}
+.wh-it.lock span::before{content:"鎖 ";color:var(--mute)}
+.wh-it.lock.hot,.wh-it.lock:hover{background:#2a2418;color:var(--dim);transform:translate(-50%,-50%)}
 .wh-it.hot,.wh-it:hover{background:var(--b-gold);color:#2a1c04;text-shadow:none;transform:translate(-50%,-50%) scale(1.12);z-index:2}
 .wh-c{position:absolute;width:52px;height:52px;transform:translate(-50%,-50%);font-size:24px;line-height:1;background:linear-gradient(180deg,#5a4c35 0 50%,#463b29 50% 100%);color:var(--text);box-shadow:var(--btn);border:0}
 .wh-tip{position:absolute;transform:translate(-50%,0);font-size:12px;color:var(--gold2);text-shadow:2px 2px 0 #000;white-space:nowrap;pointer-events:none}
@@ -560,7 +563,7 @@ button.look:hover{background:#3a3222}
       <div class="who" aria-label="遮住的股名">? ? ? ?</div>
       <p>台股名稱遮起來，不看新聞、不看財報、不管基本面，純粹用K線判斷走勢。一千萬起跑，往億萬富翁邁進；結算才知道剛剛買的是誰。</p>
       <button type="button" class="intro-again" id="introAgain">▶ 看開場介紹</button>
-      <button type="button" class="intro-again musBtn">音樂開</button>
+      <button hidden type="button" class="intro-again musBtn">音樂開</button>
     </section>
     <section class="rules" aria-label="規則">
         <div><b>一千萬</b><span>起跑資金。一場三關，打完的資產帶到下一場繼續滾；賠到剩不到十萬就畢業，回到一千萬重來。</span></div>
@@ -612,7 +615,7 @@ button.look:hover{background:#3a3222}
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <span class="left num" id="left"></span>
     <button type="button" class="quit" id="snd" aria-pressed="true">音效開</button>
-    <button type="button" class="quit musBtn" aria-pressed="true">音樂開</button>
+    <button hidden type="button" class="quit musBtn" aria-pressed="true">音樂開</button>
     <button type="button" class="quit" id="quit">離開</button>
   </header>
 
@@ -709,7 +712,7 @@ button.look:hover{background:#3a3222}
   <header class="lh">
     <div class="lh-me"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
     <div class="lh-bank">身價<b class="num" id="lhBank"></b></div>
-    <div class="lh-r"><span id="lhOnline"></span><button type="button" class="musBtn">音樂開</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
+    <div class="lh-r"><span id="lhOnline"></span><button hidden type="button" class="musBtn">音樂開</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
   </header>
   <footer class="lf">
     <div class="lf-go">
@@ -768,9 +771,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.8.0"></script>
-<script src="meta.js?v=7.8.0"></script>
-<script src="lobby.js?v=7.8.0"></script>
+<script src="pixel.js?v=7.9.0"></script>
+<script src="meta.js?v=7.9.0"></script>
+<script src="lobby.js?v=7.9.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -778,7 +781,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.8.0';
+const VER = '7.9.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1091,9 +1094,9 @@ const SFX = {
   paint(){ const b = $('snd'); b.textContent = SFX.on ? '音效開' : '音效關'; b.setAttribute('aria-pressed', SFX.on ? 'true' : 'false'); }
 };
 
-/* ---------------- 8-bit 音效＋晶片音樂（v7.8） ----------------
-   全部用 WebAudio 現場合成。想換成自己做的音樂（例如 Suno）：
-   放 sfx/bgm_lobby.mp3、sfx/bgm_game.mp3、sfx/bgm_intro.mp3 進來就會優先播。 */
+/* ---------------- 8-bit 音效（WebAudio 現場合成）＋背景音樂插槽 ----------------
+   背景音樂不用程式合成：放 sfx/bgm_lobby.mp3、sfx/bgm_game.mp3、sfx/bgm_intro.mp3 才會播，
+   沒有檔案就安靜。有任何一首載得到，「音樂開／關」按鈕才會出現。 */
 Object.assign(SFX, {
   vm: 1, nbuf: null,
   tone(f, at, d, type, vol, f2){
@@ -1168,19 +1171,7 @@ Object.assign(SFX, {
 });
 
 const MUSIC = {
-  on: !!store.get('music', true), want: '', cur: '', unlocked: false, timer: 0, g: null, T: null, step: 0, next: 0, el: null, files: {},
-  N: {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11},
-  hz(n){ const m = /^([A-G])(#?)(\d)$/.exec(n); if (!m) return 0; return 440 * Math.pow(2, ((+m[3] + 1) * 12 + MUSIC.N[m[1]] + (m[2] ? 1 : 0) - 69) / 12); },
-  TRACKS: {
-    lobby: {bpm: 112, vol: .5, kick: [0, 4], snare: [2, 6], hat: 1, chords: ['C3', 'A2', 'F2', 'G2'],
-      mel: ['E5 . G5 . A5 G5 E5 .', 'C5 . E5 . D5 C5 A4 .', 'A4 C5 D5 . C5 . A4 .', 'D5 . B4 . G4 . . .',
-            'E5 G5 C6 . A5 G5 E5 .', 'A5 . G5 E5 D5 . C5 .', 'A4 C5 F5 . E5 D5 C5 .', 'D5 . G4 . B4 D5 G5 .']},
-    game: {bpm: 128, vol: .45, kick: [0, 2, 4, 6], snare: [2, 6], hat: 1, chords: ['A2', 'F2', 'C3', 'G2'],
-      mel: ['A4 . C5 . E5 . C5 .', 'F4 . A4 . C5 . A4 .', 'E4 . G4 . C5 . E5 .', 'D5 . B4 . G4 . B4 D5',
-            'A5 . G5 E5 . C5 . E5', 'F5 . E5 C5 . A4 . C5', 'E5 . G5 . C6 . B5 G5', 'D5 . B4 . G4 B4 D5 .']},
-    intro: {bpm: 100, vol: .5, kick: [0, 4], snare: [6], hat: 0, chords: ['C3', 'F2', 'G2', 'C3'],
-      mel: ['C5 E5 G5 C6 . G5 E5 G5', 'F5 A5 C6 . A5 . F5 .', 'G5 . B5 . D6 . B5 G5', 'C6 . . G5 C6 . E6 .']}
-  },
+  on: !!store.get('music', true), want: '', cur: '', unlocked: false, timer: 0, g: null, el: null, files: {},
   ac(){ try { SFX.ctx = SFX.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return SFX.ctx; } catch (_) { return null; } },
   set(name){ MUSIC.want = name || ''; MUSIC.sync(); },
   sync(){
@@ -1192,13 +1183,9 @@ const MUSIC = {
     const f = MUSIC.files[w];
     if (f === undefined){
       MUSIC.files[w] = null;
-      try { const a = new Audio(); a.loop = true; a.volume = .4; a.addEventListener('canplaythrough', () => { MUSIC.files[w] = a; if (MUSIC.cur === w){ MUSIC.stop(); MUSIC.cur = w; a.currentTime = 0; a.play().catch(() => {}); MUSIC.el = a; } }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/bgm_' + w + '.mp3'; } catch (_) {}
+      try { const a = new Audio(); a.loop = true; a.volume = .4; a.addEventListener('canplaythrough', () => { MUSIC.files[w] = a; MUSIC.has = true; MUSIC.paint(); if (MUSIC.cur === w){ MUSIC.stop(); MUSIC.cur = w; a.currentTime = 0; a.play().catch(() => {}); MUSIC.el = a; } }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/bgm_' + w + '.mp3'; } catch (_) {}
     } else if (f){ MUSIC.el = f; f.currentTime = 0; f.play().catch(() => {}); return; }
-    const c = MUSIC.ac(), T = MUSIC.T = MUSIC.TRACKS[w]; if (!c || !T) return;
-    T.steps = T.steps || T.mel.join(' ').split(/\s+/);
-    const g = MUSIC.g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(T.vol * .5, c.currentTime + .8); g.connect(c.destination);
-    MUSIC.step = 0; MUSIC.next = c.currentTime + .08;
-    MUSIC.timer = setInterval(MUSIC.tick, 25);
+    /* 沒有自己放的音樂檔就不播（不用程式合成的配樂） */
   },
   stop(){
     clearInterval(MUSIC.timer); MUSIC.timer = 0;
@@ -1206,40 +1193,13 @@ const MUSIC = {
     if (MUSIC.el){ try { MUSIC.el.pause(); } catch (_) {} MUSIC.el = null; }
     MUSIC.cur = '';
   },
-  tick(){
-    const c = SFX.ctx, T = MUSIC.T; if (!c || !T || !MUSIC.g) return;
-    const sp = 60 / T.bpm / 2;
-    while (MUSIC.next < c.currentTime + .15){ MUSIC.play(MUSIC.step, MUSIC.next, sp); MUSIC.next += sp; MUSIC.step = (MUSIC.step + 1) % T.steps.length; }
-  },
-  v(type, f, t, d, vol, f2){
-    const c = SFX.ctx, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(MUSIC.g); o.start(t); o.stop(t + d + .02);
-  },
-  hit(t, d, vol, f0, f1){
-    const c = SFX.ctx; if (!SFX.nbuf){ const b = c.createBuffer(1, c.sampleRate, c.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; SFX.nbuf = b; }
-    const sN = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    sN.buffer = SFX.nbuf; f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    sN.connect(f); f.connect(g); g.connect(MUSIC.g); sN.start(t, Math.random() * .5); sN.stop(t + d + .02);
-  },
-  play(s, t, sp){
-    try {
-      const T = MUSIC.T, e = s % 8, bar = Math.floor(s / 8), root = MUSIC.hz(T.chords[bar % T.chords.length]);
-      const n = T.steps[s]; if (n && n !== '.') MUSIC.v('square', MUSIC.hz(n), t, sp * .85, .07);
-      MUSIC.v('triangle', e % 2 ? root * 2 : root, t, sp * .8, .16);
-      if (e % 2 === 1) MUSIC.v('square', root * 4 * (e % 4 === 1 ? 1.26 : 1.5), t, sp * .5, .018);
-      if (T.kick.indexOf(e) >= 0) MUSIC.v('sine', 150, t, .14, .32, 40);
-      if (T.snare.indexOf(e) >= 0) MUSIC.hit(t, .12, .16, 1800);
-      if (T.hat) MUSIC.hit(t, .03, e % 2 ? .03 : .05, 8000);
-    } catch (_) {}
-  },
-  paint(){ document.querySelectorAll('.musBtn').forEach(b => { b.textContent = MUSIC.on ? '音樂開' : '音樂關'; b.setAttribute('aria-pressed', MUSIC.on ? 'true' : 'false'); }); },
+  has: false,
+  paint(){ document.querySelectorAll('.musBtn').forEach(b => { b.hidden = !MUSIC.has; b.textContent = MUSIC.on ? '音樂開' : '音樂關'; b.setAttribute('aria-pressed', MUSIC.on ? 'true' : 'false'); }); },
   toggle(){ MUSIC.on = !MUSIC.on; store.set('music', MUSIC.on); MUSIC.unlocked = true; MUSIC.paint(); MUSIC.stop(); MUSIC.sync(); }
 };
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!MUSIC.unlocked){ MUSIC.unlocked = true; MUSIC.sync(); } }, {passive: true}));
 document.addEventListener('visibilitychange', () => MUSIC.sync());
+['lobby', 'game', 'intro'].forEach(w => { try { const a = new Audio(); a.preload = 'metadata'; a.addEventListener('loadedmetadata', () => { MUSIC.has = true; MUSIC.paint(); }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/bgm_' + w + '.mp3'; } catch (_) {} });
 /* 一般按鈕的小音效（買賣、轉盤這些有自己的聲音） */
 document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && !b.matches('.b-buy,.b-sell,.b-flat,.wh-btn,.wh-it,#snd,.musBtn')) SFX.click(); }, true);
 ['wa', 'wahoo'].forEach(k => { try { const a = new Audio(); a.preload = 'auto'; a.addEventListener('canplaythrough', () => { SFX.clip[k] = a; }, {once: true}); a.addEventListener('error', () => {}); a.src = 'sfx/' + k + '.mp3'; } catch (_) {} });
@@ -1957,7 +1917,7 @@ const WHEEL = {
     c.style.left = WHEEL.cx + 'px'; c.style.top = WHEEL.cy + 'px'; c.onclick = () => WHEEL.close(); ov.appendChild(c);
     if (tip){ const t = document.createElement('div'); t.className = 'wh-tip'; t.textContent = tip; t.style.left = WHEEL.cx + 'px'; t.style.top = (WHEEL.cy + R + 44) + 'px'; ov.appendChild(t); }
     items.forEach((it, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'wh-it' + (it.ic ? ' ic' : '');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wh-it' + (it.ic ? ' ic' : '') + (it.lock ? ' lock' : '');
       b.style.left = WHEEL.cx + 'px'; b.style.top = WHEEL.cy + 'px';
       if (it.cv) b.appendChild(it.cv);
       const s = document.createElement('span'); s.textContent = it.label; b.appendChild(s);
@@ -2013,8 +1973,17 @@ function emoIcon(i){
   return cv;
 }
 function iconCv(name, n){ const cv = document.createElement('canvas'); cv.width = n; cv.height = n; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; const ic = PX.icon(name); const sc = Math.min(n / ic.width, n / ic.height); x.drawImage(ic, (n - ic.width * sc) / 2, (n - ic.height * sc) / 2, ic.width * sc, ic.height * sc); return cv; }
-WHEEL.bind($('emoBtn'), () => EMOTES.map((e, i) => ({label: e.label, cv: emoIcon(i)})),
-  i => { if (LOBBY.ok) LOBBY.emote(i); else { NET.emote = i; NET.es++; toast(EMOTES[i].say); } }, '按住往外滑，放開就比');
+/* 表情一開始只有揮手、跳舞，其他照等級解鎖（密碼全開） */
+const EMO_LV = [1, 3, 1, 5, 8, 10, 15, 20];
+const emoOpen = i => PROF.vip || LV.of(PROF.xp) >= EMO_LV[i];
+function emoLocked(i){
+  const cv = emoIcon(i), x = cv.getContext('2d'); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#3a3326'; x.fillRect(0, 0, cv.width, cv.height); return cv;
+}
+WHEEL.bind($('emoBtn'), () => EMOTES.map((e, i) => emoOpen(i) ? {label: e.label, cv: emoIcon(i)} : {label: 'Lv ' + EMO_LV[i], cv: emoLocked(i), lock: true}),
+  i => {
+    if (!emoOpen(i)){ toast('「' + EMOTES[i].label + '」要 Lv ' + EMO_LV[i] + ' 才會解鎖'); try { SFX.tone(220, 0, .12, 'square', .04); } catch (_) {} return; }
+    if (LOBBY.ok) LOBBY.emote(i); else { NET.emote = i; NET.es++; toast(EMOTES[i].say); }
+  }, '按住往外滑，放開就比');
 WHEEL.bind($('rxBtn'), () => REACTS.map(r => ({label: r.t, cv: iconCv(r.ic, 48), ic: true, color: r.c})), i => WATCH.react(i), '送給正在交易的他');
 $('emoBtn').prepend(iconCv('laugh', 24)); $('rxBtn').prepend(iconCv('fire', 24));
 $('lbAch').onclick = openAchWall;
