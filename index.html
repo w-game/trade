@@ -373,7 +373,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '5.3.0';
+const VER = '5.3.1';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -797,7 +797,8 @@ function cashFlow(side, p, q){
   const amt = p * q, fee = amt * FEE, tax = side < 0 ? amt * TAX[G.mode] : 0;
   G.cash += -side * amt - fee - tax; G.costs += fee + tax;
 }
-/* side: +1 買、-1 賣。先平掉反向部位，剩下的才開新倉。 */
+/* side: +1 買、-1 賣。手上有反向部位時，這一下只平倉（張數超過也只平到空手），不會順手反過來開新倉；
+   要反向做，平完再按一次。 */
 function order(side, lots, closeOnly, quiet){
   if (!G || G.busy) return false;
   const p = price(); let sh = Math.round(lots) * 1000;
@@ -806,7 +807,7 @@ function order(side, lots, closeOnly, quiet){
   if (G.pos !== 0 && Math.sign(G.pos) !== side){
     const dir = Math.sign(G.pos), q = Math.min(Math.abs(G.pos), sh);
     const pnl = (p - G.avg) * q * dir, roi = (p / G.avg - 1) * dir * 100;
-    cashFlow(side, p, q); G.pos += side * q; sh -= q; did = true;
+    cashFlow(side, p, q); G.pos += side * q; sh -= q; did = true; closeOnly = true;
     G.rets.push(roi); if (pnl > 0) G.wins++;
     ev.closed = q; ev.pnl = pnl; ev.roi = roi;
     addLog((dir > 0 ? '賣出' : '回補') + ' ' + q / 1000 + ' 張', p, pnl, roi);
