@@ -505,6 +505,7 @@ button.look:hover{background:#3a3222}
 .b-buy::before{content:"▲";font-size:12px;margin-right:6px;vertical-align:3px}
 .b-sell::before{content:"▼";font-size:12px;margin-right:6px;vertical-align:3px}
 .b-flat:disabled{filter:grayscale(1) brightness(.7);opacity:1}
+.chips button.reduce{background:linear-gradient(180deg,#5a4614 0 50%,#4a3a12 50% 100%);color:var(--gold2)}
 .settle{color:var(--gold2)}
 .go{letter-spacing:.16em}
 .go::after,.btn-g::after{content:"";position:absolute;left:6px;top:4px;width:6px;height:2px;background:rgba(255,255,255,.75);box-shadow:8px 0 0 rgba(255,255,255,.45)}
@@ -678,7 +679,7 @@ button.look:hover{background:#3a3222}
         <button type="button" id="speed">1x</button>
       </div>
       <button type="button" class="settle" id="settle">結算本關</button>
-      <div class="keys">鍵盤：B 買　S 賣　C 平倉　空白鍵 暫停　→ 下一根。回補、賣出會整筆平掉</div>
+      <div class="keys">鍵盤：B 買　S 賣　C 平倉　空白鍵 暫停　→ 下一根。回補、賣出會整筆平掉；有部位時 25%／50% 變成分批減碼</div>
     </div>
     <div class="log" id="log"><div class="none">還沒有交易</div></div>
   </aside>
@@ -805,9 +806,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.11.0"></script>
-<script src="meta.js?v=7.11.0"></script>
-<script src="lobby.js?v=7.11.0"></script>
+<script src="pixel.js?v=7.11.1"></script>
+<script src="meta.js?v=7.11.1"></script>
+<script src="lobby.js?v=7.11.1"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -815,7 +816,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.11.0';
+const VER = '7.11.1';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1445,7 +1446,7 @@ function render(){
   $('chg').textContent = sgn(ch) + '%'; $('chg').className = 'c num ' + cls(ch);
   $('buy').textContent = G.pos < 0 ? '回補' : '買進';
   $('sell').textContent = G.pos > 0 ? '賣出' : '放空';
-  $('flat').disabled = !G.pos;
+  $('flat').disabled = !G.pos; paintChips();
   $('cap').textContent = '還能再開 ' + maxOpenLots(p) + ' 張';
   const done = G.i - (ep.lead - 1), all = ep.n - ep.lead;
   $('prog').style.width = (done / all * 100).toFixed(1) + '%';
@@ -2112,12 +2113,24 @@ $('flat').onclick = () => { if (G && G.pos) order(-Math.sign(G.pos), Math.abs(G.
 $('qm').onclick = () => { const v = qtyVal(); setQty(v - (v > 100 ? 10 : v > 20 ? 5 : 1)); };
 $('qp').onclick = () => { const v = qtyVal(); setQty(v + (v >= 100 ? 10 : v >= 20 ? 5 : 1)); };
 $('qty').addEventListener('change', () => setQty(qtyVal() || 1));
+/* 25%／50%／全押：空手時設定開倉張數；手上有部位時變成「減 25%／減 50%／全出」，一按就分批減碼 */
 document.querySelectorAll('[data-pct]').forEach(b => b.onclick = () => {
-  if (!G || !G.ep) return;
-  const n = Math.floor(maxOpenLots(price()) * +b.dataset.pct);
+  if (!G || !G.ep || G.busy) return;
+  const pct = +b.dataset.pct;
+  if (G.pos){
+    const now = performance.now(); if (now < (G.closeLock || 0)) return;
+    const have = Math.abs(G.pos) / 1000, n = pct >= 1 ? have : Math.max(1, Math.round(have * pct));
+    if (order(-Math.sign(G.pos), Math.min(n, have), true)) G.closeLock = now + 400;
+    return;
+  }
+  const n = Math.floor(maxOpenLots(price()) * pct);
   if (n < 1){ toast('資金不夠 1 張'); return; }
   setQty(n);
 });
+function paintChips(){
+  const has = G && G.pos, lab = has ? ['減 25%', '減 50%', '全出'] : ['25%', '50%', '全押'];
+  document.querySelectorAll('[data-pct]').forEach((b, i) => { b.textContent = lab[i]; b.classList.toggle('reduce', !!has); });
+}
 $('play').onclick = () => { if (G && !G.busy) setPlaying(!G.playing); };
 $('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
