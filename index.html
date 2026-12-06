@@ -843,9 +843,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.15.0"></script>
-<script src="meta.js?v=7.15.0"></script>
-<script src="lobby.js?v=7.15.0"></script>
+<script src="pixel.js?v=7.16.0"></script>
+<script src="meta.js?v=7.16.0"></script>
+<script src="lobby.js?v=7.16.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -853,7 +853,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.15.0';
+const VER = '7.16.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -871,8 +871,9 @@ const store = {
 };
 const fmtP = p => p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2);
 const fmtWan = v => (v / 1e4).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
-/* 金額：一億以上用「億」，以下用「萬」 */
-const money = v => Math.abs(v) >= 1e8 ? (v / 1e8).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' 億' : fmtWan(v) + ' 萬';
+/* 金額：一兆以上用「兆」，一億以上用「億」，以下用「萬」 */
+const money = v => { const f = n => n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return Math.abs(v) >= 1e12 ? f(v / 1e12) + ' 兆' : Math.abs(v) >= 1e8 ? f(v / 1e8) + ' 億' : fmtWan(v) + ' 萬'; };
 const smoney = v => (v > 0 ? '+' : v < 0 ? '−' : '') + money(Math.abs(v));
 const fmtInt = v => Math.round(v).toLocaleString('en-US');
 const fmtPow = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -2081,7 +2082,7 @@ document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e
 
 
 /* ---------------- 版本檢查：有新版就跳出正在玩的人 ----------------
-   version.json 跟網站一起部署：{"v": "7.15.0", "force": false, "msg": "..."}
+   version.json 跟網站一起部署：{"v": "7.16.0", "force": false, "msg": "..."}
    每 60 秒、還有切回這個分頁時檢查一次。新版號比自己大就跳提示，force 為 true 時倒數 5 秒自動重新整理。
    正在比賽的人：這場照當下的資產結算（跟按「離開」一樣），再重新整理。 */
 const UPD = {
@@ -2098,6 +2099,7 @@ const UPD = {
   show(j){
     UPD.shown = true;
     $('hfVer').textContent = 'v' + VER + ' → v' + j.v;
+    $('hfT').textContent = j.title || (j.force === false ? '旺來有話說' : '緊急熱修');
     $('hfMsg').textContent = j.msg || '有新版本，重新整理一下就好。';
     if (G && G.ep) setPlaying(false);
     $('hotfix').hidden = false;
