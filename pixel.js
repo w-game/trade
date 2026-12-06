@@ -139,9 +139,14 @@ const PX = (() => {
     const pants = d.pants, pantsD = tone(pants, -.25), shoe = d.shoes;
     R(4, 16, 8, 1, pants);
     const legGone = x => d.lb & (x < 8 ? 4 : 8);
-    /* 押掉的腳：木頭義肢＋拐杖 */
+    /* 押掉的腳：整條腿不見，褲管打結＋拐杖；兩條都押掉就坐在小木板車上 */
+    const both = (d.lb & 12) === 12;
     const peg = x => {
-      R(x, 17, 2, 1, pants); R(x + .0, 18, 1, 3, '#8a5a32'); P(x, 21 - 1, '#5e3d22');
+      R(x, 17, 2, 1, pants); P(x + (x < 8 ? 0 : 1), 18, tone(pants, -.25));
+      if (both){
+        if (x < 8){ R(1, 18, 14, 1, '#a0703c'); R(1, 19, 14, 1, '#6a4424'); R(1, 18, 14, 1, '#a0703c'); P(2, 20, '#1b1712'); P(3, 20, '#3a3a3a'); P(12, 20, '#3a3a3a'); P(13, 20, '#1b1712'); P(0, 17, '#c98a4a'); }
+        return;
+      }
       const cx = x < 8 ? 0 : 15; R(cx, 11, 1, 10, '#a0703c'); R(cx - (x < 8 ? 0 : 1), 11, 2, 1, '#c98a4a'); P(cx, 20, '#5e3d22');
     };
     const leg = (x, lift) => {
@@ -168,7 +173,8 @@ const PX = (() => {
     const sleeve = back ? shD : tone(sh, -.12);
     const armGone = x => d.lb & (x < 8 ? 1 : 2);
     /* 押掉的手：短袖口纏繃帶，沒有手掌 */
-    const stub = x => { R(x, 10, 2, 2, sleeve); R(x, 12, 2, 2, '#f4f1ea'); P(x + (x < 8 ? 0 : 1), 13, '#c9c3b5'); P(x + (x < 8 ? 1 : 0), 12, '#d8433b'); };
+    /* 押掉的手：整隻手不見，只剩肩膀上一圈繃帶（滲一點紅） */
+    const stub = x => { R(x, 10, 2, 1, '#f4f1ea'); P(x + (x < 8 ? 1 : 0), 10, '#d8433b'); P(x + (x < 8 ? 0 : 1), 11, '#c9c3b5'); };
     const armDown = (x, swing) => { if (armGone(x)) return stub(x); R(x, 10, 2, 5 + swing, sleeve); R(x, 15 + swing, 2, 1, skin); };
     const armUp = (x, tilt) => { if (armGone(x)) return stub(x); R(x + tilt, 5, 2, 5, sleeve); R(x + tilt * 2, 3, 2, 2, skin); };
     const sw = f === 1 ? -1 : f === 3 ? 1 : 0;

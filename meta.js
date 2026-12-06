@@ -340,17 +340,23 @@ const NET = {
       p.roi = (eq / G.s0 - 1) * 100; p.ep = G.ep.id; p.i = G.i; p.rd = G.round; p.pos = G.pos / 1000; p.avg = G.avg; p.eq = eq; p.s0 = G.s0;
       p.mk = G.marks.slice(-60).map(m => [m.i, m.s]);
       p.nw = (G.ep.nw || []).slice(0, 6);
+      try { const seat = LOBBY.mySeat(); p.sx = seat[0]; p.sz = seat[1]; } catch (_) {}
     }
+    p.sk = (typeof STREAK !== 'undefined') ? STREAK.level() : 0;
     return p;
   },
   async beat(){
     if (NET.busy || document.hidden) return; NET.busy = true;
     const r = NET.react; NET.react = -1;
     try {
-      const j = await LB.call('/room', {id: LB.dev(), p: NET.mine(), w: NET.watchKey, r, rk: NET.rk});
+      /* 只要附近的人：送鏡頭中心；小地圖的點每兩次要一次 */
+      const body = {id: LB.dev(), p: NET.mine(), w: NET.watchKey, r, rk: NET.rk};
+      try { if (typeof LOBBY !== 'undefined' && LOBBY.me && LOBBY.running){ body.cx = Math.round(((LOBBY.camX + LOBBY.fit.vw / 2) - 280) / 16 * 10) / 10; body.cz = Math.round(((LOBBY.camY + LOBBY.fit.vh / 2) - 160) / 12 * 10) / 10; NET.n2 = (NET.n2 | 0) + 1; if (NET.n2 % 2) body.d = 1; } } catch (_) {}
+      const j = await LB.call('/room', body);
+      if (j.dots && typeof LOBBY !== 'undefined') LOBBY.dots = j.dots;
       NET.online = true; NET.fails = 0;
       const now = performance.now(), seen = new Set();
-      (j.peers || []).slice(0, 80).forEach(o => { if (!o || !o.p || typeof o.k !== 'string') return; seen.add(o.k); NET.peers.set(o.k, o.p); o.p._t = now; });
+      (j.peers || []).slice(0, 60).forEach(o => { if (!o || !o.p || typeof o.k !== 'string') return; seen.add(o.k); NET.peers.set(o.k, o.p); o.p._t = now; o.p._age = o.a == null ? 99 : +o.a; });
       Array.from(NET.peers.keys()).forEach(k => { if (!seen.has(k)) NET.peers.delete(k); });
       NET.count = +j.n || 1; NET.watch = j.watch || null;
       /* 有幾個人正在看我的盤（只有交易中才有意義） */
@@ -369,7 +375,8 @@ const NET = {
     NET.busy = false; NET.tried = true;
     try { paintEye(); if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
   },
-  start(){ if (NET.timer) return; NET.beat(); NET.timer = setInterval(NET.beat, 1500); },
+  /* 大廳 2 秒問一次；交易中、觀戰中 3 秒（1000 人同時在線也撐得住） */
+  start(){ if (NET.timer) return; NET.beat(); NET.timer = setInterval(() => { NET.tick = (NET.tick | 0) + 1; if (NET.tick % (NET.st === 'l' ? 2 : 3) === 0) NET.beat(); }, 1000); },
   stop(){ clearInterval(NET.timer); NET.timer = null; NET.peers.clear(); NET.watch = null; NET.watchers = 0; }
 };
 

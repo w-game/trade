@@ -225,6 +225,11 @@ table.lb{width:100%;border-collapse:collapse;font-size:16px}
 #lobby{position:fixed;inset:0;background:var(--ink);overflow:hidden}
 #lobbyCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #lobbyTags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lobbyMini{position:absolute;right:10px;top:64px;width:150px;height:93px;z-index:3;image-rendering:pixelated;background:rgba(10,8,4,.8);box-shadow:0 0 0 2px #3a3124,0 0 0 3px #c9962a;cursor:pointer;touch-action:none}
+#museCard{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;width:min(92vw,420px);padding:12px 14px;background:#f4ecd9;color:#1a1405;box-shadow:0 0 0 2px #8a6a20,0 0 0 4px #1a1405;pointer-events:none;animation:pop .25s}
+#museCard b{display:block;font-size:16px;margin-bottom:4px}
+#museCard span{display:block;font-size:12px;line-height:1.7}
+@media (max-width:560px){#lobbyMini{width:120px;height:74px;top:auto;bottom:150px;right:8px}}
 .ltag{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;text-align:center;white-space:nowrap;background:rgba(18,16,11,.78);border:1px solid var(--line);border-radius:8px;padding:2px 8px;line-height:1.25;will-change:transform}
 .ltag b{display:block;font-size:12px;font-weight:400}
 .ltag span{display:block;font-size:12px;color:var(--dim)}
@@ -514,7 +519,36 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #death .ddav{margin:16px auto 0;width:max-content;filter:grayscale(1) brightness(.7)}
 @keyframes ddin{from{opacity:0;letter-spacing:.6em}to{opacity:1;letter-spacing:0}}
 .lmbtag{color:#ff6b6b;margin-left:6px}
-/* 一句一句浮出來 */
+/* 連勝特效 */
+#game .stage{transition:box-shadow .3s}
+#game.sk1 .stage{animation:sk1 .5s steps(2) infinite alternate}
+@keyframes sk1{from{box-shadow:0 0 0 2px #ff7a1a,0 0 18px 4px rgba(255,110,20,.55)}to{box-shadow:0 0 0 2px #ffb03a,0 0 26px 8px rgba(255,140,30,.7)}}
+#game.sk2 .stage{animation:sk2 1.2s linear infinite}
+@keyframes sk2{0%{box-shadow:0 0 0 3px #ffd978,0 0 24px 6px rgba(255,217,120,.7)}50%{box-shadow:0 0 0 3px #f0b429,0 0 40px 12px rgba(255,200,60,.85)}100%{box-shadow:0 0 0 3px #ffd978,0 0 24px 6px rgba(255,217,120,.7)}}
+#game.sk3 .stage{animation:sk3 1.6s linear infinite}
+@keyframes sk3{0%{box-shadow:0 0 0 3px #ff6b6b,0 0 40px 10px rgba(255,107,107,.7)}25%{box-shadow:0 0 0 3px #ffd978,0 0 40px 10px rgba(255,217,120,.7)}50%{box-shadow:0 0 0 3px #4cc38a,0 0 40px 10px rgba(76,195,138,.7)}75%{box-shadow:0 0 0 3px #7fe0ff,0 0 40px 10px rgba(127,224,255,.7)}100%{box-shadow:0 0 0 3px #c79bff,0 0 40px 10px rgba(199,155,255,.7)}}
+.skchip{position:absolute;left:10px;top:62px;z-index:4;font-size:12px;padding:2px 8px;color:#1a1405;background:#ff9a3a;pointer-events:none}
+#game.sk2 .skchip{background:#ffd978}
+#game.sk3 .skchip{background:linear-gradient(90deg,#ff6b6b,#f0b429,#4cc38a,#5aa9e6,#c79bff)}
+#skPop{position:fixed;inset:0;z-index:46;display:grid;place-items:center;pointer-events:none;overflow:hidden}
+#skPop .skp{position:relative;text-align:center;animation:skp 2.4s forwards}
+#skPop b{display:block;font-family:var(--f-title);font-weight:400;font-size:64px;line-height:1;color:#fff1b8;text-shadow:3px 3px 0 #b3202e,-2px -2px 0 #ff9a3a,0 0 24px rgba(255,140,30,.9)}
+#skPop span{display:block;margin-top:8px;font-size:20px;color:#ffd978;text-shadow:2px 2px 0 #000}
+#skPop.t3::before{content:"";position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,241,184,.35) 0 6deg,transparent 6deg 18deg);animation:skray 2.4s linear forwards}
+#skPop.t3::after{content:"";position:absolute;inset:0;background:#fff;animation:rbflash 1s forwards}
+@keyframes skray{from{opacity:1;transform:rotate(0) scale(1)}to{opacity:0;transform:rotate(40deg) scale(1.4)}}
+@keyframes skp{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+/* Fever Time：單場報酬超過 50%，畫面燒起來 */
+#fever{position:fixed;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 70px 24px rgba(255,90,0,.55);animation:fv .25s steps(2) infinite alternate}
+#fever::before,#fever::after{content:"";position:absolute;left:0;right:0;height:80px;background:radial-gradient(14px 46px at 50% 100%,#ffd978,#ff7a1a 45%,rgba(236,81,72,.6) 70%,transparent 72%) 0 100%/36px 80px repeat-x;animation:fl .35s steps(3) infinite}
+#fever::before{bottom:0}
+#fever::after{top:0;transform:scaleY(-1);opacity:.7}
+#fever i{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-style:normal;font-family:var(--f-title);font-size:24px;color:#fff1b8;text-shadow:2px 2px 0 #b3202e,0 0 14px #ff7a1a;animation:fvt .5s steps(2) infinite alternate}
+@keyframes fv{from{box-shadow:inset 0 0 60px 20px rgba(255,90,0,.5)}to{box-shadow:inset 0 0 90px 30px rgba(255,140,0,.65)}}
+@keyframes fl{0%{background-position-x:0;height:70px}50%{height:86px}100%{background-position-x:18px;height:76px}}
+@keyframes fvt{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){#fever,#fever::before,#fever::after,#fever i,#game.sk1 .stage,#game.sk2 .stage,#game.sk3 .stage{animation:none}}
+/* 一句一句浮出來（CSS） */
 .lines1 span{display:block;opacity:0;transform:translateY(6px);animation:line1 .6s forwards}
 @keyframes line1{to{opacity:1;transform:none}}
 /* 閉關（休息時間） */
@@ -750,6 +784,7 @@ button.look:hover{background:#3a3222}
     <div class="pop" id="pop" aria-hidden="true"></div>
     <div class="rxban" id="rxBan" aria-live="polite"></div>
     <div class="newsban" id="newsBan" hidden aria-live="polite"><b></b><span></span></div>
+    <span class="skchip" id="skChip" hidden></span>
   </div>
 
   <aside class="side">
@@ -816,6 +851,9 @@ button.look:hover{background:#3a3222}
     <div class="sc-note">押手：借你現在現金的一倍，之後買進、賣出要隔 2 秒才能再按（兩隻手都押就隔 4 秒）。押腳：借半倍，大廳走路變慢（一隻剩七成、兩隻剩四成）。沒有利息，錢還清就把手腳還你。欠著錢又破產的話，就死了：身價、轉數全部歸零。</div>
   </div>
 </div>
+
+<div id="fever" hidden><i>FEVER TIME</i></div>
+<div id="skPop" hidden></div>
 
 <!-- 休息時間（閉關） -->
 <div id="closed" hidden>
@@ -903,6 +941,8 @@ button.look:hover{background:#3a3222}
 <div id="lobby" hidden>
   <canvas id="lobbyCv"></canvas>
   <div id="lobbyTags"></div>
+  <canvas id="lobbyMini" width="300" height="186" aria-label="大廳小地圖，點一下可以飛過去"></canvas>
+  <div id="museCard" hidden><b id="museT"></b><span id="museB"></span></div>
   <div id="lobbyList" hidden></div>
   <div id="lobbyLoad">大廳載入中⋯</div>
   <header class="lh">
@@ -987,9 +1027,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.19.0"></script>
-<script src="meta.js?v=7.19.0"></script>
-<script src="lobby.js?v=7.19.0"></script>
+<script src="pixel.js?v=7.20.0"></script>
+<script src="meta.js?v=7.20.0"></script>
+<script src="lobby.js?v=7.20.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -997,7 +1037,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.19.0';
+const VER = '7.20.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1603,7 +1643,7 @@ function order(side, lots, closeOnly, quiet){
     }
   }
   if (did && !quiet && ag) G.nextOrd = tnow + ag * 2000;
-  if (did){ G.marks.push({i: G.i, s: side}); render(); if (!quiet) FX.trade(ev); else if (ev.closed) G.streak = ev.pnl > 0 ? (G.streak || 0) + 1 : 0; META.onTrade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
+  if (did){ G.marks.push({i: G.i, s: side}); render(); if (!quiet) FX.trade(ev); else if (ev.closed) G.streak = ev.pnl > 0 ? (G.streak || 0) + 1 : 0; META.onTrade(ev); STREAK.trade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
   return did;
 }
 function addLog(what, p, pnl, roi){
@@ -1687,6 +1727,50 @@ const RB = {
   }
 };
 
+/* ---------------- 連勝：交易連勝、整場連勝，3／5／10 連三段特效 ---------------- */
+const STREAK = {
+  level(){ const n = Math.max(PROF.ts | 0, PROF.gs | 0); return n >= 10 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0; },
+  trade(ev){
+    if (!ev || !ev.closed) return;
+    PROF.ts = ev.pnl > 0 ? (PROF.ts | 0) + 1 : 0; saveProf();
+    if (ev.pnl > 0) STREAK.hit(PROF.ts, '筆交易連勝');
+    STREAK.paint();
+  },
+  game(win){
+    PROF.gs = win ? (PROF.gs | 0) + 1 : 0; saveProf();
+    if (win) STREAK.hit(PROF.gs, '場連勝');
+    STREAK.paint();
+  },
+  hit(n, what){
+    if (n !== 3 && n !== 5 && n !== 10 && !(n > 10 && n % 5 === 0)) return;
+    const t = n >= 10 ? 3 : n >= 5 ? 2 : 1, el = $('skPop');
+    el.className = 't' + t; el.textContent = '';
+    const d = document.createElement('div'); d.className = 'skp';
+    const b = document.createElement('b'); b.textContent = n + ' 連勝！'; d.appendChild(b);
+    const sp = document.createElement('span'); sp.textContent = (t === 3 ? '神光降臨　' : t === 2 ? '金龍纏身　' : '手感發燙　') + n + ' ' + what; d.appendChild(sp);
+    el.appendChild(d); el.hidden = false; void el.offsetWidth;
+    clearTimeout(STREAK.t); STREAK.t = setTimeout(() => { el.hidden = true; }, 2500);
+    try { SFX.fanfare(); if (t >= 2) setTimeout(() => SFX.levelup(), 500); } catch (_) {}
+    try { buzz(t === 3 ? [60, 40, 60, 40, 200] : [40, 40, 80]); } catch (_) {}
+  },
+  paint(){
+    const L = STREAK.level(), g = $('game');
+    g.classList.toggle('sk1', L === 1); g.classList.toggle('sk2', L === 2); g.classList.toggle('sk3', L === 3);
+    const c = $('skChip'), n = Math.max(PROF.ts | 0, PROF.gs | 0);
+    c.hidden = !L; c.textContent = n + ' 連勝中';
+  }
+};
+/* Fever Time：這場報酬超過 50% 就燒起來 */
+const FEVER = {
+  on: false,
+  check(roi){
+    const want = !!(G && G.ep && roi > 50);
+    if (want === FEVER.on) return;
+    FEVER.on = want; $('fever').hidden = !want;
+    if (want){ try { SFX.fanfare(); } catch (_) {} try { buzz([30, 30, 30, 30, 120]); } catch (_) {} toast('FEVER TIME！這場報酬超過 50%'); }
+  }
+};
+
 /* ---------------- 死亡 ---------------- */
 const DEATH = {
   check(){
@@ -1721,7 +1805,7 @@ const SCENE = {
     $(id).hidden = true; NET.st = 'l';
     if (DEATH.check()) return;
     $('lobby').hidden = false;
-    try { const me = LOBBY.me; if (me){ const dx = id === 'casino' ? LOBBY.DOORS[0] : LOBBY.DOORS[1]; me.x = me.tx = dx[0] + (dx[0] < 0 ? 1.4 : -1.4); me.z = me.tz = dx[1] + 1.2; } LOBBY.resume(); } catch (_) {}
+    try { const me = LOBBY.me; if (me){ const dx = id === 'casino' ? LOBBY.DOORS[0] : LOBBY.DOORS[1]; me.x = me.tx = dx[0] + (dx[0] < 0 ? 1.4 : -1.4); me.z = me.tz = dx[1] + 1.2; if (LOBBY.stuck()){ me.x = me.tx = LOBBY.LEGLESS[0]; me.z = me.tz = LOBBY.LEGLESS[1]; } } LOBBY.resume(); } catch (_) {}
     try { MUSIC.set('lobby'); } catch (_) {}
   },
   frame(now){
@@ -2089,6 +2173,7 @@ function render(){
   const ep = G.ep, p = price(), eq = equity(p), v = viewRange();
   G.geo = drawChart($('cv'), ep, {from: v.from, to: v.to, gap: v.gap, marks: G.marks, avg: G.pos ? G.avg : 0, panels: true, signals: G.hints && ep.m === 'i'});
   const roi = (eq / G.s0 - 1) * 100, upl = G.pos ? (p - G.avg) * G.pos : 0, mm = money(eq).split(' ');
+  FEVER.check(roi);
   const e = $('eq'); e.textContent = mm[0];
   const sm = document.createElement('small'); sm.textContent = mm[1] + '　' + sgn(roi) + '%'; sm.className = cls(roi); e.appendChild(sm);
   const u = $('upl'); u.textContent = G.pos ? smoney(upl) : '0'; u.className = 'num ' + cls(upl);
@@ -2198,6 +2283,7 @@ function score(){
 }
 function finish(busted){
   const s = score(), m = META.onGame(s, busted); MUSIC.set('');
+  FEVER.check(0); STREAK.game(!busted && !m.grad && m.bank1 > m.bank0);
   NET.st = 'l';
   $('finT').textContent = busted ? '資金歸零，第 ' + G.round + ' 關出局。這場戰力' : '三關打完，這場戰力';
   countUp($('finP'), s.power, 900);
@@ -2249,6 +2335,7 @@ function shareText(){
 function paintEye(){ const e = $('eye'), n = G && NET.st === 't' ? NET.watchers : 0; e.hidden = !n; if (n) e.textContent = n + ' 人在看'; }
 /* 打完或離開之後回去的地方：從大廳進來的回大廳，其他回首頁 */
 function goHub(){
+  try { FEVER.check(0); } catch (_) {}
   if (G){ clearInterval(G.timer); }
   G = null; FX.clear();
   $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true;
@@ -2301,7 +2388,7 @@ function newGame(){
   hero.stop(); LOBBY.pause(); $('lobby').hidden = true; $('home').hidden = true; $('peerCard').hidden = true;
   G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: PROF.bank, s0: PROF.bank, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
        ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null, openI: 0, openAbove: false};
-  META.onGameStart(); NET.st = 't'; NET.watchers = 0; $('newsBan').hidden = true; paintEye(); $('rxCount').hidden = true; NET.start();
+  META.onGameStart(); NET.st = 't'; NET.watchers = 0; $('newsBan').hidden = true; STREAK.paint(); FEVER.check(0); paintEye(); $('rxCount').hidden = true; NET.start();
   $('speed').textContent = SPEEDS[G.speed][1];
   $('fin').hidden = true;
   startRound();
