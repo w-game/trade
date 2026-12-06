@@ -514,6 +514,23 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #death .ddav{margin:16px auto 0;width:max-content;filter:grayscale(1) brightness(.7)}
 @keyframes ddin{from{opacity:0;letter-spacing:.6em}to{opacity:1;letter-spacing:0}}
 .lmbtag{color:#ff6b6b;margin-left:6px}
+/* 一句一句浮出來 */
+.lines1 span{display:block;opacity:0;transform:translateY(6px);animation:line1 .6s forwards}
+@keyframes line1{to{opacity:1;transform:none}}
+/* 閉關（休息時間） */
+#closed{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2210,#0a0805 65%)}
+#closed .cl{max-width:560px}
+#closed .clpine{margin:0 auto 14px;width:max-content;animation:rbfloat 1.8s steps(8) infinite alternate}
+#closed .lines1{font-size:20px;line-height:1.8;color:var(--text)}
+#closed .lines1 .big{font-family:var(--f-title);font-size:28px;color:var(--gold2)}
+#closed .lines1 .top1{color:#ffd978}
+#closed .cl-cd{margin-top:14px;font-size:12px;color:var(--dim)}
+#closed .row{justify-content:center;margin-top:16px}
+#closed .row a{display:inline-flex;align-items:center;height:48px;padding:0 20px;font-size:16px}
+/* 旺來對大家說話 */
+.say{position:fixed;left:50%;top:14%;z-index:45;transform:translateX(-50%);max-width:min(92vw,640px);padding:14px 20px 14px 16px;display:flex;gap:12px;align-items:center;background:#120f09;box-shadow:0 -3px 0 0 var(--gold),0 3px 0 0 var(--gold),-3px 0 0 0 var(--gold),3px 0 0 0 var(--gold);animation:pop .3s;pointer-events:none}
+.say b{flex:none;font-size:12px;color:#1a1405;background:var(--gold);padding:2px 8px}
+.say span{font-size:20px;line-height:1.4;color:var(--text);word-break:break-word}
 /* 大廳：轉生之人上線 */
 .rbann{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;padding:14px 26px;background:rgba(10,8,4,.88);box-shadow:0 -3px 0 0 var(--rbc,#ffd978),0 3px 0 0 var(--rbc,#ffd978),-3px 0 0 0 var(--rbc,#ffd978),3px 0 0 0 var(--rbc,#ffd978);animation:rbann 4.2s forwards;white-space:nowrap}
 .rbann b{display:block;font-family:var(--f-title);font-weight:400;font-size:30px;color:var(--rbc,#ffd978);text-shadow:2px 2px 0 #000}
@@ -800,6 +817,16 @@ button.look:hover{background:#3a3222}
   </div>
 </div>
 
+<!-- 休息時間（閉關） -->
+<div id="closed" hidden>
+  <div class="cl" role="alertdialog" aria-modal="true" aria-label="休息時間">
+    <div class="clpine" id="clPine"></div>
+    <div class="lines1" id="clLines"></div>
+    <div class="cl-cd" id="clCd"></div>
+    <div class="row"><a class="btn-g" href="https://www.threads.net/@wowwow31001" target="_blank" rel="noopener">去旺來的 Threads</a></div>
+  </div>
+</div>
+
 <!-- 死亡 -->
 <div id="death" hidden>
   <div class="dd" role="alertdialog" aria-modal="true" aria-labelledby="ddT">
@@ -830,6 +857,7 @@ button.look:hover{background:#3a3222}
     <h3 id="newsT">放消息</h3>
     <p>對全服放：現在線上的人（30 分鐘內上線的人也算），接下來開的兩檔股票會在盤中某一根爆出這則新聞，之後照新聞走。你自己的盤不受影響，可以連放好幾則。</p>
     <div class="npw" id="newsPw" hidden><span>管理員密碼</span><input type="password" id="newsPwIn" autocomplete="off" maxlength="32" placeholder="放消息前再輸一次"></div>
+    <div class="npw"><span>對大家說話</span><input type="text" id="sayIn" maxlength="60" placeholder="打一句話，全服都會看到" enterkeyhint="send"><button type="button" class="btn-g" id="sayGo">說</button></div>
     <div class="ngrid">
       <div class="ncol bull"><h4>多頭新聞</h4><div id="newsBull"></div></div>
       <div class="ncol bear"><h4>空頭新聞</h4><div id="newsBear"></div></div>
@@ -959,9 +987,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.18.0"></script>
-<script src="meta.js?v=7.18.0"></script>
-<script src="lobby.js?v=7.18.0"></script>
+<script src="pixel.js?v=7.19.0"></script>
+<script src="meta.js?v=7.19.0"></script>
+<script src="lobby.js?v=7.19.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -969,7 +997,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.18.0';
+const VER = '7.19.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1895,6 +1923,79 @@ const LOAN = {
   }
 };
 
+/* 一句一句浮出來 */
+function lines1(box, arr, gap){
+  box.textContent = '';
+  arr.forEach((t, i) => { const sp = document.createElement('span'); if (typeof t === 'object'){ sp.textContent = t.t; if (t.c) sp.className = t.c; } else sp.textContent = t; sp.style.animationDelay = (i * (gap || 1.1)) + 's'; box.appendChild(sp); });
+}
+/* 身價榜第一名（拿不到就算了） */
+async function top1Name(){ try { const j = await LB.call('/rank'); const r = (j.rows || [])[0]; return r && r.n ? String(r.n).slice(0, 12) : ''; } catch (_) { return ''; } }
+
+/* ---------------- 休息時間：這段時間打開遊戲只看到公告 ----------------
+   時間和文字都可以從 version.json 的 close 改，不用重新上版 */
+const CLOSED = {
+  cfg: {from: '2026-12-07T01:00:00+08:00', to: '2026-12-07T10:00:00+08:00',
+        lines: ['這遊戲非常上頭，我也停不下來', '今天請早點睡覺，遊戲只開放到 1 點🥹', '順便閉關大改版，敬請期待', '預計 12/7 10:00 開放']},
+  on: false,
+  now(){ const a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), t = Date.now(); return t >= a && t < b; },
+  async check(){
+    if (!CLOSED.now()){ if (CLOSED.on){ CLOSED.on = false; $('closed').hidden = true; } return; }
+    if (CLOSED.on) return CLOSED.cd();
+    /* 正在交易的人讓他把這場打完 */
+    if (G && G.ep && !$('game').hidden) return;
+    CLOSED.on = true;
+    try { if (G && G.ep) quitGame(); } catch (_) {}
+    try { LOBBY.pause(); } catch (_) {} try { SCENE.cur && SCENE.close(); } catch (_) {}
+    const pine = $('clPine'); pine.textContent = ''; try { const c = PX.pineArt(40, 56, true); c.style.width = '80px'; c.style.height = '112px'; c.style.imageRendering = 'pixelated'; pine.appendChild(c); } catch (_) {}
+    const arr = CLOSED.cfg.lines.map((t, i) => ({t, c: i === CLOSED.cfg.lines.length - 1 ? 'big' : ''}));
+    lines1($('clLines'), arr, 1.3);
+    $('closed').hidden = false; CLOSED.cd();
+    const n = await top1Name();
+    if (n){ const sp = document.createElement('span'); sp.className = 'top1'; sp.textContent = '然後身價榜第一名的「' + n + '」，私訊旺來一下'; sp.style.animationDelay = (arr.length * 1.3) + 's'; $('clLines').appendChild(sp); }
+  },
+  cd(){
+    const ms = Date.parse(CLOSED.cfg.to) - Date.now(); if (ms <= 0) return;
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+    $('clCd').textContent = '還有 ' + (h ? h + ' 小時 ' : '') + m + ' 分鐘開放';
+  }
+};
+setInterval(() => CLOSED.check(), 20000);
+
+/* ---------------- 旺來對大家說話（管理員） ---------------- */
+const SAY = {
+  q: [], busy: false,
+  take(x){
+    if (!x || !(x.i > 0) || typeof x.t !== 'string') return;
+    const seen = store.get('say_seen', []); if (seen.indexOf(x.i) >= 0) return;
+    seen.push(x.i); store.set('say_seen', seen.slice(-40));
+    if (Date.now() / 1000 - (+x.ts || 0) > 600) return;
+    SAY.q.push(x.t.slice(0, 60)); SAY.next();
+  },
+  next(){
+    if (SAY.busy || !SAY.q.length) return;
+    SAY.busy = true;
+    const d = document.createElement('div'); d.className = 'say'; d.setAttribute('role', 'status');
+    const b = document.createElement('b'); b.textContent = '旺來說'; d.appendChild(b);
+    const sp = document.createElement('span'); sp.textContent = SAY.q.shift(); d.appendChild(sp);
+    document.body.appendChild(d);
+    try { SFX.ping(2); } catch (_) {}
+    setTimeout(() => { d.remove(); SAY.busy = false; SAY.next(); }, 7000);
+  },
+  async send(){
+    const t = ($('sayIn').value || '').trim(); if (!t) return;
+    const pw = ADM.pw || ($('newsPwIn').value || '').trim();
+    if (!pw){ toast('先輸入管理員密碼'); $('newsPw').hidden = false; $('newsPwIn').focus(); return; }
+    try {
+      await LB.call('/say', {id: LB.dev(), pw, t});
+      ADM.pw = pw; $('sayIn').value = ''; $('newsPwIn').value = ''; $('newsPw').hidden = true; toast('說出去了：' + t);
+    } catch (e){
+      if (e === 403){ ADM.pw = ''; $('newsPw').hidden = false; toast('密碼不對'); }
+      else if (e === 429) toast('說太快了，等幾秒');
+      else toast('沒連上伺服器，沒說出去');
+    }
+  }
+};
+
 const ADM = {
   pw: '',
   on: () => !!(PROF.vip && store.get('admin', false)),
@@ -2137,6 +2238,7 @@ function finish(busted){
   $('finHome').textContent = UI.hub === 'lobby' ? '回大廳' : '回首頁';
   $('fin').hidden = false;
   DEATH.check();
+  setTimeout(() => CLOSED.check(), 4000);
 }
 function shareText(){
   const r = G && G.last; if (!r) return '';
@@ -2194,6 +2296,7 @@ function quitGame(){
   DEATH.check();
 }
 function newGame(){
+  if (CLOSED.now()){ CLOSED.check(); return; }
   const nick = saveNick();
   hero.stop(); LOBBY.pause(); $('lobby').hidden = true; $('home').hidden = true; $('peerCard').hidden = true;
   G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: PROF.bank, s0: PROF.bank, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
@@ -2496,7 +2599,7 @@ document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e
 
 
 /* ---------------- 版本檢查：有新版就跳出正在玩的人 ----------------
-   version.json 跟網站一起部署：{"v": "7.18.0", "force": false, "msg": "..."}
+   version.json 跟網站一起部署：{"v": "7.19.0", "force": false, "msg": "..."}
    每 60 秒、還有切回這個分頁時檢查一次。新版號比自己大就跳提示，force 為 true 時倒數 5 秒自動重新整理。
    正在比賽的人：這場照當下的資產結算（跟按「離開」一樣），再重新整理。 */
 const UPD = {
@@ -2506,7 +2609,9 @@ const UPD = {
     if (UPD.shown || !/^https?:$/.test(location.protocol)) return;
     try {
       const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
-      const j = await r.json(); if (!j || !j.v || UPD.cmp(j.v, VER) <= 0) return;
+      const j = await r.json(); if (!j) return;
+      if (j.close && j.close.from && j.close.to){ CLOSED.cfg = Object.assign({}, CLOSED.cfg, j.close); CLOSED.check(); }
+      if (!j.v || UPD.cmp(j.v, VER) <= 0) return;
       UPD.show(j);
     } catch (_) {}
   },
@@ -2514,7 +2619,7 @@ const UPD = {
     UPD.shown = true;
     $('hfVer').textContent = 'v' + VER + ' → v' + j.v;
     $('hfT').textContent = j.title || (j.force === false ? '旺來有話說' : '緊急熱修');
-    $('hfMsg').textContent = j.msg || '有新版本，重新整理一下就好。';
+    $('hfMsg').classList.add('lines1'); lines1($('hfMsg'), String(j.msg || '有新版本，重新整理一下就好。').split('\n').filter(Boolean), 1.1);
     if (G && G.ep) setPlaying(false);
     $('hotfix').hidden = false;
     try { SFX.lose(); } catch (_) {}
@@ -2705,6 +2810,8 @@ function paintChips(){
 }
 $('play').onclick = () => { if (G && !G.busy) setPlaying(!G.playing); };
 $('lbNews').onclick = () => ADM.open();
+$('sayGo').onclick = () => SAY.send();
+$('sayIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); SAY.send(); } });
 $('meRb').onclick = () => RB.open();
 $('casBack').onclick = () => SCENE.close();
 $('loanBack').onclick = () => SCENE.close();
@@ -2752,6 +2859,7 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   let m = store.get('mode', 'd'); if (m === 'i' && !i.length) m = 'd'; if (m === 'd' && !d.length && i.length) m = 'i';
   setMode(m);
   if (!d.length && !i.length){ $('go').disabled = true; $('goLobby').disabled = true; $('goLobby').textContent = '找不到關卡資料'; }
+  setTimeout(() => CLOSED.check(), 300);
   const it = META.settleInterrupted();
   if (it && PROF.dying) setTimeout(() => DEATH.check(), 900);
   else if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一千萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);

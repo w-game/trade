@@ -364,6 +364,7 @@ const NET = {
       if (+j.rs > NET.rk) NET.rk = +j.rs;
       /* 管理員放的消息：排進自己接下來兩檔 */
       (j.news || []).slice(0, 10).forEach(x => { try { ADM.take(x); } catch (_) {} });
+      (j.say || []).slice(0, 10).forEach(x => { try { SAY.take(x); } catch (_) {} });
     } catch (_) { if (r >= 0 && NET.react < 0) NET.react = r; if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; NET.watchers = 0; } }
     NET.busy = false; NET.tried = true;
     try { paintEye(); if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
