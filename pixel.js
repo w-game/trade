@@ -47,6 +47,10 @@ const PX = (() => {
     {lv: 40, add: '金翅膀＋彩虹光環'}
   ];
   const stageOf = lv => { let s = 0; STAGES.forEach((t, i) => { if (lv >= t.lv) s = i; }); return s; };
+  /* 身價外觀：0 一般、1 十億金裝、2 百億白金鑽石裝、3 千億旺來帝王裝 */
+  const goldOf = bank => bank >= 1e11 ? 3 : bank >= 1e10 ? 2 : bank >= 1e9 ? 1 : 0;
+  const GOLDS = [null, {bank: 1e9, name: '十億', add: '十億金裝'}, {bank: 1e10, name: '百億', add: '百億白金鑽石裝'}, {bank: 1e11, name: '千億', add: '千億旺來帝王裝'}];
+  const RB = ['#ec5148', '#f08a3a', '#f0b429', '#ffd978', '#4cc38a', '#3fb6c9', '#5aa9e6', '#7b7ff0', '#a77bf3', '#e07be0', '#ec5148'];
 
   /* 基本造型（首頁選）：a = 性別 + 2×髮色 + 8×膚色，0~23 */
   const HAIRS = [['#4a3020', '棕'], ['#211a16', '黑'], ['#d9a93a', '金'], ['#9a3c24', '紅棕']];
@@ -55,6 +59,7 @@ const PX = (() => {
   const avParts = a => { a = Math.max(0, Math.min(23, a | 0)); return {fem: a % 2 === 1, hair: (a >> 1) % 4, skin: Math.floor(a / 8) % 3}; };
 
   function dress(s, gold, a){
+    gold = gold === true ? 1 : Math.max(0, Math.min(3, gold | 0));
     const ap = avParts(a || 0);
     const d = {s, gold, fem: ap.fem, skin: SKINS[ap.skin][0], hair: HAIRS[ap.hair][0], shirt: '#c9ced6', inner: null, pants: '#4a5a78', shoes: '#7a7468',
                hat: 'none', hatC: '#1f6fb5', band: '#a77bf3', hood: false, glasses: false, belt: false, tie: null, buttons: null,
@@ -77,7 +82,19 @@ const PX = (() => {
       d.cape = {c: '#ffd978', trim: '#ec5148', long: true}; d.chain = true; d.coins = 6; d.stars = Math.max(d.stars, 4); d.hood = false; d.glasses = false; d.belt = false;
       if (d.wings) d.wings = 'gold';
     }
-    d.sig = (gold ? 'g' : 's') + s + 'a' + avCode(ap.fem, ap.hair, ap.skin);
+    if (gold >= 2){
+      /* 百億：白金西裝、冰藍鑽邊、寶藍長披風、白金鑽石王冠、水晶翅膀、身邊繞著鑽石 */
+      d.shirt = '#e8eef5'; d.trim = '#7fe0ff'; d.inner = '#ffffff'; d.pants = '#5a6a8a'; d.shoes = '#bfefff'; d.hat = 'diamond'; d.tie = '#3a8ee6';
+      d.cape = {c: '#2a5ec0', trim: '#bfefff', long: true, sparkle: '#ffffff'}; d.chainC = '#bfefff';
+      d.wings = 'crystal'; d.gems = 5; d.coins = 0; d.stars = 6; d.rainbow = false;
+    }
+    if (gold >= 3){
+      /* 千億：黑金帝王袍、酒紅白貂披風、金鳳梨皇冠、彩虹翅膀、金光柱、金鳳梨跟班，鑽石和金幣一起繞 */
+      d.shirt = '#1f1628'; d.trim = '#ffd978'; d.inner = '#ec5148'; d.pants = '#2a1a10'; d.shoes = '#ffd978'; d.hat = 'pinecrown'; d.tie = '#ec5148'; d.buttons = '#ffd978';
+      d.cape = {c: '#8a1428', trim: '#ffd978', long: true, sparkle: '#ffd978', royal: true}; d.chainC = null;
+      d.wings = 'rainbow'; d.gems = 4; d.coins = 6; d.stars = 8; d.rainbow = true; d.aura = true; d.pet = true; d.petGold = true;
+    }
+    d.sig = (gold ? 'g' + gold : 's') + s + 'a' + avCode(ap.fem, ap.hair, ap.skin);
     return d;
   }
 
@@ -91,10 +108,13 @@ const PX = (() => {
 
     /* 翅膀（最後面） */
     if (d.wings){
-      const wc = d.wings === 'gold' ? '#ffd978' : '#f4f1ea', wd = d.wings === 'gold' ? '#d9a21f' : '#c3bcab', up = pose.wing ? -1 : 0, sp = pose.wing ? 1 : 0;
+      const WC = {gold: ['#ffd978', '#d9a21f'], crystal: ['#dff7ff', '#5fb8e0'], white: ['#f4f1ea', '#c3bcab']}[d.wings] || ['#f4f1ea', '#c3bcab'];
+      let wc = WC[0], wd = WC[1];
+      const up = pose.wing ? -1 : 0, sp = pose.wing ? 1 : 0;
       const rows = [[7, -3, 0], [8, -5, 1], [9, -6, 1], [10, -7, 1], [11, -7, 1], [12, -7, 1], [13, -6, 1], [14, -6, 1], [15, -5, 1], [16, -4, 0], [17, -3, 0]];
-      rows.forEach(r => {
+      rows.forEach((r, ri) => {
         const y = r[0] + up, x0 = r[1] - sp;
+        if (d.wings === 'rainbow'){ wc = RB[ri]; wd = tone(RB[ri], -.3); }
         for (let x = x0; x <= r[2]; x++){
           const c = (x <= x0 + 1 && y % 2 === 0) || x === r[2] ? wd : wc;
           P(x, y, c); P(15 - x, y, c);
@@ -107,7 +127,8 @@ const PX = (() => {
       const end = cape.long ? 20 : 16;
       for (let y = 10; y <= end; y++) for (let x = x0; x <= x1; x++){
         const edge = cape.trim && (y === end || x === x0 || x === x1);
-        P(x, y, edge ? cape.trim : (x + y) % 5 === 0 ? tone(cape.c, -.2) : cape.c);
+        if (cape.royal && y === 10){ P(x, y, x % 3 === 0 ? '#1b1712' : '#f4f1ea'); continue; }
+        P(x, y, edge ? cape.trim : cape.sparkle && (x * 3 + y * 5) % 11 === 0 ? cape.sparkle : (x + y) % 5 === 0 ? tone(cape.c, -.2) : cape.c);
       }
     };
     if (cape && !back) drawCape(1, 14);
@@ -131,7 +152,7 @@ const PX = (() => {
     if (d.buttons && !back){ P(5, 12, d.buttons); P(10, 12, d.buttons); P(5, 14, d.buttons); P(10, 14, d.buttons); }
     if (d.trim){ for (let y = 10; y <= 15; y++){ P(4, y, d.trim); P(11, y, d.trim); } R(4, 15, 8, 1, d.trim); }
     if (d.belt){ R(4, 15, 8, 1, '#3a2a1a'); R(7, 15, 2, 1, '#f0b429'); }
-    if (d.chain && !back){ P(5, 10, '#ffd978'); P(6, 11, '#f0b429'); P(7, 12, '#f0b429'); P(8, 12, '#f0b429'); P(9, 11, '#f0b429'); P(10, 10, '#ffd978'); R(7, 13, 2, 1, '#ffd978'); }
+    if (d.chain && !back){ const ca = d.chainC || '#ffd978', cb = d.chainC ? tone(d.chainC, -.15) : '#f0b429'; P(5, 10, ca); P(6, 11, cb); P(7, 12, cb); P(8, 12, cb); P(9, 11, cb); P(10, 10, ca); R(7, 13, 2, 1, ca); if (d.chainC) P(7, 13, '#ffffff'); }
     if (cape && back) drawCape(3, 12);
 
     /* 手 */
@@ -209,10 +230,31 @@ const PX = (() => {
         Hp(4, -2, '#5aa9e6'); Hp(7, -2, '#ec5148'); Hp(8, -2, '#ec5148'); Hp(11, -2, '#4cc38a'); Hp(7, -6, '#ec5148'); Hp(5, -5, '#c79bff'); Hp(10, -5, '#c79bff');
         H(3, -1, 10, 1, GD);
       }
+    } else if (k === 'diamond'){
+      /* 白金王冠：冰藍寶石一圈，頂上一顆大鑽石 */
+      const W = '#e8eef5', WD = '#9aa8bc', WL = '#ffffff', C = '#7fe0ff', CD = '#3a8ee6';
+      H(2, -3, 12, 4, W); H(2, 0, 12, 1, WD); H(2, -3, 12, 1, WL);
+      [[2, -7], [5, -8], [10, -8], [13, -7]].forEach(p => { for (let y = p[1]; y <= -4; y++) Hp(p[0], y, W); Hp(p[0], p[1], C); });
+      [3, 6, 9, 12].forEach(x => Hp(x, -1, CD)); Hp(4, -2, C); Hp(11, -2, C); Hp(7, -2, '#ec5148'); Hp(8, -2, '#ec5148');
+      /* 大鑽石 */
+      H(6, -12, 4, 1, C); H(5, -11, 6, 1, C); H(6, -10, 4, 1, CD); H(7, -9, 2, 1, CD); Hp(7, -8, CD); Hp(8, -8, CD);
+      Hp(6, -12, WL, true); Hp(7, -11, WL, true); Hp(5, -11, '#bfefff'); H(7, -7, 2, 4, W);
+    } else if (k === 'pinecrown'){
+      /* 金鳳梨皇冠：金冠底座上坐一顆金鳳梨，頭頂一叢綠葉 */
+      const G = '#f0b429', GD = '#c98a12', GL = '#fff1b8';
+      H(2, -3, 12, 4, G); H(2, 0, 12, 1, '#f4f1ea'); [3, 6, 9, 12].forEach(x => Hp(x, 0, OUT)); H(2, -3, 12, 1, GL);
+      [[2, -6], [13, -6]].forEach(p => { for (let y = p[1]; y <= -4; y++) Hp(p[0], y, G); Hp(p[0], p[1], GL); });
+      Hp(4, -2, '#5aa9e6'); Hp(11, -2, '#4cc38a'); Hp(7, -2, '#ec5148'); Hp(8, -2, '#ec5148'); Hp(5, -1, '#7fe0ff'); Hp(10, -1, '#7fe0ff');
+      /* 鳳梨身體：網格紋 */
+      for (let y = -10; y <= -4; y++){ const w = y === -10 || y === -4 ? 2 : 3; for (let x = 8 - w; x < 8 + w; x++) Hp(x, y, (x + y) % 2 === 0 ? '#ffd978' : (x - y) % 4 === 0 ? GD : G); }
+      Hp(6, -8, GL); Hp(6, -7, GL);
+      /* 葉子 */
+      [[7, -11], [8, -11], [7, -12], [8, -12], [6, -12], [9, -12], [5, -13], [10, -13], [7, -13], [8, -14], [7, -15], [4, -14], [11, -14]].forEach((p, i) => Hp(p[0], p[1], i % 3 === 0 ? '#2f7a4a' : i % 3 === 1 ? '#4cb06c' : '#7fd88f'));
     }
     g.outline(OUT);
     /* 天線燈泡、王冠尖端加一點發光 */
     if (k === 'headset') g.p(O + 12 + hx, T - 9 + hy, '#fff1b8', true);
+    if (k === 'diamond') g.p(O + 6 + hx, T - 12 + hy, '#ffffff', true);
     return g.canvas();
   }
 
@@ -338,14 +380,14 @@ const PX = (() => {
   const ensure = () => { if (!COIN){ COIN = coinFrames().map(scale2x); PINE = pineapple(false); PINEF = pineapple(true); STAR = [scale2x(star(false)), scale2x(star(true))]; } };
 
   return {
-    STAGES, stageOf, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts, icon, pineArt,
+    STAGES, stageOf, goldOf, GOLDS, RB, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts, icon, pineArt,
     /* 下面這些圖都已經是兩倍細的版本：avatar 80×80、coin 18×18、pine 22×30、star 14×14 */
     get coin(){ ensure(); return COIN; }, get pine(){ ensure(); return PINE; }, get pineFace(){ ensure(); return PINEF; }, get star(){ ensure(); return STAR; },
     /* 給畫面用的角色頭像：放大 k 倍的 canvas 元素 */
     portrait(lv, bank, k, opt){
       opt = opt || {};
       const wr = opt.wr != null && opt.wr >= 0 ? opt.wr : -1;
-      const d = wr >= 0 ? dress(Math.min(wr, 13), wr === 14, opt.a) : dress(stageOf(lv), bank >= 1e9, opt.a), src = avatar(d, {face: opt.face || 'n'});
+      const d = wr >= 0 ? dress(Math.min(wr, 13), wr >= 14 ? wr - 13 : 0, opt.a) : dress(stageOf(lv), goldOf(bank), opt.a), src = avatar(d, {face: opt.face || 'n'});
       /* 畫布用兩倍細的解析度，CSS 尺寸還是 40k */
       const cv = document.createElement('canvas'); cv.className = 'pxa'; cv.style.width = cv.style.height = 40 * k + 'px';
       k *= 2; cv.width = 40 * k; cv.height = 40 * k;
@@ -355,6 +397,8 @@ const PX = (() => {
         tx.drawImage(src, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3a3326'; tx.fillRect(0, 0, 80, 80);
         x.drawImage(t, 0, 0, 40 * k, 40 * k);
       } else {
+        if (d.aura){ const gr = x.createRadialGradient(20 * k, 22 * k, 2 * k, 20 * k, 22 * k, 20 * k); gr.addColorStop(0, 'rgba(255,217,120,.55)'); gr.addColorStop(1, 'rgba(255,217,120,0)'); x.fillStyle = gr; x.fillRect(0, 0, 40 * k, 40 * k); }
+        else if (d.gems){ const gr = x.createRadialGradient(20 * k, 22 * k, 2 * k, 20 * k, 22 * k, 19 * k); gr.addColorStop(0, 'rgba(127,224,255,.45)'); gr.addColorStop(1, 'rgba(127,224,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 40 * k, 40 * k); }
         if (d.stars || d.coins){ ensure(); x.drawImage(STAR[1], 4 * k, 12 * k, 7 * k, 7 * k); x.drawImage(STAR[0], 30 * k, 18 * k, 7 * k, 7 * k); }
         x.drawImage(src, 0, 0, 40 * k, 40 * k);
         if (d.pet){ ensure(); x.drawImage(PINEF, 29 * k, 24 * k, 11 * k, 15 * k); }

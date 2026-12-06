@@ -24,6 +24,10 @@ const LOBBY = {
   BOUND: {x0: -16.5, x1: 16.5, z0: -5.6, z1: 7.6},
   /* 左右兩間看盤室，各 3×3 個座位 */
   DESKS: [-14.5, -12, -9.5, 9.5, 12, 14.5].reduce((a, x) => a.concat([-4.6, -2.2, 0.2].map(z => [x, z])), []),
+  /* 中間大螢幕下面的豪華看盤區：身價百億以上的人交易時坐這裡，前排 3 桌、後排 2 桌 */
+  VIP: [[-3.5, -4.6], [0, -4.6], [3.5, -4.6], [-1.75, -2.0], [1.75, -2.0]],
+  VIP_BANK: 10000000000,
+  VIP_ZONE: {x0: -5.6, x1: 5.6, z: -0.4},
   FONT: '"Cubic 11", "Microsoft JhengHei", sans-serif',
   wx: x => 280 + x * 16,
   wy: z => 160 + z * 12,
@@ -41,10 +45,13 @@ const LOBBY = {
       bx.font = '24px ' + LOBBY.FONT;
       [80, 480].forEach(c => { bx.fillStyle = '#000'; bx.fillText('看盤室', P2(c - 18 + LOBBY.PADX) + 2, P2(13.5 + LOBBY.PADY) + 2); bx.fillStyle = '#f0b429'; bx.fillText('看盤室', P2(c - 18 + LOBBY.PADX), P2(13.5 + LOBBY.PADY)); });
       bx.font = '12px ' + LOBBY.FONT; bx.fillStyle = '#ffd978'; bx.fillText('旺來', P2(LOBBY.STATUE - 6 + LOBBY.PADX), P2(71.5 + LOBBY.PADY));
+      bx.fillStyle = '#000'; bx.fillText('豪華看盤區', P2(265 + LOBBY.PADX) + 1, P2(139.5 + LOBBY.PADY) + 1);
+      bx.fillStyle = '#ffd978'; bx.fillText('豪華看盤區', P2(265 + LOBBY.PADX), P2(139.5 + LOBBY.PADY));
       LOBBY.rainbow = PX.scale2x(LOBBY.paintRainbow());
       let p = 150; for (let i = 0; i < 68; i++) LOBBY.candles.push(p = LOBBY.nextCandle(p));
       const me = LOBBY.me = LOBBY.makeAvatar('me');
       me.x = me.tx = clamp(+PROF.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); me.z = me.tz = clamp(+PROF.z || 3, LOBBY.BOUND.z0, LOBBY.BOUND.z1);
+      me.z = me.tz = LOBBY.gate(me.x, me.z);
       cv.addEventListener('pointerdown', LOBBY.tap);
       LOBBY.ok = true;
     })().catch(err => { LOBBY.failed = true; throw err; });
@@ -144,6 +151,39 @@ const LOBBY = {
     }
     R(tx0 + 2, ty1 - 3, tx1 - tx0 - 4, 1, 'rgba(0,0,0,.25)');
     });
+    /* 豪華看盤區：酒紅絨布地毯、雙金邊、金色菱格 */
+    {
+      const ax0 = 196, ay0 = 78, ax1 = 364, ay1 = 150;
+      R(ax0 - .5, ay0 - .5, ax1 - ax0 + 1, ay1 - ay0 + 1, '#120808'); R(ax0, ay0, ax1 - ax0, ay1 - ay0, '#ffd978'); R(ax0 + .5, ay0 + .5, ax1 - ax0 - 1, ay1 - ay0 - 1, '#a87a1e');
+      R(ax0 + 1, ay0 + 1, ax1 - ax0 - 2, ay1 - ay0 - 2, '#3a0d12'); R(ax0 + 2, ay0 + 2, ax1 - ax0 - 4, ay1 - ay0 - 4, '#c9962a'); R(ax0 + 2.5, ay0 + 2.5, ax1 - ax0 - 5, ay1 - ay0 - 5, '#5c1219');
+      for (let yy = ay0 + 3; yy < ay1 - 3; yy += .5) for (let xx = ax0 + 3; xx < ax1 - 3; xx += .5){
+        const a = Math.round((xx + yy) * 2) % 16, b = Math.round((xx - yy) * 2 + 1600) % 16;
+        if (a === 0 || b === 0) R(xx, yy, .5, .5, '#6e1a22'); else if (a === 8 && b === 8) R(xx, yy, .5, .5, '#d4a238');
+        else if ((Math.round(xx * 4) + Math.round(yy * 2)) % 9 === 0) R(xx, yy, .5, .5, '#661520');
+      }
+      R(ax0 + 3, ay1 - 4, ax1 - ax0 - 6, 1, 'rgba(0,0,0,.3)');
+    }
+    /* 紅龍柱：金柱＋酒紅絨繩，前面一排、左右兩邊各兩根 */
+    {
+      const post = (px, py) => {
+        R(px - 3, py - .5, 6, 1.5, 'rgba(0,0,0,.35)'); R(px - 2.5, py - 1.5, 5, 1.5, '#8a6a20'); R(px - 2.5, py - 1.5, 5, .5, '#ffd978');
+        R(px - .5, py - 11, 1.5, 9.5, '#8a6a20'); R(px - .5, py - 11, .5, 9.5, '#ffd978');
+        R(px - 1.5, py - 13, 3, 2, '#c9962a'); R(px - 1, py - 13, 1, .5, '#fff1b8');
+      };
+      const rope = (x0, y0, x1, y1) => {
+        const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) * 2));
+        for (let k = 0; k <= n; k++){ const t = k / n, sag = Math.sin(t * Math.PI) * 2.5; const rx = h2(x0 + (x1 - x0) * t), ry = h2(y0 + (y1 - y0) * t + sag); R(rx, ry, .5, 1, '#8a1626'); R(rx, ry, .5, .5, '#c23a48'); }
+      };
+      const front = [198, 239, 321, 362], side = [104, 127];
+      [-1, 1].forEach(sd => { const xx = sd < 0 ? 198 : 362; rope(xx, 84, xx, side[0] - 11); rope(xx, side[0] - 11, xx, side[1] - 11); rope(xx, side[1] - 11, xx, 150 - 11); });
+      side.forEach(yy => { post(198, yy); post(362, yy); });
+      rope(198, 139, 239, 139); rope(239, 139, 262, 139); rope(298, 139, 321, 139); rope(321, 139, 362, 139);
+      front.forEach(xx => post(xx, 150));
+      /* 中間的牌子（字在 load 裡畫） */
+      R(279, 146.5, 2, 4, '#5a4520'); R(276, 149.5, 8, 1.5, '#8a6a20'); R(276, 149.5, 8, .5, '#c9962a');
+      R(261.5, 137.5, 37, 10, '#100c07'); R(262, 138, 36, 9, '#c9962a'); R(262, 138, 36, .5, '#ffd978'); R(263, 139, 34, 7, '#1f1a12');
+      [[262.5, 138.5], [297, 138.5], [262.5, 146], [297, 146]].forEach(s2 => R(s2[0], s2[1], .5, .5, '#fff1b8'));
+    }
     /* 圓地毯（集合點）：流蘇、雙層金邊、菱格、中間鳳梨徽章 */
     const cx = LOBBY.wx(0), cy = LOBBY.wy(2.6), rx = 52, ry = 23;
     for (let k = -7; k <= 7; k++){ const yy = cy + k * 1.5, w = rx * Math.sqrt(Math.max(0, 1 - (k * 1.5) * (k * 1.5) / (ry * ry))); R(h2(cx - w - 2), yy, 2, .5, '#e8d6a8'); R(h2(cx + w), yy, 2, .5, '#e8d6a8'); }
@@ -256,8 +296,17 @@ const LOBBY = {
     });
     if (hit){ LOBBY.card(hit.key); return; }
     const B = LOBBY.BOUND, m = LOBBY.me;
-    m.tx = clamp((p.x - 200) / 16, B.x0, B.x1); m.tz = clamp((p.y - 160) / 12, B.z0, B.z1); m.em = -1;
+    m.tx = clamp((p.x - 280) / 16, B.x0, B.x1); m.tz = LOBBY.gate(m.tx, clamp((p.y - 160) / 12, B.z0, B.z1)); m.em = -1;
+    if (m.tz !== clamp((p.y - 160) / 12, B.z0, B.z1)) try { toast('豪華看盤區：身價百億才進得去'); } catch (_) {}
     document.getElementById('peerCard').hidden = true;
+  },
+
+  /* 身價不到百億（也沒用密碼全開）的人，目的地落在紅龍裡就停在紅龍外面 */
+  canVip(){ return (+PROF.bank || 0) >= LOBBY.VIP_BANK || !!PROF.vip; },
+  gate(x, z, ok){
+    const V = LOBBY.VIP_ZONE;
+    if ((ok == null ? LOBBY.canVip() : ok) || x < V.x0 || x > V.x1 || z >= V.z) return z;
+    return V.z;
   },
 
   cardKey: '',
@@ -273,8 +322,9 @@ const LOBBY = {
     b.hidden = p.st !== 't'; b.onclick = () => { el.hidden = true; WATCH.open(key); };
     el.hidden = false;
   },
-  slotOf(key, taken){
+  slotOf(key, taken, vip){
     let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    if (vip) for (let k = 0; k < LOBBY.VIP.length; k++){ const s = 'v' + ((h + k) % LOBBY.VIP.length); if (!taken[s]){ taken[s] = 1; return LOBBY.VIP[+s.slice(1)]; } }
     for (let k = 0; k < LOBBY.DESKS.length; k++){ const s = (h + k) % LOBBY.DESKS.length; if (!taken[s]){ taken[s] = 1; return LOBBY.DESKS[s]; } }
     const d = LOBBY.DESKS[h % LOBBY.DESKS.length]; return [d[0] + ((h >> 3) % 5 - 2) * .3, d[1] + 1.1];
   },
@@ -291,8 +341,8 @@ const LOBBY = {
       const p = NET.peers.get(k); let av = LOBBY.peers.get(k);
       if (!av){ av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = +p.x || 0; av.z = av.tz = +p.z || 0; av.es = p.es; }
       av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0, p.a, p.wr));
-      if (p.st === 't'){ const d = LOBBY.slotOf(k, taken); av.tx = d[0]; av.tz = d[1]; }
-      else { av.tx = clamp(+p.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = clamp(+p.z || 0, LOBBY.BOUND.z0, LOBBY.BOUND.z1); }
+      if (p.st === 't'){ const d = LOBBY.slotOf(k, taken, (+p.bank || 0) >= LOBBY.VIP_BANK); av.tx = d[0]; av.tz = d[1]; }
+      else { av.tx = clamp(+p.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = LOBBY.gate(av.tx, clamp(+p.z || 0, LOBBY.BOUND.z0, LOBBY.BOUND.z1), (+p.bank || 0) >= LOBBY.VIP_BANK); }
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
       if (p.e != null && p.es !== av.es && av.es !== -1) LOBBY.doEmote(av, p.e);
       av.es = p.es;
@@ -357,6 +407,17 @@ const LOBBY = {
     const X = LOBBY.x, d = av.d, fx = LOBBY.wx(av.x), fy = LOBBY.wy(av.z);
     const h2 = v => Math.round(v * 2) / 2, px = h2(fx - LOBBY.camX), py = h2(fy - LOBBY.camY);
     const {p, dy, rot, flip} = LOBBY.pose(av, now), spr = PX.avatar(d, p);
+    /* 千億：腳下金色光圈＋往上冒的金光柱 */
+    if (d.aura && !rot){
+      const pu = .5 + .5 * Math.sin(now / 420 + av.seed);
+      X.fillStyle = 'rgba(255,217,120,' + (.10 + .08 * pu).toFixed(3) + ')'; X.fillRect(px - 8, py - 62, 16, 62); X.fillRect(px - 5, py - 70, 10, 70);
+      X.fillStyle = 'rgba(255,241,184,' + (.10 + .1 * pu).toFixed(3) + ')'; X.fillRect(px - 2.5, py - 76, 5, 76);
+      X.fillStyle = 'rgba(255,217,120,.45)'; X.fillRect(px - 11, py - 1.5, 22, 1); X.fillRect(px - 9, py - 2.5, 18, 1); X.fillRect(px - 11, py + 1, 22, 1);
+      for (let i = 0; i < 6; i++){ const t = (now / 1500 + i / 6 + av.seed * .01) % 1, sx = h2(px + Math.sin(i * 2.4 + av.seed) * 8); X.globalAlpha = 1 - t; X.fillStyle = i % 2 ? '#fff1b8' : '#ffd978'; X.fillRect(sx, h2(py - 4 - t * 60), .5, 1); X.fillRect(sx - .5, h2(py - 3.5 - t * 60), 1.5, .5); }
+      X.globalAlpha = 1;
+    }
+    /* 百億：腳下冰藍光圈 */
+    if (d.gems && !d.aura && !rot){ X.fillStyle = 'rgba(127,224,255,' + (.3 + .15 * Math.sin(now / 380 + av.seed)).toFixed(3) + ')'; X.fillRect(px - 10, py - 1.5, 20, 1); X.fillRect(px - 10, py + 1, 20, 1); X.fillRect(px - 12, py - .5, 1, 1.5); X.fillRect(px + 11, py - .5, 1, 1.5); }
     /* 影子 */
     X.fillStyle = 'rgba(0,0,0,.32)'; X.fillRect(px - 5, py - 1, 10, 3); X.fillRect(px - 7, py, 14, 1);
     /* 彩虹光環、金幣（後半圈）畫在角色後面 */
@@ -364,6 +425,17 @@ const LOBBY = {
     const coins = [];
     if (d.coins){ for (let i = 0; i < d.coins; i++){ const a = now / 650 + i * Math.PI * 2 / d.coins; coins.push({a, x: px + Math.cos(a) * 14, y: py - 13 + Math.sin(a) * 4, fr: Math.floor(now / 90 + i * 2) % 8}); } }
     const coin = c => { const F = PX.coin, idx = [0, 1, 2, 3, 4, 3, 2, 1][c.fr]; X.drawImage(F[idx], h2(c.x - 4.5), h2(c.y - 4.5), 9, 9); };
+    /* 繞身的鑽石（冰藍、粉紅、白、紫輪流），也分前後半圈 */
+    const gems = [], GEM = ['#7fe0ff', '#ff8adf', '#e8f8ff', '#b99bff', '#7fffd0'];
+    if (d.gems){ for (let i = 0; i < d.gems; i++){ const a = -now / 900 + i * Math.PI * 2 / d.gems + .4; gems.push({a, x: px + Math.cos(a) * 17, y: py - 22 + Math.sin(a) * 5 + Math.sin(now / 300 + i) * 1.5, c: GEM[i % GEM.length], tw: (Math.floor(now / 140) + i * 3) % 9 === 0}); } }
+    const gem = g => {
+      const gx = h2(g.x), gy = h2(g.y);
+      X.fillStyle = '#1b1712'; X.fillRect(gx - 2, gy - 2, 4, 1); X.fillRect(gx - 2.5, gy - 1, 5, 1.5); X.fillRect(gx - 1.5, gy + .5, 3, 1); X.fillRect(gx - .5, gy + 1.5, 1, 1);
+      X.fillStyle = g.c; X.fillRect(gx - 1.5, gy - 1.5, 3, .5); X.fillRect(gx - 2, gy - 1, 4, 1); X.fillRect(gx - 1, gy, 2, 1); X.fillRect(gx - .5, gy + 1, 1, .5);
+      X.fillStyle = '#ffffff'; X.fillRect(gx - 1, gy - 1.5, .5, .5); X.fillRect(gx - 1.5, gy - 1, .5, .5);
+      if (g.tw){ X.fillRect(gx - .25, gy - 5, .5, 2.5); X.fillRect(gx - 1.5, gy - 4, 3, .5); }
+    };
+    gems.filter(g => Math.sin(g.a) < 0).forEach(gem);
     coins.filter(c => Math.sin(c.a) < 0).forEach(coin);
     if (rot){
       X.save(); X.translate(px + 10, py - 3); X.rotate(flip ? Math.PI / 2 : -Math.PI / 2); X.drawImage(spr, -20, -37, 40, 40); X.restore();
@@ -371,6 +443,7 @@ const LOBBY = {
       X.save(); X.translate(px, 0); X.scale(-1, 1); X.drawImage(spr, -20, py - 37 + dy, 40, 40); X.restore();
     } else X.drawImage(spr, px - 20, py - 37 + dy, 40, 40);
     coins.filter(c => Math.sin(c.a) >= 0).forEach(coin);
+    gems.filter(g => Math.sin(g.a) >= 0).forEach(gem);
     /* 身邊的星光 */
     for (let i = 0; i < d.stars; i++){
       const a = now / 900 + i * Math.PI * 2 / d.stars, tw = (Math.floor(now / 160) + i) % 6;
@@ -385,8 +458,14 @@ const LOBBY = {
       const bx = h2(av.petX - LOBBY.camX), by = h2(av.petY - LOBBY.camY - 6 + Math.sin(now / 260 + av.seed) * 2);
       X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(h2(av.petX - LOBBY.camX) - 4, h2(av.petY - LOBBY.camY), 8, 2);
       X.drawImage(PX.pineFace, bx - 5.5, by - 15, 11, 15);
+      if (d.petGold){
+        /* 千億的跟班戴小金冠、身上閃金光 */
+        X.fillStyle = '#c98a12'; X.fillRect(bx - 3, by - 17, 6, 1.5); X.fillStyle = '#ffd978'; X.fillRect(bx - 3, by - 17.5, 6, .5); X.fillRect(bx - 3, by - 19, .5, 1.5); X.fillRect(bx - .25, by - 19.5, .5, 2); X.fillRect(bx + 2.5, by - 19, .5, 1.5);
+        X.fillStyle = '#ec5148'; X.fillRect(bx - .25, by - 16.5, .5, .5);
+        if (Math.floor(now / 200 + av.seed) % 5 === 0){ X.fillStyle = '#fff1b8'; X.fillRect(bx + 4, by - 12, .5, 2); X.fillRect(bx + 3.25, by - 11.25, 2, .5); }
+      }
     }
-    const top = {none: 14, cap: 12, headset: 5, tophat: 6, crown: 8, bigcrown: 1}[d.hat] || 10;
+    const top = {none: 14, cap: 12, headset: 5, tophat: 6, crown: 8, bigcrown: 1, diamond: 1, pinecrown: -2}[d.hat] || 10;
     return {sx: px, sy: py - 37 + dy + top - (d.rainbow ? 4 : 0)};
   },
   drawDesk(i, d, now){
@@ -417,6 +496,55 @@ const LOBBY = {
     R(cx + 8.5, fy - 12, .5, .5, Math.floor(now / 700 + i) % 2 ? '#4cc38a' : '#2a6a48');
     return fy;
   },
+  /* 豪華看盤桌：黑漆金邊、三螢幕、金鳳梨獎盃、香檳 */
+  drawLux(i, d, now){
+    const X = LOBBY.x, cx = Math.round(LOBBY.wx(d[0]) - LOBBY.camX), fy = Math.round(LOBBY.wy(d[1] - 1.05) - LOBBY.camY) + 4;
+    const R = (a, b, w, h, c) => { X.fillStyle = c; X.fillRect(a, b, w, h); };
+    const chart = (x0, y0, w, h, seed) => {
+      R(x0, y0, w, h, '#06121c');
+      for (let gx = 0; gx < w; gx += 3) R(x0 + gx, y0 + h / 2, 1.5, .5, '#0e2232');
+      const n = Math.floor((w - 2) / 1.5);
+      for (let k = 0; k < n; k++){
+        const v = Math.sin(now / 650 + seed * 1.7 + k * .9) + Math.sin(now / 1300 + k * 2.3 + seed), up = Math.sin(now / 480 + seed + k * 2.1) > 0;
+        const hh = Math.min(h - 3, 1.5 + Math.round((v + 2) * h / 10) / 2), mid = y0 + h / 2 - Math.round(Math.sin(k * .7 + now / 2000 + seed) * h / 4) / 2;
+        R(x0 + 1 + k * 1.5, Math.max(y0 + .5, mid - hh / 2), 1, hh, up ? '#ec5148' : '#2aa66d');
+      }
+      R(x0 + .5, y0 + .5, .5, 3, 'rgba(255,255,255,.16)');
+    };
+    const frame = (x0, y0, w, h, seed) => {
+      R(x0 - 1, y0 - 1, w + 2, h + 2, '#100c07'); R(x0 - .5, y0 - .5, w + 1, h + 1, '#c9962a'); R(x0 - .5, y0 - .5, w + 1, .5, '#ffd978');
+      chart(x0, y0, w, h, seed);
+    };
+    /* 影子、金色獸腳 */
+    R(cx - 24, fy + 4, 48, 2.5, 'rgba(0,0,0,.38)');
+    [-22, 19.5].forEach(o => { R(cx + o, fy + 1, 2.5, 5, '#100c07'); R(cx + o + .5, fy + 1, 1.5, 4.5, '#c9962a'); R(cx + o + .5, fy + 1, .5, 4.5, '#ffd978'); R(cx + o, fy + 5, 2.5, .5, '#8a6a20'); });
+    /* 正面：黑漆木板、金邊、三個抽屜 */
+    R(cx - 23.5, fy - 4, 47, 6.5, '#100c07'); R(cx - 23, fy - 3.5, 46, 5.5, '#2a1414');
+    R(cx - 23, fy - 3.5, 46, .5, '#ffd978'); R(cx - 23, fy + 1.5, 46, .5, '#8a6a20');
+    [-21, -6.5, 8].forEach(o => { R(cx + o, fy - 2.5, 13, 3.5, '#3a1a1a'); R(cx + o, fy - 2.5, 13, .5, '#5a2a26'); R(cx + o + 6, fy - 1, 1, 1, '#ffd978'); R(cx + o + 6, fy - 1, .5, .5, '#fff1b8'); });
+    /* 桌面：酒紅皮革墊 */
+    R(cx - 24, fy - 10.5, 48, 7, '#100c07'); R(cx - 23.5, fy - 10, 47, 6, '#3d1f1c'); R(cx - 23.5, fy - 10, 47, .5, '#6a3530'); R(cx - 23.5, fy - 4.5, 47, .5, '#c9962a');
+    R(cx - 12, fy - 9, 24, 4, '#5c1219'); R(cx - 12, fy - 9, 24, .5, '#8a2c34'); R(cx - 12, fy - 5.5, 24, .5, '#3a0d12');
+    /* 鍵盤 */
+    R(cx - 6.5, fy - 8.5, 13, 3, '#100c07'); R(cx - 6, fy - 8, 12, 2, '#2a2620');
+    for (let k = 0; k < 11; k++){ R(cx - 5.5 + k, fy - 8, .5, .5, '#c9b88f'); R(cx - 5 + k, fy - 7, .5, .5, '#c9b88f'); }
+    /* 左邊金鳳梨獎盃 */
+    R(cx - 21, fy - 6.5, 5, 1.5, '#8a6a20'); R(cx - 21, fy - 6.5, 5, .5, '#ffd978'); R(cx - 19, fy - 8, 1, 1.5, '#c9962a');
+    X.drawImage(PX.pineArt(14, 20, false), cx - 21.5, fy - 16.5, 6, 8.5);
+    /* 右邊香檳杯，氣泡往上冒 */
+    R(cx + 17, fy - 6, 3, .5, '#c9b88f'); R(cx + 18, fy - 8.5, 1, 2.5, '#c9b88f');
+    R(cx + 16.5, fy - 13, 4, 4.5, '#100c07'); R(cx + 17, fy - 12.5, 3, 3.5, '#f4d27a'); R(cx + 17, fy - 12.5, 3, .5, '#fff1b8'); R(cx + 17, fy - 12.5, .5, 3.5, '#fff8dc');
+    for (let k = 0; k < 3; k++){ const t = (now / 1100 + k / 3 + i * .2) % 1; X.globalAlpha = .7 * (1 - t); R(cx + 17.5 + k, Math.round((fy - 12 - t * 5) * 2) / 2, .5, .5, '#fff8dc'); }
+    X.globalAlpha = 1;
+    /* 三個螢幕：中間大、兩邊小 */
+    R(cx - .5, fy - 12.5, 1.5, 3, '#100c07'); R(cx - 3.5, fy - 10.5, 7.5, 1, '#c9962a'); R(cx - 3.5, fy - 10.5, 7.5, .5, '#ffd978');
+    [-17, 17].forEach(o => { R(cx + o - .5, fy - 13, 1.5, 3.5, '#100c07'); });
+    frame(cx - 23, fy - 25, 11, 11, i * 3 + 1);
+    frame(cx + 12, fy - 25, 11, 11, i * 3 + 2);
+    frame(cx - 10, fy - 30, 20, 16, i * 3);
+    R(cx + 8, fy - 13, .5, .5, Math.floor(now / 700 + i) % 2 ? '#ffd978' : '#8a6a20');
+    return fy;
+  },
   drawScreen(now){
     const X = LOBBY.x, ox0 = -LOBBY.camX, oy = -LOBBY.camY;
     let ox = ox0 + LOBBY.SX;
@@ -439,7 +567,7 @@ const LOBBY = {
     for (let y = 6.5; y < 47.5; y += 1) R(51.5, y, 169, .5, 'rgba(0,0,0,.18)');
     X.restore();
     X.save(); X.beginPath(); X.rect(49.5 + ox, 53 + oy, 173, 10.5); X.clip();
-    const msg = '旺來交易所　遮住股名看K線　一千萬起跑　資金帶著走　滾到十億換金裝　', w = 12 * msg.length, s = (Math.floor(now / 22) / 2) % w;
+    const msg = '旺來交易所　遮住股名看K線　一千萬起跑　資金帶著走　滾到十億換金裝　身價百億坐豪華看盤區　', w = 12 * msg.length, s = (Math.floor(now / 22) / 2) % w;
     X.fillStyle = '#ffd978'; X.font = '12px ' + LOBBY.FONT; X.textBaseline = 'top';
     X.fillText(msg + msg, 50 - s + ox, 52 + oy);
     X.restore();
@@ -495,6 +623,7 @@ const LOBBY = {
     LOBBY.drawScreen(now);
     /* 桌子和角色照前後順序畫 */
     const items = LOBBY.DESKS.map((d, i) => ({y: LOBBY.wy(d[1] - 1.05) + 4, draw: () => LOBBY.drawDesk(i, d, now)}));
+    LOBBY.VIP.forEach((d, i) => items.push({y: LOBBY.wy(d[1] - 1.05) + 4, draw: () => LOBBY.drawLux(i, d, now)}));
     all.forEach(av => items.push({y: LOBBY.wy(av.z), av}));
     items.sort((a, b) => a.y - b.y);
     items.forEach(it => {

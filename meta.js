@@ -42,12 +42,13 @@ const LV = {
 /* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子。
    外觀分成 PX.STAGES 那 14 階（pixel.js），等級越高身上東西越多；十億另外換一套金裝。 */
 function lookOf(lv, bank, av, wr){
-  const t = LV.tier(lv), T = TIERS[t], realGold = bank >= BILLION, a = Math.max(0, Math.min(23, av | 0));
-  /* wr：密碼解鎖後自己挑的外觀（0~13 是各階，14 是十億金裝），只換衣服，等級和稱號照舊 */
-  const w = (wr != null && wr >= 0 && wr <= 14) ? wr | 0 : -1;
-  const stage = w >= 0 ? Math.min(w, 13) : PX.stageOf(lv), gold = w >= 0 ? w === 14 : realGold;
-  return {tier: t, stage, gold, av: a, wr: w, title: realGold ? '十億俱樂部' : T.name, color: realGold ? '#f0b429' : T.color,
-          sig: (gold ? 'g' : 's') + stage + 'a' + a};
+  const t = LV.tier(lv), T = TIERS[t], realGold = PX.goldOf(+bank || 0), a = Math.max(0, Math.min(23, av | 0));
+  /* wr：密碼解鎖後自己挑的外觀（0~13 是各階，14 十億金裝、15 百億鑽石裝、16 千億帝王裝），只換衣服，等級和稱號照舊 */
+  const w = (wr != null && wr >= 0 && wr <= 16) ? wr | 0 : -1;
+  const stage = w >= 0 ? Math.min(w, 13) : PX.stageOf(lv), gold = w >= 0 ? Math.max(0, w - 13) : realGold;
+  const TT = [null, ['十億俱樂部', '#f0b429'], ['百億鑽石', '#7fe0ff'], ['千億帝王', '#ffd978']][realGold];
+  return {tier: t, stage, gold, av: a, wr: w, title: TT ? TT[0] : T.name, color: TT ? TT[1] : T.color,
+          sig: (gold ? 'g' + gold : 's') + stage + 'a' + a};
 }
 /* 自己現在的樣子（有解鎖就用自己挑的外觀） */
 const myWear = () => PROF.vip ? (PROF.wear | 0) : -1;
@@ -94,6 +95,8 @@ const ACHS = [
   ['b5k',    '豪', '財務自由', '身價五千萬'],
   ['b1y',    '億', '億萬富翁', '身價一億'],
   ['b10y',   '皇', '十億俱樂部', '身價十億，角色換上金色外觀'],
+  ['b100y',  '鑽', '百億鑽石', '身價百億，換上白金鑽石裝，交易時坐豪華看盤區'],
+  ['b1000y', '帝', '千億帝王', '身價千億，換上旺來帝王裝'],
   ['emote',  '嗨', '社交達人', '在大廳比過 10 次表情'],
   ['watch',  '觀', '看盤仔', '看過別人交易']
 ];
@@ -119,7 +122,7 @@ const META = {
   },
   checkBank(){
     const b = PROF.bank; if (b > PROF.peak) PROF.peak = b;
-    if (b >= 2e7) META.unlock('b2k'); if (b >= 5e7) META.unlock('b5k'); if (b >= 1e8) META.unlock('b1y'); if (b >= BILLION) META.unlock('b10y');
+    if (b >= 2e7) META.unlock('b2k'); if (b >= 5e7) META.unlock('b5k'); if (b >= 1e8) META.unlock('b1y'); if (b >= BILLION) META.unlock('b10y'); if (b >= 1e10) META.unlock('b100y'); if (b >= 1e11) META.unlock('b1000y');
     if (PROF.busts > 0 && b >= 2e7) META.unlock('back');
   },
   /* 把這場的結果寫回身價。低於十萬算畢業，回到一千萬。回傳 true 表示畢業了。 */
@@ -194,16 +197,16 @@ function openAchWall(){
   document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
   document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
   const nx = PX.STAGES[L.stage + 1];
-  document.getElementById('achNext').textContent = (nx ? '下一件：Lv ' + nx.lv + '　' + nx.add + '。' : '外觀全收齊了。') + (L.gold ? '你已經穿上十億金裝。' : '身價到十億換一套金裝。');
+  document.getElementById('achNext').textContent = (nx ? '下一件：Lv ' + nx.lv + '　' + nx.add + '。' : '外觀全收齊了。') + (PX.GOLDS[PX.goldOf(PROF.bank) + 1] ? '身價到' + PX.GOLDS[PX.goldOf(PROF.bank) + 1].name + '換上' + PX.GOLDS[PX.goldOf(PROF.bank) + 1].add + '。' : '你已經是千億帝王。');
   /* 衣櫃：每一階的樣子，還沒到的只看得到影子 */
   const me = document.getElementById('achMe'); me.textContent = ''; me.appendChild(PX.portrait(p.lv, PROF.bank, 3, {a: PROF.av, wr: W}));
   const wr = document.getElementById('achLook'); wr.textContent = '';
-  PX.STAGES.concat([{lv: 0, add: '十億金裝', gold: true}]).forEach((st, i) => {
-    const got = PROF.vip || (st.gold ? PROF.bank >= BILLION || PROF.peak >= BILLION : p.lv >= st.lv);
+  PX.STAGES.concat([1, 2, 3].map(g => ({lv: 0, add: PX.GOLDS[g].add, gold: g, bank: PX.GOLDS[g].bank, name: PX.GOLDS[g].name}))).forEach((st, i) => {
+    const got = PROF.vip || (st.gold ? PROF.bank >= st.bank || PROF.peak >= st.bank : p.lv >= st.lv);
     const d = document.createElement(PROF.vip ? 'button' : 'div'); d.className = 'look' + (got ? ' on' : '') + (st.gold ? ' gold' : '') + (PROF.vip && W === i ? ' wearing' : '');
     if (PROF.vip){ d.type = 'button'; d.title = '換穿這套'; d.onclick = () => setWear(W === i ? -1 : i); }
-    d.appendChild(st.gold ? PX.portrait(Math.max(p.lv, 1), BILLION, 2, {lock: !got, a: PROF.av}) : PX.portrait(st.lv, 0, 2, {lock: !got, a: PROF.av}));
-    const b = document.createElement('b'); b.textContent = st.gold ? '十億' : 'Lv ' + st.lv; d.appendChild(b);
+    d.appendChild(st.gold ? PX.portrait(Math.max(p.lv, 1), st.bank, 2, {lock: !got, a: PROF.av}) : PX.portrait(st.lv, 0, 2, {lock: !got, a: PROF.av}));
+    const b = document.createElement('b'); b.textContent = st.gold ? st.name : 'Lv ' + st.lv; d.appendChild(b);
     const s = document.createElement('span'); s.textContent = got || i <= L.stage + 1 || st.gold ? st.add : '？？？'; d.appendChild(s);
     wr.appendChild(d);
   });
