@@ -554,7 +554,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 /* 閉關（休息時間） */
 #closed{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2210,#0a0805 65%)}
 #closed .cl{max-width:560px}
-#closed .clpine{margin:0 auto 14px;width:max-content;animation:rbfloat 1.8s steps(8) infinite alternate}
+#closed .clpine{margin:0 auto 14px;width:max-content;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:rbfloat 1.8s steps(8) infinite alternate}
 #closed .lines1{font-size:20px;line-height:1.8;color:var(--text)}
 #closed .lines1 .big{font-family:var(--f-title);font-size:28px;color:var(--gold2)}
 #closed .lines1 .top1{color:#ffd978}
@@ -2021,7 +2021,19 @@ const CLOSED = {
   cfg: {from: '2026-12-07T01:00:00+08:00', to: '2026-12-07T22:00:00+08:00',
         lines: ['這遊戲非常上頭，我也停不下來', '今天請早點睡覺，遊戲只開放到 1 點🥹', '順便閉關大改版，敬請期待', '預計 12/7 22:00 開放']},
   on: false,
-  now(){ const a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), t = Date.now(); return t >= a && t < b; },
+  now(){ if (CLOSED.pass()) return false; const a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), t = Date.now(); return t >= a && t < b; },
+  /* 隱藏功能：休息畫面連點鳳梨 5 下就能進遊戲（這個分頁有效） */
+  pass(){ try { return sessionStorage.getItem('tg_pass') === '1'; } catch (_) { return !!CLOSED._pass; } },
+  taps: [],
+  tap(){
+    const t = Date.now(); CLOSED.taps = CLOSED.taps.filter(x => t - x < 2500); CLOSED.taps.push(t);
+    try { SFX.ping(CLOSED.taps.length); } catch (_) {}
+    if (CLOSED.taps.length < 5) return;
+    CLOSED.taps = []; CLOSED._pass = true; try { sessionStorage.setItem('tg_pass', '1'); } catch (_) {}
+    CLOSED.on = false; $('closed').hidden = true;
+    toast('🍍 偷偷進來了');
+    try { if (!$('lobby').hidden) LOBBY.resume(); } catch (_) {}
+  },
   async check(){
     if (!CLOSED.now()){ if (CLOSED.on){ CLOSED.on = false; $('closed').hidden = true; } return; }
     if (CLOSED.on) return CLOSED.cd();
@@ -2044,6 +2056,7 @@ const CLOSED = {
   }
 };
 setInterval(() => CLOSED.check(), 20000);
+$('clPine').addEventListener('click', () => CLOSED.tap());
 
 /* ---------------- 旺來對大家說話（管理員） ---------------- */
 const SAY = {
