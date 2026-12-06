@@ -11,7 +11,7 @@ const BUST_LINE = 100000;        // 資產低於十萬算畢業（連一張都�
 /* ---------------- 個人檔案（存在這台裝置的瀏覽器） ---------------- */
 const PROF = (() => {
   const d = {v: 1, bank: BASE_BANK, peak: BASE_BANK, xp: 0, games: 0, rounds: 0, trades: 0, tradeWins: 0, shortWins: 0, lifeWins: 0,
-             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3};
+             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0};
   let p = null;
   try { p = JSON.parse(localStorage.getItem('tg_prof') || 'null'); } catch (_) {}
   const o = Object.assign(d, p && typeof p === 'object' ? p : {});
@@ -41,10 +41,10 @@ const LV = {
 };
 /* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子。
    外觀分成 PX.STAGES 那 14 階（pixel.js），等級越高身上東西越多；十億另外換一套金裝。 */
-function lookOf(lv, bank){
-  const t = LV.tier(lv), T = TIERS[t], gold = bank >= BILLION, stage = PX.stageOf(lv);
-  return {tier: t, stage, gold, title: gold ? '十億俱樂部' : T.name, color: gold ? '#f0b429' : T.color,
-          sig: (gold ? 'g' : 's') + stage};
+function lookOf(lv, bank, av){
+  const t = LV.tier(lv), T = TIERS[t], gold = bank >= BILLION, stage = PX.stageOf(lv), a = Math.max(0, Math.min(23, av | 0));
+  return {tier: t, stage, gold, av: a, title: gold ? '十億俱樂部' : T.name, color: gold ? '#f0b429' : T.color,
+          sig: (gold ? 'g' : 's') + stage + 'a' + a};
 }
 
 /* ---------------- 成就 ---------------- */
@@ -166,19 +166,19 @@ function openAchWall(){
     const s = document.createElement('span'); s.textContent = a[3];
     d.appendChild(g); d.appendChild(n); d.appendChild(s); grid.appendChild(d);
   });
-  const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank);
+  const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av);
   document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + '　身價 ' + money(PROF.bank);
   document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
   document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
   const nx = PX.STAGES[L.stage + 1];
   document.getElementById('achNext').textContent = (nx ? '下一件：Lv ' + nx.lv + '　' + nx.add + '。' : '外觀全收齊了。') + (L.gold ? '你已經穿上十億金裝。' : '身價到十億換一套金裝。');
   /* 衣櫃：每一階的樣子，還沒到的只看得到影子 */
-  const me = document.getElementById('achMe'); me.textContent = ''; me.appendChild(PX.portrait(p.lv, PROF.bank, 3));
+  const me = document.getElementById('achMe'); me.textContent = ''; me.appendChild(PX.portrait(p.lv, PROF.bank, 3, {a: PROF.av}));
   const wr = document.getElementById('achLook'); wr.textContent = '';
   PX.STAGES.concat([{lv: 0, add: '十億金裝', gold: true}]).forEach((st, i) => {
     const got = st.gold ? PROF.bank >= BILLION || PROF.peak >= BILLION : p.lv >= st.lv;
     const d = document.createElement('div'); d.className = 'look' + (got ? ' on' : '') + (st.gold ? ' gold' : '');
-    d.appendChild(st.gold ? PX.portrait(Math.max(p.lv, 1), BILLION, 2, {lock: !got}) : PX.portrait(st.lv, 0, 2, {lock: !got}));
+    d.appendChild(st.gold ? PX.portrait(Math.max(p.lv, 1), BILLION, 2, {lock: !got, a: PROF.av}) : PX.portrait(st.lv, 0, 2, {lock: !got, a: PROF.av}));
     const b = document.createElement('b'); b.textContent = st.gold ? '十億' : 'Lv ' + st.lv; d.appendChild(b);
     const s = document.createElement('span'); s.textContent = got || i <= L.stage + 1 || st.gold ? st.add : '？？？'; d.appendChild(s);
     wr.appendChild(d);
@@ -193,7 +193,7 @@ const NET = {
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
     const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.h : 1,
-               lv, bank: PROF.bank, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
+               lv, bank: PROF.bank, a: PROF.av || 0, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
     if (G && G.ep && NET.st === 't'){
       const eq = equity(price());
       p.roi = (eq / G.s0 - 1) * 100; p.ep = G.ep.id; p.i = G.i; p.rd = G.round; p.pos = G.pos / 1000; p.avg = G.avg; p.eq = eq; p.s0 = G.s0;

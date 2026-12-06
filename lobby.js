@@ -210,7 +210,7 @@ const LOBBY = {
     return av;
   },
   dropAvatar(av){ av.tag.remove(); av.bub.remove(); },
-  setLook(av, look){ if (av.sig === look.sig) return; av.sig = look.sig; av.d = PX.dress(look.stage, look.gold); },
+  setLook(av, look){ if (av.sig === look.sig) return; av.sig = look.sig; av.d = PX.dress(look.stage, look.gold, look.av); },
 
   doEmote(av, id){
     const e = EMOTES[id]; if (!e || !av) return;
@@ -249,8 +249,8 @@ const LOBBY = {
   card(key){
     const p = NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
     LOBBY.cardKey = key;
-    const L = lookOf(p.lv || 1, p.bank || 0), box = document.getElementById('pcAv');
-    box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2));
+    const L = lookOf(p.lv || 1, p.bank || 0, p.a), box = document.getElementById('pcAv');
+    box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2, {a: p.a}));
     document.getElementById('pcName').textContent = p.n || '玩家';
     document.getElementById('pcInfo').textContent = 'Lv ' + (p.lv || 1) + '　' + L.title + '　身價 ' + money(p.bank || 0);
     const st = document.getElementById('pcState'), b = document.getElementById('pcWatch');
@@ -275,7 +275,7 @@ const LOBBY = {
     keys.forEach(k => {
       const p = NET.peers.get(k); let av = LOBBY.peers.get(k);
       if (!av){ av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = +p.x || 0; av.z = av.tz = +p.z || 0; av.es = p.es; }
-      av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0));
+      av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0, p.a));
       if (p.st === 't'){ const d = LOBBY.slotOf(k, taken); av.tx = d[0]; av.tz = d[1]; }
       else { av.tx = clamp(+p.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = clamp(+p.z || 0, LOBBY.BOUND.z0, LOBBY.BOUND.z1); }
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
@@ -291,7 +291,7 @@ const LOBBY = {
     if (!pc.hidden && LOBBY.cardKey){ if (NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
   },
   hud(){
-    const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank);
+    const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av);
     document.getElementById('lhName').textContent = store.get('nick', '') || '無名氏';
     document.getElementById('lhLv').textContent = 'Lv ' + p.lv + '　' + L.title;
     document.getElementById('lhBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';

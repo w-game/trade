@@ -374,6 +374,15 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .rules{border-top:2px dashed var(--line2)}
 .rules b{color:var(--gold2)}
 .board{border-top:2px dashed var(--line2)}
+.avpick{display:grid;gap:8px;margin-top:12px}
+.avrow{display:flex;align-items:center;gap:12px}
+.avrow > span{flex:none;width:3em;font-size:12px;color:var(--dim)}
+.avseg{display:flex;gap:8px}
+.avseg button{padding:3px 14px;font-size:16px;background:#2a2418;box-shadow:var(--btn)}
+.avseg button[aria-pressed=true]{background:#4a3a12;color:var(--gold2);box-shadow:0 -2px 0 0 var(--gold),0 2px 0 0 var(--gold),-2px 0 0 0 var(--gold),2px 0 0 0 var(--gold)}
+.avsw{display:flex;gap:10px}
+.avsw button{width:26px;height:26px;box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000,inset -3px -3px 0 0 rgba(0,0,0,.3)}
+.avsw button[aria-pressed=true]{box-shadow:0 -2px 0 0 var(--gold2),0 2px 0 0 var(--gold2),-2px 0 0 0 var(--gold2),2px 0 0 0 var(--gold2),0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset -3px -3px 0 0 rgba(0,0,0,.3)}
 .me-look{display:flex;gap:12px;align-items:flex-end;margin:-6px 0 14px;padding-bottom:12px;border-bottom:2px dashed var(--line2)}
 .me-look canvas{flex:none;margin:-14px 0 -6px -8px}
 .me-look b{display:block;color:var(--gold2);font-size:16px}
@@ -468,6 +477,11 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
       <div class="me-look"><div id="meAv"></div><div><b id="meLv"></b><span id="meNext"></span></div></div>
       <label for="nick">你的綽號</label>
       <input id="nick" type="text" maxlength="12" autocomplete="off" placeholder="邊看盤邊大跳">
+      <div class="avpick" aria-label="選造型">
+        <div class="avrow"><span>造型</span><div class="avseg" id="avSex"><button type="button" data-v="0">男生</button><button type="button" data-v="1">女生</button></div></div>
+        <div class="avrow"><span>髮色</span><div class="avsw" id="avHair"></div></div>
+        <div class="avrow"><span>膚色</span><div class="avsw" id="avSkin"></div></div>
+      </div>
       <div class="modes">
         <button type="button" class="mode" id="mD" data-m="d" aria-pressed="true"><b>波段場</b><small>日K＋生命線，一關走半年</small></button>
         <button type="button" class="mode" id="mI" data-m="i" aria-pressed="false"><b>當沖場</b><small id="mINote">5分K，一關走三天，節奏快</small></button>
@@ -656,7 +670,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.2.0';
+const VER = '7.3.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1298,8 +1312,8 @@ function finish(busted){
   else line('身價 ' + money(m.bank0) + ' → ', money(m.bank1), cls(m.bank1 - m.bank0));
   line('經驗 ', '+' + m.xp);
   if (m.lv1 > m.lv0){
-    const L = lookOf(m.lv1, PROF.bank), L0 = lookOf(m.lv0, m.bank0), d = line('升級！Lv ' + m.lv0 + ' → Lv ' + m.lv1 + '（' + L.title + '）');
-    d.className = 'lvup lvav'; d.insertBefore(PX.portrait(m.lv1, PROF.bank, 1), d.firstChild);
+    const L = lookOf(m.lv1, PROF.bank, PROF.av), L0 = lookOf(m.lv0, m.bank0, PROF.av), d = line('升級！Lv ' + m.lv0 + ' → Lv ' + m.lv1 + '（' + L.title + '）');
+    d.className = 'lvup lvav'; d.insertBefore(PX.portrait(m.lv1, PROF.bank, 1, {a: PROF.av}), d.firstChild);
     if (L.stage > L0.stage) line('換上新裝：' + PX.STAGES[L.stage].add).className = 'lvup';
   }
   if (m.ach.length) line('解鎖成就：', m.ach.map(id => ACH_BY[id][2]).join('、'));
@@ -1386,13 +1400,13 @@ const LB = {
   },
   local(){
     if (!PROF.games && PROF.bank === BASE_BANK) return [];
-    return [{k: LB.dev().slice(0, 8), n: store.get('nick', '') || '你', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0}];
+    return [{k: LB.dev().slice(0, 8), n: store.get('nick', '') || '你', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0}];
   },
   async show(){
     LB.paint(LB.local(), false);
     try {
       const j = await LB.call('/rank');
-      const rows = (j.rows || []).slice(0, 50).map(v => ({k: String(v.k || ''), n: String(v.n || '').slice(0, 12), bank: +v.bank || 0, lv: +v.lv || 1, pw: +v.pw || 0}));
+      const rows = (j.rows || []).slice(0, 50).map(v => ({k: String(v.k || ''), n: String(v.n || '').slice(0, 12), bank: +v.bank || 0, lv: +v.lv || 1, pw: +v.pw || 0, av: +v.av || 0}));
       LB.online = true; LB.paint(rows, true);
     } catch (_) { LB.online = false; }
   },
@@ -1404,10 +1418,10 @@ const LB = {
       if (!rows.length){ const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.className = 'empty'; td.textContent = '還沒有人上榜，第一名等你來拿。'; tr.appendChild(td); tb.appendChild(tr); return; }
       rows.forEach((r, k) => {
         const tr = document.createElement('tr'); if (r.k === me) tr.className = 'me';
-        const L = lookOf(r.lv, r.bank);
+        const L = lookOf(r.lv, r.bank, r.av);
         [k + 1, r.n, 'Lv ' + r.lv + ' ' + L.title, money(r.bank), fmtPow(r.pw)].forEach((v, c) => {
           const td = document.createElement('td');
-          if (c === 1){ const w = document.createElement('div'); w.className = 'who'; w.appendChild(PX.portrait(r.lv, r.bank, 1)); const sp = document.createElement('span'); sp.textContent = v; w.appendChild(sp); td.appendChild(w); }
+          if (c === 1){ const w = document.createElement('div'); w.className = 'who'; w.appendChild(PX.portrait(r.lv, r.bank, 1, {a: r.av})); const sp = document.createElement('span'); sp.textContent = v; w.appendChild(sp); td.appendChild(w); }
           else { td.textContent = v; if (c >= 3) td.className = 'num'; }
           tr.appendChild(td);
         });
@@ -1415,15 +1429,16 @@ const LB = {
       });
     });
   },
-  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0}).catch(() => {}); }
+  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0}).catch(() => {}); }
 };
 
 /* ---------------- 首頁 ---------------- */
 const UI = {mode: 'd', hub: 'home'};
 function setMode(m){ UI.mode = m; document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false')); }
 function paintMine(){
-  const el = $('mine'), p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank); el.textContent = '';
-  const av = $('meAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, PROF.bank, 2));
+  const el = $('mine'), p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av); el.textContent = '';
+  const av = $('meAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, PROF.bank, 2, {a: PROF.av}));
+  paintAvPick();
   $('meLv').textContent = 'Lv ' + p.lv + '　' + L.title;
   const nx = PX.STAGES[L.stage + 1];
   $('meNext').textContent = nx ? '再升到 Lv ' + nx.lv + '：' + nx.add : '外觀全部收齊了';
@@ -1431,6 +1446,24 @@ function paintMine(){
   const b = document.createElement('b'); b.className = 'num'; b.textContent = money(PROF.bank); el.appendChild(b);
   if (PROF.games) el.appendChild(document.createTextNode('　打過 ' + PROF.games + ' 場'));
 }
+/* 首頁選造型：男女、髮色、膚色（存在 PROF.av，大廳和身價榜都看得到） */
+function paintAvPick(){
+  const ap = PX.avParts(PROF.av || 0);
+  document.querySelectorAll('#avSex button').forEach(b => b.setAttribute('aria-pressed', (+b.dataset.v === 1) === ap.fem ? 'true' : 'false'));
+  const sw = (id, list, cur, key) => {
+    const box = $(id);
+    if (!box.children.length) list.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c[0]; b.title = c[1]; b.setAttribute('aria-label', c[1]); b.onclick = () => setAv(key, i); box.appendChild(b); });
+    Array.from(box.children).forEach((b, i) => b.setAttribute('aria-pressed', i === cur ? 'true' : 'false'));
+  };
+  sw('avHair', PX.HAIRS, ap.hair, 'hair'); sw('avSkin', PX.SKINS, ap.skin, 'skin');
+}
+function setAv(key, v){
+  const ap = PX.avParts(PROF.av || 0); ap[key] = v;
+  PROF.av = PX.avCode(ap.fem, ap.hair, ap.skin); saveProf(); paintMine();
+  try { SFX.beep(false); } catch (_) {}
+}
+document.querySelectorAll('#avSex button').forEach(b => b.onclick = () => setAv('fem', b.dataset.v === '1'));
+
 /* 首頁背景：隨機一段遮名的K線自己在走 */
 const hero = {
   ep: null, i: 0, t: null,

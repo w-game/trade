@@ -48,8 +48,15 @@ const PX = (() => {
   ];
   const stageOf = lv => { let s = 0; STAGES.forEach((t, i) => { if (lv >= t.lv) s = i; }); return s; };
 
-  function dress(s, gold){
-    const d = {s, gold, skin: '#f6d2a8', hair: '#4a3020', shirt: '#c9ced6', inner: null, pants: '#4a5a78', shoes: '#7a7468',
+  /* 基本造型（首頁選）：a = 性別 + 2×髮色 + 8×膚色，0~23 */
+  const HAIRS = [['#4a3020', '棕'], ['#211a16', '黑'], ['#d9a93a', '金'], ['#9a3c24', '紅棕']];
+  const SKINS = [['#f6d2a8', '白'], ['#e8b384', '小麥'], ['#b9825a', '古銅']];
+  const avCode = (fem, hair, skin) => (fem ? 1 : 0) + 2 * hair + 8 * skin;
+  const avParts = a => { a = Math.max(0, Math.min(23, a | 0)); return {fem: a % 2 === 1, hair: (a >> 1) % 4, skin: Math.floor(a / 8) % 3}; };
+
+  function dress(s, gold, a){
+    const ap = avParts(a || 0);
+    const d = {s, gold, fem: ap.fem, skin: SKINS[ap.skin][0], hair: HAIRS[ap.hair][0], shirt: '#c9ced6', inner: null, pants: '#4a5a78', shoes: '#7a7468',
                hat: 'none', hatC: '#1f6fb5', band: '#a77bf3', hood: false, glasses: false, belt: false, tie: null, buttons: null,
                trim: null, cape: null, chain: false, wings: null, pet: false, stars: 0, rainbow: false, coins: 0};
     if (s >= 1) d.shoes = '#ec5148';
@@ -70,7 +77,7 @@ const PX = (() => {
       d.cape = {c: '#ffd978', trim: '#ec5148', long: true}; d.chain = true; d.coins = 6; d.stars = Math.max(d.stars, 4); d.hood = false; d.glasses = false; d.belt = false;
       if (d.wings) d.wings = 'gold';
     }
-    d.sig = (gold ? 'g' : 's') + s;
+    d.sig = (gold ? 'g' : 's') + s + 'a' + avCode(ap.fem, ap.hair, ap.skin);
     return d;
   }
 
@@ -146,21 +153,30 @@ const PX = (() => {
     const head = [[5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11], [5, 10]];
     head.forEach((r, y) => H(r[0], y, r[1] - r[0] + 1, 1, skin));
     const hair = d.hair;
+    const hairL = tone(hair, .22), hairD = tone(hair, -.22);
     if (back){
       head.forEach((r, y) => { if (y <= 8) H(r[0], y, r[1] - r[0] + 1, 1, y % 3 === 1 ? tone(hair, .15) : hair); });
+      if (d.fem){ H(3, 9, 10, 3, hair); H(4, 12, 8, 1, hair); H(2, 3, 1, 8, hair); H(13, 3, 1, 8, hair); for (let y = 2; y <= 11; y += 3) H(7, y, 2, 1, hairD); }
     } else {
       for (let y = 0; y <= 2; y++) H(head[y][0], y, head[y][1] - head[y][0] + 1, 1, hair);
-      H(3, 3, 4, 1, hair); H(10, 3, 3, 1, hair); Hp(3, 4, hair); Hp(12, 4, hair); Hp(3, 5, hair); Hp(12, 5, hair);
-      Hp(5, 1, tone(hair, .2)); Hp(6, 1, tone(hair, .2));
+      if (d.fem){
+        /* 長髮：瀏海、兩側垂到肩膀，頭頂一條光澤 */
+        H(3, 3, 10, 1, hair); Hp(7, 3, skin); Hp(8, 3, skin); Hp(4, 4, hair); Hp(11, 4, hair);
+        H(2, 3, 2, 7, hair); H(12, 3, 2, 7, hair); Hp(2, 10, hair); Hp(13, 10, hair); Hp(3, 3, hairD); Hp(12, 3, hairD);
+        Hp(4, 1, hairL); Hp(5, 1, hairL); Hp(6, 0, hairL); Hp(2, 6, hairD); Hp(13, 6, hairD);
+      } else {
+        H(3, 3, 4, 1, hair); H(10, 3, 3, 1, hair); Hp(3, 4, hair); Hp(12, 4, hair); Hp(3, 5, hair); Hp(12, 5, hair);
+        Hp(5, 1, hairL); Hp(6, 1, hairL);
+      }
       /* 表情 */
       const face = pose.face || 'n', ey = '#2a1d14';
       if (face === 'x'){ [[4, 5], [6, 5], [5, 6], [4, 7], [6, 7], [9, 5], [11, 5], [10, 6], [9, 7], [11, 7]].forEach(p => Hp(p[0], p[1], ey)); }
       else if (face === 'happy'){ [[4, 6], [5, 5], [6, 6], [9, 6], [10, 5], [11, 6]].forEach(p => Hp(p[0], p[1], ey)); H(7, 8, 2, 1, '#b5584a'); }
       else if (face === 'blink'){ H(5, 6, 1, 1, ey); H(10, 6, 1, 1, ey); }
-      else { H(5, 5, 1, 2, ey); H(10, 5, 1, 2, ey); }
+      else { H(5, 5, 1, 2, ey); H(10, 5, 1, 2, ey); if (d.fem){ Hp(4, 5, ey); Hp(11, 5, ey); } }
       if (face === 'angry'){ Hp(4, 4, ey); Hp(5, 4, ey); Hp(10, 4, ey); Hp(11, 4, ey); H(7, 8, 2, 1, '#b5584a'); }
       if (face === 'sad'){ Hp(11, 7, '#8fb8ff'); Hp(11, 8, '#8fb8ff'); H(7, 8, 2, 1, '#b5584a'); }
-      if (face !== 'x'){ Hp(4, 7, '#f2a08f'); Hp(11, 7, '#f2a08f'); }
+      if (face !== 'x'){ Hp(4, 7, '#f2a08f'); Hp(11, 7, '#f2a08f'); if (d.fem && face === 'n') Hp(8, 8, '#d4746a'); }
       if (d.glasses && face !== 'x'){ H(4, 5, 3, 2, OUT); H(9, 5, 3, 2, OUT); H(7, 5, 2, 1, OUT); Hp(4, 5, '#8fb8ff'); Hp(9, 5, '#8fb8ff'); }
     }
 
@@ -261,13 +277,13 @@ const PX = (() => {
   const ensure = () => { if (!COIN){ COIN = coinFrames().map(scale2x); PINE = scale2x(pineapple(false)); PINEF = scale2x(pineapple(true)); STAR = [scale2x(star(false)), scale2x(star(true))]; } };
 
   return {
-    STAGES, stageOf, dress, avatar, tone, scale2x,
+    STAGES, stageOf, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts,
     /* 下面這些圖都已經是兩倍細的版本：avatar 80×80、coin 18×18、pine 22×30、star 14×14 */
     get coin(){ ensure(); return COIN; }, get pine(){ ensure(); return PINE; }, get pineFace(){ ensure(); return PINEF; }, get star(){ ensure(); return STAR; },
     /* 給畫面用的角色頭像：放大 k 倍的 canvas 元素 */
     portrait(lv, bank, k, opt){
       opt = opt || {};
-      const d = dress(stageOf(lv), bank >= 1e9), src = avatar(d, {face: opt.face || 'n'});
+      const d = dress(stageOf(lv), bank >= 1e9, opt.a), src = avatar(d, {face: opt.face || 'n'});
       /* 畫布用兩倍細的解析度，CSS 尺寸還是 40k */
       const cv = document.createElement('canvas'); cv.className = 'pxa'; cv.style.width = cv.style.height = 40 * k + 'px';
       k *= 2; cv.width = 40 * k; cv.height = 40 * k;
