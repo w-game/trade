@@ -474,6 +474,11 @@ button.look:hover{background:#3a3222}
 .kv b{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.card,#count span,.stage.shake #cv,.eye{animation:none!important}}
 
+.hf-msg{margin-top:12px;font-size:16px;line-height:1.7;color:var(--text);white-space:pre-line}
+.hf-msg b{color:var(--gold2)}
+#hotfix .card{--fc:var(--up)}
+#hotfix .ans{color:var(--up)}
+#hotfix,#inapp{z-index:70}
 /* ================= 開場介紹 ================= */
 #intro{position:fixed;inset:0;z-index:60;background:#0b0906;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
 #introCv{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -770,6 +775,26 @@ button.look:hover{background:#3a3222}
   </div>
 </div>
 
+<!-- 緊急熱修／外部瀏覽器提示 -->
+<div class="ov" id="hotfix" hidden>
+  <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="hfT">
+    <h3>新版本 <span id="hfVer"></span></h3>
+    <div class="ans" id="hfT">緊急熱修</div>
+    <p class="hf-msg" id="hfMsg"></p>
+    <div class="line" id="hfLine"></div>
+    <div class="row"><button type="button" class="btn-g" id="hfGo">馬上更新</button></div>
+  </div>
+</div>
+<div class="ov" id="inapp" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="iaT">
+    <h3>小提醒</h3>
+    <div class="ans" id="iaT">建議用外部瀏覽器開</div>
+    <p class="hf-msg">你現在是在 <b id="iaApp">App</b> 裡面開的。App 內建的瀏覽器常常卡在舊版、音效也容易沒聲音，換成 Chrome 或 Safari 會順很多。</p>
+    <p class="hf-msg" id="iaHow"></p>
+    <div class="row"><button type="button" class="btn-o" id="iaStay">先用這個</button><button type="button" class="btn-o" id="iaCopy">複製網址</button><button type="button" class="btn-g" id="iaOpen">用外部瀏覽器開</button></div>
+  </div>
+</div>
+
 <!-- 開場介紹 -->
 <div id="intro" hidden>
   <canvas id="introCv" aria-hidden="true"></canvas>
@@ -780,9 +805,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.10.0"></script>
-<script src="meta.js?v=7.10.0"></script>
-<script src="lobby.js?v=7.10.0"></script>
+<script src="pixel.js?v=7.11.0"></script>
+<script src="meta.js?v=7.11.0"></script>
+<script src="lobby.js?v=7.11.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -790,7 +815,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.10.0';
+const VER = '7.11.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1897,6 +1922,74 @@ $('introCv').addEventListener('click', INTRO.next);
 $('introAgain').onclick = () => INTRO.play();
 document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e.key === 'Escape') INTRO.close(); else if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); INTRO.next(); } });
 
+
+/* ---------------- 版本檢查：有新版就跳出正在玩的人 ----------------
+   version.json 跟網站一起部署：{"v": "7.11.0", "force": true, "msg": "..."}
+   每 60 秒、還有切回這個分頁時檢查一次。新版號比自己大就跳提示，force 為 true 時倒數 5 秒自動重新整理。
+   正在比賽的人：這場照當下的資產結算（跟按「離開」一樣），再重新整理。 */
+const UPD = {
+  shown: false, timer: 0,
+  cmp(a, b){ const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++){ const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; },
+  async check(){
+    if (UPD.shown || !/^https?:$/.test(location.protocol)) return;
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
+      const j = await r.json(); if (!j || !j.v || UPD.cmp(j.v, VER) <= 0) return;
+      UPD.show(j);
+    } catch (_) {}
+  },
+  show(j){
+    UPD.shown = true;
+    $('hfVer').textContent = 'v' + VER + ' → v' + j.v;
+    $('hfMsg').textContent = j.msg || '有新版本，重新整理一下就好。';
+    if (G && G.ep) setPlaying(false);
+    $('hotfix').hidden = false;
+    try { SFX.lose(); } catch (_) {}
+    const go = () => UPD.go(j.v);
+    $('hfGo').onclick = go;
+    /* 防呆：已經為這個版本重新整理過還是舊的，就不再自動重整（避免一直跳） */
+    let done = ''; try { done = sessionStorage.getItem('tg_upd') || ''; } catch (_) {}
+    if (done === j.v){ $('hfLine').textContent = '已經重新整理過，畫面還是舊的話，請把這個分頁關掉再重開。'; $('hfGo').textContent = '知道了'; $('hfGo').onclick = () => { $('hotfix').hidden = true; }; return; }
+    if (j.force === false){ $('hfLine').textContent = G ? '這場打完再按也可以。' : ''; return; }
+    let n = 5;
+    const tick = () => { $('hfLine').textContent = n + ' 秒後自動重新整理' + (G ? '，這場照目前的資產結算。' : '。'); if (n-- <= 0) go(); };
+    tick(); UPD.timer = setInterval(tick, 1000);
+  },
+  go(v){
+    clearInterval(UPD.timer);
+    try { sessionStorage.setItem('tg_upd', v); } catch (_) {}
+    try { if (G && G.ep) quitGame(); } catch (_) {}
+    const u = new URL(location.href); u.searchParams.set('v', v); location.replace(u.toString());
+  }
+};
+setInterval(UPD.check, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) UPD.check(); });
+
+/* ---------------- App 內建瀏覽器：一開始建議改用外部瀏覽器 ---------------- */
+const INAPP = (() => {
+  const ua = navigator.userAgent || '';
+  const list = [[/\bLine\//i, 'LINE'], [/FBAN|FBAV|FB_IAB|FBIOS/i, 'Facebook'], [/Instagram/i, 'Instagram'], [/Barcelona/i, 'Threads'], [/Messenger/i, 'Messenger'], [/MicroMessenger/i, '微信'], [/Twitter/i, 'X']];
+  const hit = list.find(x => x[0].test(ua));
+  return hit ? {app: hit[1], ios: /iPhone|iPad|iPod/i.test(ua), android: /Android/i.test(ua)} : null;
+})();
+function openExternal(){
+  const u = new URL(location.href);
+  if (INAPP.app === 'LINE'){ u.searchParams.set('openExternalBrowser', '1'); location.href = u.toString(); return; }
+  if (INAPP.android){ location.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; return; }
+  toast('請點右上角「⋯」，選「用瀏覽器開啟」');
+}
+function showInApp(){
+  if (!INAPP) return false;
+  $('iaApp').textContent = INAPP.app;
+  $('iaHow').textContent = INAPP.app === 'LINE' || INAPP.android ? '按「用外部瀏覽器開」就會跳過去。' : '點右上角「⋯」或「分享」，選「用 Safari 開啟」；或按「複製網址」貼到 Safari。';
+  $('iaOpen').hidden = !(INAPP.app === 'LINE' || INAPP.android);
+  $('inapp').hidden = false;
+  return true;
+}
+$('iaStay').onclick = () => { $('inapp').hidden = true; store.set('inapp_ok', Date.now()); if (!store.get('intro_seen', 0)) INTRO.play(); };
+$('iaOpen').onclick = openExternal;
+$('iaCopy').onclick = () => { const u = location.origin + location.pathname; try { navigator.clipboard.writeText(u).then(() => toast('網址已複製，貼到 Chrome 或 Safari'), () => toast(u)); } catch (_) { toast(u); } };
+
 /* ---------------- 事件 ---------------- */
 function qtyVal(){ return clamp(parseInt($('qty').value, 10) || 0, 0, 9999999); }
 function setQty(v){ $('qty').value = clamp(Math.round(v), 1, 9999999); store.set('qty', +$('qty').value); }
@@ -2069,7 +2162,11 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   const it = META.settleInterrupted();
   if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一千萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);
   paintMine(); LB.show(); MUSIC.set('lobby');
-  if (!store.get('intro_seen', 0)) setTimeout(() => { if (!$('home').hidden && !G) INTRO.play(); }, 350);
+  /* 一開始：App 內建瀏覽器先建議換外部瀏覽器（一天問一次），不然才播開場 */
+  const askInApp = INAPP && Date.now() - (store.get('inapp_ok', 0) || 0) > 86400000;
+  if (askInApp) setTimeout(showInApp, 300);
+  else if (!store.get('intro_seen', 0)) setTimeout(() => { if (!$('home').hidden && !G) INTRO.play(); }, 350);
+  UPD.check();
   try { if (document.fonts && document.fonts.load) document.fonts.load('12px "Cubic 11"').then(() => { if (G) render(); else if (hero.ep) hero.draw(); paintMine(); }); } catch (_) {}
   hero.start();
 })();
