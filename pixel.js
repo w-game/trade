@@ -58,7 +58,8 @@ const PX = (() => {
   const avCode = (fem, hair, skin) => (fem ? 1 : 0) + 2 * hair + 8 * skin;
   const avParts = a => { a = Math.max(0, Math.min(23, a | 0)); return {fem: a % 2 === 1, hair: (a >> 1) % 4, skin: Math.floor(a / 8) % 3}; };
 
-  function dress(s, gold, a){
+  /* lb：押給地下錢莊的部位（位元）：1 畫面左邊的手、2 右邊的手、4 左邊的腳、8 右邊的腳 */
+  function dress(s, gold, a, lb){
     gold = gold === true ? 1 : Math.max(0, Math.min(3, gold | 0));
     const ap = avParts(a || 0);
     const d = {s, gold, fem: ap.fem, skin: SKINS[ap.skin][0], hair: HAIRS[ap.hair][0], shirt: '#c9ced6', inner: null, pants: '#4a5a78', shoes: '#7a7468',
@@ -94,7 +95,8 @@ const PX = (() => {
       d.cape = {c: '#8a1428', trim: '#ffd978', long: true, sparkle: '#ffd978', royal: true}; d.chainC = null;
       d.wings = 'rainbow'; d.gems = 4; d.coins = 6; d.stars = 8; d.rainbow = true; d.aura = true; d.pet = true; d.petGold = true;
     }
-    d.sig = (gold ? 'g' + gold : 's') + s + 'a' + avCode(ap.fem, ap.hair, ap.skin);
+    d.lb = Math.max(0, Math.min(15, lb | 0));
+    d.sig = (gold ? 'g' + gold : 's') + s + 'a' + avCode(ap.fem, ap.hair, ap.skin) + (d.lb ? 'l' + d.lb : '');
     return d;
   }
 
@@ -136,7 +138,14 @@ const PX = (() => {
     /* 腿、褲子、鞋 */
     const pants = d.pants, pantsD = tone(pants, -.25), shoe = d.shoes;
     R(4, 16, 8, 1, pants);
+    const legGone = x => d.lb & (x < 8 ? 4 : 8);
+    /* 押掉的腳：木頭義肢＋拐杖 */
+    const peg = x => {
+      R(x, 17, 2, 1, pants); R(x + .0, 18, 1, 3, '#8a5a32'); P(x, 21 - 1, '#5e3d22');
+      const cx = x < 8 ? 0 : 15; R(cx, 11, 1, 10, '#a0703c'); R(cx - (x < 8 ? 0 : 1), 11, 2, 1, '#c98a4a'); P(cx, 20, '#5e3d22');
+    };
     const leg = (x, lift) => {
+      if (legGone(x)) return peg(x);
       R(x, 17, 2, lift ? 2 : 3, pants); P(x + 1, 17, pantsD);
       const sy = lift ? 19 : 20;
       R(x - (x < 8 ? 1 : 0), sy, 3, 2, shoe); P(x - (x < 8 ? 1 : 0), sy, tone(shoe, .3));
@@ -157,14 +166,19 @@ const PX = (() => {
 
     /* 手 */
     const sleeve = back ? shD : tone(sh, -.12);
-    const armDown = (x, swing) => { R(x, 10, 2, 5 + swing, sleeve); R(x, 15 + swing, 2, 1, skin); };
-    const armUp = (x, tilt) => { R(x + tilt, 5, 2, 5, sleeve); R(x + tilt * 2, 3, 2, 2, skin); };
+    const armGone = x => d.lb & (x < 8 ? 1 : 2);
+    /* 押掉的手：短袖口纏繃帶，沒有手掌 */
+    const stub = x => { R(x, 10, 2, 2, sleeve); R(x, 12, 2, 2, '#f4f1ea'); P(x + (x < 8 ? 0 : 1), 13, '#c9c3b5'); P(x + (x < 8 ? 1 : 0), 12, '#d8433b'); };
+    const armDown = (x, swing) => { if (armGone(x)) return stub(x); R(x, 10, 2, 5 + swing, sleeve); R(x, 15 + swing, 2, 1, skin); };
+    const armUp = (x, tilt) => { if (armGone(x)) return stub(x); R(x + tilt, 5, 2, 5, sleeve); R(x + tilt * 2, 3, 2, 2, skin); };
     const sw = f === 1 ? -1 : f === 3 ? 1 : 0;
     if (arm === 'up'){ armUp(2, -1); armUp(12, 1); }
     else if (arm === 'wave0'){ armDown(2, 0); armUp(12, 0); }
     else if (arm === 'wave1'){ armDown(2, 0); armUp(12, 1); }
     else if (arm === 'dance0'){ armUp(2, -1); armDown(12, 0); }
     else if (arm === 'dance1'){ armDown(2, 0); armUp(12, 1); }
+    else if (arm === 'thumb' && armGone(12)){ armDown(2, 0); stub(12); }
+    else if (arm === 'punch' && armGone(12)){ armDown(2, 0); stub(12); }
     else if (arm === 'thumb'){ armDown(2, 0); R(12, 10, 2, 2, sleeve); R(12, 12, 3, 2, skin); P(14, 11, skin); P(14, 10, skin); P(13, 12, skinD); }
     else if (arm === 'punch'){ armDown(2, 0); R(12, 11, 5, 2, sleeve); R(17, 10, 2, 4, skin); P(18, 10, skinD); }
     else { armDown(2, sw); armDown(12, -sw); }
@@ -387,7 +401,7 @@ const PX = (() => {
     portrait(lv, bank, k, opt){
       opt = opt || {};
       const wr = opt.wr != null && opt.wr >= 0 ? opt.wr : -1;
-      const d = wr >= 0 ? dress(Math.min(wr, 13), wr >= 14 ? wr - 13 : 0, opt.a) : dress(stageOf(lv), goldOf(bank), opt.a), src = avatar(d, {face: opt.face || 'n'});
+      const d = wr >= 0 ? dress(Math.min(wr, 13), wr >= 14 ? wr - 13 : 0, opt.a, opt.lb) : dress(stageOf(lv), goldOf(bank), opt.a, opt.lb), src = avatar(d, {face: opt.face || 'n'});
       /* 畫布用兩倍細的解析度，CSS 尺寸還是 40k */
       const cv = document.createElement('canvas'); cv.className = 'pxa'; cv.style.width = cv.style.height = 40 * k + 'px';
       k *= 2; cv.width = 40 * k; cv.height = 40 * k;

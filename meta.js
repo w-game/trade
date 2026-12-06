@@ -17,15 +17,25 @@ const rbCol = n => n > 0 ? RB_COL[Math.min(5, n)] : '';        // 資產低於�
 /* ---------------- 個人檔案（存在這台裝置的瀏覽器） ---------------- */
 const PROF = (() => {
   const d = {v: 1, bank: BASE_BANK, peak: BASE_BANK, xp: 0, games: 0, rounds: 0, trades: 0, tradeWins: 0, shortWins: 0, lifeWins: 0,
-             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0, vip: false, wear: -1, rb: 0, rbLog: []};
+             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0, vip: false, wear: -1, rb: 0, rbLog: [], loan: [0, 0, 0, 0], deaths: 0, jp: 0};
   let p = null;
   try { p = JSON.parse(localStorage.getItem('tg_prof') || 'null'); } catch (_) {}
   const o = Object.assign(d, p && typeof p === 'object' ? p : {});
   if (!(o.bank > 0) || !isFinite(o.bank)) o.bank = BASE_BANK;
   if (!o.ach || typeof o.ach !== 'object') o.ach = {};
   o.rb = Math.max(0, Math.min(99, o.rb | 0)); if (!Array.isArray(o.rbLog)) o.rbLog = [];
+  if (!Array.isArray(o.loan) || o.loan.length !== 4) o.loan = [0, 0, 0, 0];
+  o.loan = o.loan.map(v => (+v > 0 && isFinite(+v)) ? Math.round(+v) : 0);
   return o;
 })();
+/* 地下錢莊：loan[i] 是押那個部位借的錢（0 = 還在身上）。0 右手、1 左手、2 右腳、3 左腳
+   畫面上：右手在畫面左邊（位元 1）、左手在畫面右邊（位元 2），腳同理（4、8） */
+const LIMBS = [['右手', 1, 1], ['左手', 2, 1], ['右腳', 4, .5], ['左腳', 8, .5]];
+const debt = () => PROF.loan.reduce((a, b) => a + (+b || 0), 0);
+const netBank = () => Math.max(0, PROF.bank - debt());
+const myLb = () => PROF.loan.reduce((a, v, i) => a | (v > 0 ? LIMBS[i][1] : 0), 0);
+const armsGone = lb => ((lb & 1) ? 1 : 0) + ((lb & 2) ? 1 : 0);
+const legMul = lb => [1, .7, .4][((lb & 4) ? 1 : 0) + ((lb & 8) ? 1 : 0)];
 function saveProf(){ try { localStorage.setItem('tg_prof', JSON.stringify(PROF)); } catch (_) {} }
 
 /* ---------------- 等級與外觀 ---------------- */
@@ -48,18 +58,19 @@ const LV = {
 };
 /* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子。
    外觀分成 PX.STAGES 那 14 階（pixel.js），等級越高身上東西越多；十億另外換一套金裝。 */
-function lookOf(lv, bank, av, wr){
+function lookOf(lv, bank, av, wr, lb){
   const t = LV.tier(lv), T = TIERS[t], realGold = PX.goldOf(+bank || 0), a = Math.max(0, Math.min(23, av | 0));
   /* wr：密碼解鎖後自己挑的外觀（0~13 是各階，14 十億金裝、15 百億鑽石裝、16 千億帝王裝），只換衣服，等級和稱號照舊 */
   const w = (wr != null && wr >= 0 && wr <= 16) ? wr | 0 : -1;
   const stage = w >= 0 ? Math.min(w, 13) : PX.stageOf(lv), gold = w >= 0 ? Math.max(0, w - 13) : realGold;
   const TT = [null, ['十億俱樂部', '#f0b429'], ['百億鑽石', '#7fe0ff'], ['千億帝王', '#ffd978']][realGold];
-  return {tier: t, stage, gold, av: a, wr: w, title: TT ? TT[0] : T.name, color: TT ? TT[1] : T.color,
-          sig: (gold ? 'g' + gold : 's') + stage + 'a' + a};
+  const l = Math.max(0, Math.min(15, lb | 0));
+  return {tier: t, stage, gold, av: a, wr: w, lb: l, title: TT ? TT[0] : T.name, color: TT ? TT[1] : T.color,
+          sig: (gold ? 'g' + gold : 's') + stage + 'a' + a + 'l' + l};
 }
 /* 自己現在的樣子（有解鎖就用自己挑的外觀） */
 const myWear = () => PROF.vip ? (PROF.wear | 0) : -1;
-const myLook = () => lookOf(LV.of(PROF.xp), PROF.bank, PROF.av, myWear());
+const myLook = () => lookOf(LV.of(PROF.xp), netBank(), PROF.av, myWear(), myLb());
 
 /* ---------------- 密碼：全部外觀解鎖（只換衣服，不動等級、身價、身價榜） ---------------- */
 const VIP_HASH = 'ab109f8ad5cabf92e5f4dd84c36700983cb916b215d983382ba68505053086de';
@@ -129,14 +140,19 @@ const META = {
     setTimeout(() => { el.classList.remove('on'); META.showing = false; setTimeout(META.pump, 250); }, META.queue.length ? 1300 : 2600);
   },
   checkBank(){
-    const b = PROF.bank; if (b > PROF.peak) PROF.peak = b;
+    const b = netBank(); if (b > PROF.peak) PROF.peak = b;
     if (b >= 2e7) META.unlock('b2k'); if (b >= 5e7) META.unlock('b5k'); if (b >= 1e8) META.unlock('b1y'); if (b >= BILLION) META.unlock('b10y'); if (b >= 1e10) META.unlock('b100y'); if (b >= 1e11) META.unlock('b1000y');
     if (PROF.busts > 0 && b >= 2e7) META.unlock('back');
   },
   /* 把這場的結果寫回身價。低於十萬算畢業，回到一千萬。回傳 true 表示畢業了。 */
   bankTo(eq){
     eq = Math.max(0, Math.round(eq));
-    if (eq < BUST_LINE){ PROF.busts++; PROF.bank = BASE_BANK; META.unlock('bust'); return true; }
+    if (eq < BUST_LINE){
+      PROF.busts++; META.unlock('bust');
+      /* 欠地下錢莊的錢又破產：死亡。身價、轉數、借款全部歸零 */
+      if (debt() > 0){ PROF.deaths = (PROF.deaths | 0) + 1; PROF.rb = 0; PROF.loan = [0, 0, 0, 0]; PROF.dying = true; }
+      PROF.bank = BASE_BANK; return true;
+    }
     PROF.bank = eq; META.checkBank(); return false;
   },
   onGameStart(){
@@ -181,7 +197,7 @@ const META = {
   /* 中途按「離開」：用當下的資產結算身價，這場不算完成 */
   /* 轉生：身價十兆以上才可以。身價回到一千萬，等級、成就、衣櫃都留著，轉數 +1 */
   rebirth(){
-    if (PROF.bank < REBIRTH_AT) return false;
+    if (netBank() < REBIRTH_AT) return false;
     PROF.rbLog.push({t: Date.now(), bank: Math.round(PROF.bank)}); PROF.rbLog = PROF.rbLog.slice(-20);
     PROF.rb = Math.min(99, (PROF.rb | 0) + 1); PROF.bank = BASE_BANK; PROF.live = null;
     saveProf(); META.unlock('rebirth');
@@ -209,7 +225,7 @@ function openAchWall(){
     const s = document.createElement('span'); s.textContent = a[3];
     d.appendChild(g); d.appendChild(n); d.appendChild(s); grid.appendChild(d);
   });
-  const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av), W = myWear();
+  const p = LV.prog(PROF.xp), L = lookOf(p.lv, netBank(), PROF.av), W = myWear();
   document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + (PROF.vip ? '（密碼全開）' : '') + '　身價 ' + money(PROF.bank);
   document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
   document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
@@ -318,7 +334,7 @@ const NET = {
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
     const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.h : 1,
-               lv, bank: PROF.bank, a: PROF.av || 0, wr: myWear(), rb: PROF.rb | 0, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
+               lv, bank: netBank(), a: PROF.av || 0, wr: myWear(), rb: PROF.rb | 0, lb: myLb(), jp: PROF.jp | 0, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
     if (G && G.ep && NET.st === 't'){
       const eq = equity(price());
       p.roi = (eq / G.s0 - 1) * 100; p.ep = G.ep.id; p.i = G.i; p.rd = G.round; p.pos = G.pos / 1000; p.avg = G.avg; p.eq = eq; p.s0 = G.s0;
