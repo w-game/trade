@@ -38,7 +38,7 @@ const LOBBY = {
       bx.setTransform(1, 0, 0, 1, 0, 0); bx.textBaseline = 'top';
       bx.font = '24px ' + LOBBY.FONT; bx.fillStyle = '#000'; bx.fillText('交易區', P2(304 + LOBBY.PADX) + 2, P2(13.5 + LOBBY.PADY) + 2);
       bx.fillStyle = '#f0b429'; bx.fillText('交易區', P2(304 + LOBBY.PADX), P2(13.5 + LOBBY.PADY));
-      bx.font = '12px ' + LOBBY.FONT; bx.fillStyle = '#3a2a08'; bx.fillText('旺來', P2(244 + LOBBY.PADX), P2(72.5 + LOBBY.PADY));
+      bx.font = '12px ' + LOBBY.FONT; bx.fillStyle = '#ffd978'; bx.fillText('旺來', P2(250 - 6 + LOBBY.PADX), P2(71.5 + LOBBY.PADY));
       LOBBY.rainbow = PX.scale2x(LOBBY.paintRainbow());
       let p = 150; for (let i = 0; i < 68; i++) LOBBY.candles.push(p = LOBBY.nextCandle(p));
       const me = LOBBY.me = LOBBY.makeAvatar('me');
@@ -147,14 +147,15 @@ const LOBBY = {
       else if (d > .86) col = '#5a1d18';
       else if (d > .83) col = '#e0b04a';
       else if (d > .8) col = '#5a1d18';
-      else if (d < .055) col = '#5a1d18';
-      else if (d < .075) col = '#e0b04a';
+      else if (d < .09) col = '#5a1d18';
+      else if (d < .115) col = '#e0b04a';
       else {
         const m = (Math.abs(Math.round(xx * 2)) + Math.abs(Math.round(yy * 4))) % 16;
         col = m === 0 ? '#c9962a' : m < 2 ? '#b5513c' : (m === 8 ? '#6a2219' : '#8a2c22');
       }
       R(cx + xx, cy + yy, .5, .5, col);
     }
+    x.drawImage(PX.pineArt(14, 20, false), cx - 4, cy - 5.5, 8, 11);
 
     /* 盆栽：陶盆有亮邊、土、七片葉子（中間有葉脈） */
     const plant = (px, py) => {
@@ -174,15 +175,20 @@ const LOBBY = {
     };
     plant(14, 86); plant(386, 86);
 
-    /* 金鳳梨雕像：大理石底座＋銅牌（字在 load 裡畫）＋兩倍細的鳳梨 */
-    R(232, 83, 36, 2, 'rgba(0,0,0,.35)');
-    R(233.5, 81, 33, 3, '#4a433a'); R(233.5, 81, 33, .5, '#6b6258');
-    R(235, 69, 30, 12, '#857a6b'); R(235, 69, 30, .5, '#a99e8c'); R(235, 69, .5, 12, '#9a8f7e'); R(264.5, 69, .5, 12, '#5b5246');
-    [[238, 70, 4], [255, 72, 5], [246, 78, 6]].forEach(v => { for (let k = 0; k < v[2]; k++) R(v[0] + k * .5, v[1] + k * .5, .5, .5, '#a99e8c'); });
-    R(233.5, 66.5, 33, 2.5, '#6b6258'); R(233.5, 66.5, 33, .5, '#b8ad9a'); R(233.5, 68.5, 33, .5, '#4a433a');
-    R(241.5, 71.5, 17, 7.5, '#5a4520'); R(242, 72, 16, 6.5, '#c9962a'); R(242, 72, 16, .5, '#ffd978');
-    disc(250, 66.5, 9, 1.5, 'rgba(0,0,0,.3)');
-    x.drawImage(PX.scale2x(PX.pine), 239, 37, 22, 30);
+    /* 金鳳梨雕像：兩層大理石底座、金色飾帶、黑底金框銘牌（字在 load 裡畫），鳳梨用 44×60 原尺寸畫 */
+    const sc = 250;
+    disc(sc, 84.5, 20, 2.5, 'rgba(0,0,0,.35)');
+    const marble = (x0, y0, w, h, base) => {
+      R(x0, y0, w, h, base); R(x0, y0, w, .5, T(base, .28)); R(x0, y0 + h - .5, w, .5, T(base, -.35)); R(x0, y0, .5, h, T(base, .15)); R(x0 + w - .5, y0, .5, h, T(base, -.25));
+    };
+    marble(sc - 18, 80, 36, 4.5, '#8f8576');
+    marble(sc - 14, 67.5, 28, 12.5, '#a89d8b');
+    for (let fx = sc - 11; fx <= sc + 10; fx += 3){ R(fx, 69, .5, 10, '#8a7f6e'); R(fx + .5, 69, .5, 10, '#c4b9a5'); }
+    marble(sc - 16, 64.5, 32, 3, '#b8ad9a');
+    R(sc - 14, 67.5, 28, .5, '#c9962a'); R(sc - 14, 68, 28, .5, '#ffd978'); R(sc - 14, 79, 28, .5, '#ffd978'); R(sc - 14, 79.5, 28, .5, '#c9962a');
+    R(sc - 9, 70, 18, 8, '#100c07'); R(sc - 8.5, 70.5, 17, 7, '#c9962a'); R(sc - 8, 71, 16, 6, '#1f1a12'); R(sc - 8.5, 70.5, 17, .5, '#ffd978');
+    disc(sc, 50, 16, 16, 'rgba(255,214,120,.05)'); disc(sc, 50, 11, 12, 'rgba(255,214,120,.06)');
+    x.drawImage(PX.pineArt(44, 60, false), sc - 11.5, 33.5, 23, 31);
     return cv;
   },
   /* 旺來之神頭上的彩虹光環 */
@@ -249,8 +255,8 @@ const LOBBY = {
   card(key){
     const p = NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
     LOBBY.cardKey = key;
-    const L = lookOf(p.lv || 1, p.bank || 0, p.a), box = document.getElementById('pcAv');
-    box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2, {a: p.a}));
+    const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr), box = document.getElementById('pcAv');
+    box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2, {a: p.a, wr: p.wr}));
     document.getElementById('pcName').textContent = p.n || '玩家';
     document.getElementById('pcInfo').textContent = 'Lv ' + (p.lv || 1) + '　' + L.title + '　身價 ' + money(p.bank || 0);
     const st = document.getElementById('pcState'), b = document.getElementById('pcWatch');
@@ -275,7 +281,7 @@ const LOBBY = {
     keys.forEach(k => {
       const p = NET.peers.get(k); let av = LOBBY.peers.get(k);
       if (!av){ av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = +p.x || 0; av.z = av.tz = +p.z || 0; av.es = p.es; }
-      av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0, p.a));
+      av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0, p.a, p.wr));
       if (p.st === 't'){ const d = LOBBY.slotOf(k, taken); av.tx = d[0]; av.tz = d[1]; }
       else { av.tx = clamp(+p.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = clamp(+p.z || 0, LOBBY.BOUND.z0, LOBBY.BOUND.z1); }
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
@@ -291,7 +297,7 @@ const LOBBY = {
     if (!pc.hidden && LOBBY.cardKey){ if (NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
   },
   hud(){
-    const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av);
+    const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av, myWear());
     document.getElementById('lhName').textContent = store.get('nick', '') || '無名氏';
     document.getElementById('lhLv').textContent = 'Lv ' + p.lv + '　' + L.title;
     document.getElementById('lhBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';

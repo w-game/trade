@@ -11,7 +11,7 @@ const BUST_LINE = 100000;        // 資產低於十萬算畢業（連一張都�
 /* ---------------- 個人檔案（存在這台裝置的瀏覽器） ---------------- */
 const PROF = (() => {
   const d = {v: 1, bank: BASE_BANK, peak: BASE_BANK, xp: 0, games: 0, rounds: 0, trades: 0, tradeWins: 0, shortWins: 0, lifeWins: 0,
-             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0};
+             bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0, vip: false, wear: -1};
   let p = null;
   try { p = JSON.parse(localStorage.getItem('tg_prof') || 'null'); } catch (_) {}
   const o = Object.assign(d, p && typeof p === 'object' ? p : {});
@@ -41,10 +41,33 @@ const LV = {
 };
 /* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子。
    外觀分成 PX.STAGES 那 14 階（pixel.js），等級越高身上東西越多；十億另外換一套金裝。 */
-function lookOf(lv, bank, av){
-  const t = LV.tier(lv), T = TIERS[t], gold = bank >= BILLION, stage = PX.stageOf(lv), a = Math.max(0, Math.min(23, av | 0));
-  return {tier: t, stage, gold, av: a, title: gold ? '十億俱樂部' : T.name, color: gold ? '#f0b429' : T.color,
+function lookOf(lv, bank, av, wr){
+  const t = LV.tier(lv), T = TIERS[t], realGold = bank >= BILLION, a = Math.max(0, Math.min(23, av | 0));
+  /* wr：密碼解鎖後自己挑的外觀（0~13 是各階，14 是十億金裝），只換衣服，等級和稱號照舊 */
+  const w = (wr != null && wr >= 0 && wr <= 14) ? wr | 0 : -1;
+  const stage = w >= 0 ? Math.min(w, 13) : PX.stageOf(lv), gold = w >= 0 ? w === 14 : realGold;
+  return {tier: t, stage, gold, av: a, wr: w, title: realGold ? '十億俱樂部' : T.name, color: realGold ? '#f0b429' : T.color,
           sig: (gold ? 'g' : 's') + stage + 'a' + a};
+}
+/* 自己現在的樣子（有解鎖就用自己挑的外觀） */
+const myWear = () => PROF.vip ? (PROF.wear | 0) : -1;
+const myLook = () => lookOf(LV.of(PROF.xp), PROF.bank, PROF.av, myWear());
+
+/* ---------------- 密碼：全部外觀解鎖（只換衣服，不動等級、身價、身價榜） ---------------- */
+const VIP_HASH = 'ab109f8ad5cabf92e5f4dd84c36700983cb916b215d983382ba68505053086de';
+async function tryVip(code){
+  code = String(code || '').trim().toLowerCase(); if (!code) return false;
+  let hex = '';
+  try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)); hex = Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join(''); }
+  catch (_) { toast('這個瀏覽器不能驗證密碼'); return false; }
+  if (hex !== VIP_HASH) return false;
+  PROF.vip = true; if (!(PROF.wear >= 0)) PROF.wear = -1; saveProf(); return true;
+}
+function setWear(w){
+  PROF.wear = w; saveProf();
+  try { paintMine(); } catch (_) {}
+  try { if (typeof LOBBY !== 'undefined') LOBBY.hud(); } catch (_) {}
+  openAchWall();
 }
 
 /* ---------------- 成就 ---------------- */
@@ -159,30 +182,44 @@ function openAchWall(){
   const ov = document.getElementById('achOv'), grid = document.getElementById('achGrid'); grid.textContent = '';
   let got = 0;
   ACHS.forEach(a => {
-    const on = !!PROF.ach[a[0]]; if (on) got++;
+    const real = !!PROF.ach[a[0]], on = real || PROF.vip; if (real) got++;
     const d = document.createElement('div'); d.className = 'ach' + (on ? ' on' : '');
     const g = document.createElement('i'); g.textContent = on ? a[1] : '？';
     const n = document.createElement('b'); n.textContent = a[2];
     const s = document.createElement('span'); s.textContent = a[3];
     d.appendChild(g); d.appendChild(n); d.appendChild(s); grid.appendChild(d);
   });
-  const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av);
-  document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + '　身價 ' + money(PROF.bank);
+  const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av), W = myWear();
+  document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + (PROF.vip ? '（密碼全開）' : '') + '　身價 ' + money(PROF.bank);
   document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
   document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
   const nx = PX.STAGES[L.stage + 1];
   document.getElementById('achNext').textContent = (nx ? '下一件：Lv ' + nx.lv + '　' + nx.add + '。' : '外觀全收齊了。') + (L.gold ? '你已經穿上十億金裝。' : '身價到十億換一套金裝。');
   /* 衣櫃：每一階的樣子，還沒到的只看得到影子 */
-  const me = document.getElementById('achMe'); me.textContent = ''; me.appendChild(PX.portrait(p.lv, PROF.bank, 3, {a: PROF.av}));
+  const me = document.getElementById('achMe'); me.textContent = ''; me.appendChild(PX.portrait(p.lv, PROF.bank, 3, {a: PROF.av, wr: W}));
   const wr = document.getElementById('achLook'); wr.textContent = '';
   PX.STAGES.concat([{lv: 0, add: '十億金裝', gold: true}]).forEach((st, i) => {
-    const got = st.gold ? PROF.bank >= BILLION || PROF.peak >= BILLION : p.lv >= st.lv;
-    const d = document.createElement('div'); d.className = 'look' + (got ? ' on' : '') + (st.gold ? ' gold' : '');
+    const got = PROF.vip || (st.gold ? PROF.bank >= BILLION || PROF.peak >= BILLION : p.lv >= st.lv);
+    const d = document.createElement(PROF.vip ? 'button' : 'div'); d.className = 'look' + (got ? ' on' : '') + (st.gold ? ' gold' : '') + (PROF.vip && W === i ? ' wearing' : '');
+    if (PROF.vip){ d.type = 'button'; d.title = '換穿這套'; d.onclick = () => setWear(W === i ? -1 : i); }
     d.appendChild(st.gold ? PX.portrait(Math.max(p.lv, 1), BILLION, 2, {lock: !got, a: PROF.av}) : PX.portrait(st.lv, 0, 2, {lock: !got, a: PROF.av}));
     const b = document.createElement('b'); b.textContent = st.gold ? '十億' : 'Lv ' + st.lv; d.appendChild(b);
     const s = document.createElement('span'); s.textContent = got || i <= L.stage + 1 || st.gold ? st.add : '？？？'; d.appendChild(s);
     wr.appendChild(d);
   });
+  /* 密碼欄 */
+  const vb = document.getElementById('vipBox'); vb.textContent = '';
+  if (PROF.vip){
+    const t = document.createElement('span'); t.textContent = W >= 0 ? '密碼模式：點衣櫃換穿，再點一次脫掉。' : '密碼模式：全部外觀都打開了，點衣櫃就能換穿。'; vb.appendChild(t);
+    if (W >= 0){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-o'; b.textContent = '穿回自己的等級'; b.onclick = () => setWear(-1); vb.appendChild(b); }
+    const off = document.createElement('button'); off.type = 'button'; off.className = 'btn-o'; off.textContent = '關掉密碼模式'; off.onclick = () => { PROF.vip = false; PROF.wear = -1; saveProf(); setWear(-1); }; vb.appendChild(off);
+  } else {
+    const inp = document.createElement('input'); inp.type = 'password'; inp.id = 'vipIn'; inp.placeholder = '輸入密碼'; inp.autocomplete = 'off'; inp.maxLength = 32;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-o'; b.textContent = '解鎖';
+    const go = async () => { if (await tryVip(inp.value)){ toast('全部解鎖！點衣櫃就能換穿'); try { SFX.fanfare(); } catch (_) {} openAchWall(); } else { toast('密碼不對'); inp.value = ''; } };
+    b.onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    vb.appendChild(inp); vb.appendChild(b);
+  }
   ov.hidden = false;
 }
 
@@ -219,7 +256,7 @@ const NET = {
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
     const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.h : 1,
-               lv, bank: PROF.bank, a: PROF.av || 0, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
+               lv, bank: PROF.bank, a: PROF.av || 0, wr: myWear(), st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
     if (G && G.ep && NET.st === 't'){
       const eq = equity(price());
       p.roi = (eq / G.s0 - 1) * 100; p.ep = G.ep.id; p.i = G.i; p.rd = G.round; p.pos = G.pos / 1000; p.avg = G.avg; p.eq = eq; p.s0 = G.s0;

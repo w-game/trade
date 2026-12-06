@@ -437,6 +437,13 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .look b{font-size:12px;color:var(--mute)} .look span{font-size:12px;color:var(--mute);line-height:1.4}
 .look.on{background:#221d12} .look.on b{color:var(--gold2)} .look.on span{color:var(--dim)}
 .look.gold.on{background:#3d3010}
+.vip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;padding-top:12px;border-top:2px dashed var(--line2);font-size:12px;color:var(--dim)}
+.vip input{flex:1;min-width:120px;max-width:220px;height:36px;padding:0 10px;background:#0b0a07;border:0;box-shadow:0 -2px 0 0 var(--line2),0 2px 0 0 var(--line2),-2px 0 0 0 var(--line2),2px 0 0 0 var(--line2),inset 2px 2px 0 0 rgba(0,0,0,.6);font-size:16px}
+.vip button{height:36px;padding:0 14px;font-size:12px}
+button.look{border:0;font:inherit;color:inherit;cursor:pointer}
+button.look:hover{background:#3a3222}
+.look.wearing{background:#5a4614!important;box-shadow:0 -2px 0 0 var(--gold2),0 2px 0 0 var(--gold2),-2px 0 0 0 var(--gold2),2px 0 0 0 var(--gold2)}
+.look.wearing b::after{content:"　穿著";color:var(--gold2)}
 #unlock{border:0;--fc:var(--gold);box-shadow:var(--frame);transition:top .3s steps(5)}
 #unlock i{box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000}
 .fin-meta{border-top:2px dashed var(--line2)}
@@ -706,6 +713,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
     <div class="looks" id="achLook"></div>
     <h4>成就</h4>
     <div class="ach-grid" id="achGrid"></div>
+    <div class="vip" id="vipBox"></div>
     <div class="row"><button type="button" class="btn-g" id="achClose">關閉</button></div>
   </div>
 </div>
@@ -733,7 +741,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.4.0';
+const VER = '7.5.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1500,7 +1508,7 @@ const UI = {mode: 'd', hub: 'home'};
 function setMode(m){ UI.mode = m; document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false')); }
 function paintMine(){
   const el = $('mine'), p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank, PROF.av); el.textContent = '';
-  const av = $('meAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, PROF.bank, 2, {a: PROF.av}));
+  const av = $('meAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, PROF.bank, 2, {a: PROF.av, wr: myWear()}));
   paintAvPick();
   $('meLv').textContent = 'Lv ' + p.lv + '　' + L.title;
   const nx = PX.STAGES[L.stage + 1];
@@ -1620,7 +1628,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && WHEEL.el) 
 /* 轉盤上的小圖：表情用自己的角色擺出那個動作 */
 const EMO_POSE = [{arm: 'wave0', face: 'happy'}, {arm: 'thumb', face: 'happy'}, {arm: 'dance0', f: 1, face: 'happy'}, {arm: 'up', face: 'happy'}, {hy: 1, face: 'happy'}, {hx: -1}, {arm: 'punch', face: 'angry'}, {face: 'x'}];
 function emoIcon(i){
-  const d = PX.dress(PX.stageOf(LV.of(PROF.xp)), PROF.bank >= BILLION, PROF.av), cv = document.createElement('canvas'); cv.width = 80; cv.height = 80;
+  const ML = myLook(), d = PX.dress(ML.stage, ML.gold, PROF.av), cv = document.createElement('canvas'); cv.width = 80; cv.height = 80;
   const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
   if (i === 7){ x.translate(62, 46); x.rotate(-Math.PI / 2); x.drawImage(PX.avatar(d, EMO_POSE[i]), -40, -74); }
   else x.drawImage(PX.avatar(d, EMO_POSE[i]), 0, 4);

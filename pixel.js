@@ -258,15 +258,48 @@ const PX = (() => {
     });
     return out;
   }
-  function pineapple(face){
-    const g = new Grid(11, 15), L = '#4cc38a', LD = '#2f8a5c', B = '#f0b429', BD = '#c98a12';
-    [[5, 0], [4, 1], [6, 1], [3, 2], [5, 2], [7, 2], [2, 3], [4, 3], [5, 3], [6, 3], [8, 3]].forEach(p => g.p(p[0], p[1], (p[0] + p[1]) % 2 ? LD : L));
-    const rows = [[3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 8], [2, 8], [3, 7]];
-    rows.forEach((r, j) => { for (let x = r[0]; x <= r[1]; x++) g.p(x, 4 + j, (x + j) % 3 === 0 ? BD : B); });
-    g.p(2, 6, '#fff1b8'); g.p(2, 7, '#fff1b8');
-    if (face){ g.p(4, 8, OUT); g.p(6, 8, OUT); g.p(3, 9, '#f2a08f'); g.p(7, 9, '#f2a08f'); g.p(5, 10, '#b5584a'); }
+  /* 鳳梨：依尺寸直接畫（不是放大），菱格紋每格有亮點，左亮右暗；葉冠七片，中間有亮脈。
+     w×h 建議 22×30（寵物、特效）、44×60（雕像）、16×22（地毯徽章） */
+  function pineArt(w, h, face){
+    const g = new Grid(w + 2, h + 2), cx = (w + 2) / 2, k = w / 22;
+    const crownH = Math.round(h * .36), bt = crownH - Math.round(1.5 * k), bh = h + 1 - bt, cy = bt + bh / 2, rx = w * .37, ry = bh / 2;
+    /* 葉冠：從底部中心往上、往外長，越外面越短越暗 */
+    const leaves = [[-90, 1.05, '#4cc38a'], [-108, .9, '#3fae7a'], [-72, .9, '#3fae7a'], [-128, .72, '#2f8a5c'], [-52, .72, '#2f8a5c'], [-150, .52, '#277a50'], [-30, .52, '#277a50']];
+    leaves.slice().reverse().forEach(L => {
+      const a = L[0] * Math.PI / 180, len = (crownH + 2) * L[1], bw = 1.7 * k, bx = cx, by = bt + 2.5 * k;
+      for (let t = 0; t <= len; t += .5){
+        const ww = bw * (1 - t / len), lx = bx + Math.cos(a) * t, ly = by + Math.sin(a) * t;
+        for (let sd = -ww; sd <= ww; sd += .5) g.p(Math.floor(lx - Math.sin(a) * sd), Math.floor(ly + Math.cos(a) * sd), sd > ww * .3 ? tone(L[2], -.18) : L[2]);
+        if (t < len * .8 && L[1] > .5) g.p(Math.floor(lx), Math.floor(ly), tone(L[2], .35));
+      }
+    });
+    /* 果身 */
+    const sp = Math.max(4, Math.round(5 * k)), sl = .9;
+    for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++){
+      const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry; if (dx * dx + dy * dy > 1) continue;
+      const u = ((x - cx) + (y - cy) * sl + 400) % sp, v = ((x - cx) - (y - cy) * sl + 400) % sp;
+      let col;
+      const side = dx < -.3 ? 1 : dx > .38 ? -1 : 0;
+      if (u < 1 || v < 1) col = side < 0 ? '#9a6410' : '#c27f12';
+      else {
+        col = side > 0 ? '#ffcf4a' : side < 0 ? '#d9961e' : '#f0b429';
+        if (k >= 1.5 && u > sp * .3 && u < sp * .6 && v > sp * .3 && v < sp * .6) col = side < 0 ? '#f0b429' : '#ffe9a6';
+      }
+      if (dy > .78) col = tone(col, -.18);
+      g.p(x, y, col);
+    }
+    /* 左上角一小塊反光 */
+    const hx = Math.round(cx - rx * .55), hy = Math.round(cy - ry * .5), hs = Math.max(1, Math.round(k));
+    g.r(hx, hy, hs, hs * 3, '#fff8dc'); g.r(hx + hs, hy - hs, hs, hs, '#fff8dc');
+    if (face){
+      const ey = Math.round(cy + ry * .05), ex = Math.max(2, Math.round(3 * k)), es = Math.max(1, Math.round(k));
+      g.r(Math.round(cx - ex - es), ey, es, es + 1, OUT); g.r(Math.round(cx + ex), ey, es, es + 1, OUT);
+      g.r(Math.round(cx - ex - es * 2), ey + es + 1, es + 1, es, '#f2a08f'); g.r(Math.round(cx + ex + es - 1), ey + es + 1, es + 1, es, '#f2a08f');
+      g.r(Math.round(cx - es), ey + es + 1, es * 2, es, '#b5584a');
+    }
     g.outline(OUT); return g.canvas();
   }
+  function pineapple(face){ return pineArt(20, 28, face); }
   function star(big){
     const g = new Grid(7, 7), c = 3;
     if (big){ g.r(c, 0, 1, 7, '#ffd978', true); g.r(0, c, 7, 1, '#ffd978', true); g.r(2, 2, 3, 3, '#fff1b8', true); }
@@ -302,16 +335,17 @@ const PX = (() => {
     g.outline(OUT); return (iconCache[name] = scale2x(g.canvas()));
   }
   let COIN = null, PINE = null, PINEF = null, STAR = null;
-  const ensure = () => { if (!COIN){ COIN = coinFrames().map(scale2x); PINE = scale2x(pineapple(false)); PINEF = scale2x(pineapple(true)); STAR = [scale2x(star(false)), scale2x(star(true))]; } };
+  const ensure = () => { if (!COIN){ COIN = coinFrames().map(scale2x); PINE = pineapple(false); PINEF = pineapple(true); STAR = [scale2x(star(false)), scale2x(star(true))]; } };
 
   return {
-    STAGES, stageOf, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts, icon,
+    STAGES, stageOf, dress, avatar, tone, scale2x, HAIRS, SKINS, avCode, avParts, icon, pineArt,
     /* 下面這些圖都已經是兩倍細的版本：avatar 80×80、coin 18×18、pine 22×30、star 14×14 */
     get coin(){ ensure(); return COIN; }, get pine(){ ensure(); return PINE; }, get pineFace(){ ensure(); return PINEF; }, get star(){ ensure(); return STAR; },
     /* 給畫面用的角色頭像：放大 k 倍的 canvas 元素 */
     portrait(lv, bank, k, opt){
       opt = opt || {};
-      const d = dress(stageOf(lv), bank >= 1e9, opt.a), src = avatar(d, {face: opt.face || 'n'});
+      const wr = opt.wr != null && opt.wr >= 0 ? opt.wr : -1;
+      const d = wr >= 0 ? dress(Math.min(wr, 13), wr === 14, opt.a) : dress(stageOf(lv), bank >= 1e9, opt.a), src = avatar(d, {face: opt.face || 'n'});
       /* 畫布用兩倍細的解析度，CSS 尺寸還是 40k */
       const cv = document.createElement('canvas'); cv.className = 'pxa'; cv.style.width = cv.style.height = 40 * k + 'px';
       k *= 2; cv.width = 40 * k; cv.height = 40 * k;
