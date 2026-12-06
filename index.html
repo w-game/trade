@@ -1934,8 +1934,8 @@ async function top1Name(){ try { const j = await LB.call('/rank'); const r = (j.
 /* ---------------- 休息時間：這段時間打開遊戲只看到公告 ----------------
    時間和文字都可以從 version.json 的 close 改，不用重新上版 */
 const CLOSED = {
-  cfg: {from: '2026-12-07T01:00:00+08:00', to: '2026-12-07T10:00:00+08:00',
-        lines: ['這遊戲非常上頭，我也停不下來', '今天請早點睡覺，遊戲只開放到 1 點🥹', '順便閉關大改版，敬請期待', '預計 12/7 10:00 開放']},
+  cfg: {from: '2026-12-07T01:00:00+08:00', to: '2026-12-07T22:00:00+08:00',
+        lines: ['這遊戲非常上頭，我也停不下來', '今天請早點睡覺，遊戲只開放到 1 點🥹', '順便閉關大改版，敬請期待', '預計 12/7 22:00 開放']},
   on: false,
   now(){ const a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), t = Date.now(); return t >= a && t < b; },
   async check(){
@@ -2859,7 +2859,7 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   let m = store.get('mode', 'd'); if (m === 'i' && !i.length) m = 'd'; if (m === 'd' && !d.length && i.length) m = 'i';
   setMode(m);
   if (!d.length && !i.length){ $('go').disabled = true; $('goLobby').disabled = true; $('goLobby').textContent = '找不到關卡資料'; }
-  setTimeout(() => CLOSED.check(), 300);
+  setTimeout(() => CLOSED.check(), 300); setTimeout(() => UPD.check(), 1200);
   const it = META.settleInterrupted();
   if (it && PROF.dying) setTimeout(() => DEATH.check(), 900);
   else if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一千萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);
