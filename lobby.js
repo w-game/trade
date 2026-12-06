@@ -361,6 +361,7 @@ const LOBBY = {
     document.getElementById('lhLv').textContent = 'Lv ' + p.lv + '　' + L.title;
     document.getElementById('lhBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
     document.getElementById('lhBank').textContent = money(PROF.bank);
+    const nb = document.getElementById('lbNews'); if (nb) nb.hidden = !(typeof ADM !== 'undefined' && ADM.on());
     document.getElementById('lhOnline').textContent = NET.online ? '線上 ' + NET.count + ' 人' : NET.tried ? '沒連上，只看得到自己' : '連線中…';
     if (LOBBY.me){
       LOBBY.setLook(LOBBY.me, L);
