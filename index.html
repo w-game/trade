@@ -21,9 +21,9 @@
   --edge:#000; --line2:#4a4130;
   /* 像素框：3px 色框＋外圈黑邊，四個角缺一格 */
   --fc:var(--line2);
-  --frame:0 -3px 0 0 var(--fc),0 3px 0 0 var(--fc),-3px 0 0 0 var(--fc),3px 0 0 0 var(--fc),0 -6px 0 0 #000,0 6px 0 0 #000,-6px 0 0 0 #000,6px 0 0 0 #000,-3px -3px 0 0 #000,3px -3px 0 0 #000,-3px 3px 0 0 #000,3px 3px 0 0 #000;
-  --btn:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 rgba(0,0,0,.38),inset 3px 3px 0 0 rgba(255,255,255,.2);
-  --btn-dn:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset 3px 3px 0 0 rgba(0,0,0,.38);
+  --frame:0 -2px 0 0 var(--fc),0 2px 0 0 var(--fc),-2px 0 0 0 var(--fc),2px 0 0 0 var(--fc),0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,-2px -2px 0 0 #000,2px -2px 0 0 #000,-2px 2px 0 0 #000,2px 2px 0 0 #000;
+  --btn:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),inset -2px -2px 0 0 rgba(0,0,0,.38),inset 2px 2px 0 0 rgba(255,255,255,.2);
+  --btn-dn:0 -2px 0 0 var(--edge),0 2px 0 0 var(--edge),-2px 0 0 0 var(--edge),2px 0 0 0 var(--edge),inset 2px 2px 0 0 rgba(0,0,0,.38);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -330,7 +330,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .chips button:hover,.tabs button:hover,.lh-r button:hover,.emo button:hover,.go2:hover,.btn-o:hover{background:#3a3222;color:var(--gold2)}
 .tabs button[aria-pressed=true],.ctl .play[aria-pressed=true]{background:#4a3a12;color:var(--gold2)}
 .mode{background:#1d1910;padding:12px 14px}
-.mode[aria-pressed=true]{background:#3d3010;box-shadow:0 -3px 0 0 var(--gold),0 3px 0 0 var(--gold),-3px 0 0 0 var(--gold),3px 0 0 0 var(--gold),inset 3px 3px 0 0 rgba(255,255,255,.12)}
+.mode[aria-pressed=true]{background:#3d3010;box-shadow:0 -2px 0 0 var(--gold),0 2px 0 0 var(--gold),-2px 0 0 0 var(--gold),2px 0 0 0 var(--gold),inset 2px 2px 0 0 rgba(255,255,255,.12)}
 .b-buy{background:var(--up)} .b-sell{background:var(--down)}
 .b-buy,.b-sell{text-shadow:2px 2px 0 rgba(0,0,0,.45)}
 .go{padding:14px;font-size:24px;letter-spacing:.12em;text-shadow:2px 2px 0 #ffe9a6}
@@ -338,7 +338,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .seg{border:0;box-shadow:var(--btn);background:#1d1910}
 .seg button[aria-pressed=true]{background:#4a3a12}
 /* 輸入框 */
-.start input[type=text],.qty input{border:0!important;background:#0b0a07;box-shadow:0 -3px 0 0 var(--line2),0 3px 0 0 var(--line2),-3px 0 0 0 var(--line2),3px 0 0 0 var(--line2),inset 3px 3px 0 0 rgba(0,0,0,.6)}
+.start input[type=text],.qty input{border:0!important;background:#0b0a07;box-shadow:0 -2px 0 0 var(--line2),0 2px 0 0 var(--line2),-2px 0 0 0 var(--line2),2px 0 0 0 var(--line2),inset 2px 2px 0 0 rgba(0,0,0,.6)}
 .start input[type=text]{font-size:24px;padding:10px 12px}
 .chk input{accent-color:var(--gold)}
 /* 面板 */
@@ -351,10 +351,10 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 #pcAv canvas{margin:-6px auto -4px}
 .ov{backdrop-filter:none;background:rgba(8,7,4,.82) repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 4px)}
 #toast{border:0;--fc:var(--gold);box-shadow:var(--frame);background:var(--panel2)}
-.side{border-left:3px solid #000}
-.bar{border-bottom:3px solid #000}
-.box{border-bottom:3px solid #000}
-.hint{border-top:3px solid #000;border-left:6px solid var(--gold)}
+.side{border-left:2px solid #000}
+.bar{border-bottom:2px solid #000}
+.box{border-bottom:2px solid #000}
+.hint{border-top:2px solid #000;border-left:4px solid var(--gold)}
 .prog,.xp{height:8px;background:#0b0a07;box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000;overflow:hidden}
 .prog i,.xp i{background:repeating-linear-gradient(90deg,var(--gold) 0 6px,var(--gold2) 6px 8px);box-shadow:inset 0 -2px 0 #c98a12}
 .xp.big{height:12px}
@@ -367,14 +367,14 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .lb .who canvas{flex:none;margin:-10px 0 -8px -6px}
 /* 首頁 */
 #heroCv{opacity:.42}
-.home-shade{background:linear-gradient(180deg,rgba(18,16,11,.2) 0%,rgba(18,16,11,.86) 58%,var(--ink) 100%),repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 3px,transparent 3px 6px)}
-.hero h1{line-height:1.18;text-shadow:6px 6px 0 #000}
+.home-shade{background:linear-gradient(180deg,rgba(18,16,11,.2) 0%,rgba(18,16,11,.86) 58%,var(--ink) 100%),repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)}
+.hero h1{line-height:1.18;text-shadow:4px 4px 0 #000}
 .hero h1 span:last-child{color:var(--gold2)}
-.hero .who{border-bottom:6px solid var(--gold);letter-spacing:.4em;text-shadow:3px 3px 0 #000}
-.rules{border-top:3px dashed var(--line2)}
+.hero .who{border-bottom:4px solid var(--gold);letter-spacing:.4em;text-shadow:3px 3px 0 #000}
+.rules{border-top:2px dashed var(--line2)}
 .rules b{color:var(--gold2)}
-.board{border-top:3px dashed var(--line2)}
-.me-look{display:flex;gap:12px;align-items:flex-end;margin:-6px 0 14px;padding-bottom:12px;border-bottom:3px dashed var(--line2)}
+.board{border-top:2px dashed var(--line2)}
+.me-look{display:flex;gap:12px;align-items:flex-end;margin:-6px 0 14px;padding-bottom:12px;border-bottom:2px dashed var(--line2)}
 .me-look canvas{flex:none;margin:-14px 0 -6px -8px}
 .me-look b{display:block;color:var(--gold2);font-size:16px}
 .me-look span{display:block;font-size:12px;color:var(--dim);line-height:1.6}
@@ -383,10 +383,10 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .acts button{font-size:24px;height:54px}
 .tag .q{text-shadow:2px 2px 0 #000}
 .tag .lg i{height:4px}
-#count{background:rgba(8,7,4,.72) repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 3px,transparent 3px 6px);text-shadow:10px 10px 0 #000}
+#count{background:rgba(8,7,4,.72) repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 4px);text-shadow:6px 6px 0 #000}
 #count span{animation:pxcd .8s steps(5) both}
 @keyframes pxcd{from{transform:scale(1.6);opacity:0}30%{opacity:1;transform:scale(1)}to{transform:scale(1);opacity:.25}}
-.pop b{text-shadow:0 4px 0 #000,4px 0 0 #000,-4px 0 0 #000,0 -4px 0 #000,4px 4px 0 #000,-4px 4px 0 #000,4px -4px 0 #000,-4px -4px 0 #000;font-size:48px}
+.pop b{text-shadow:0 3px 0 #000,3px 0 0 #000,-3px 0 0 0 #000,0 -3px 0 #000,3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000;font-size:48px}
 .pop span{text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
 .pop.on{animation-timing-function:steps(18)}
 .stage.fl-up::after{box-shadow:inset 0 0 0 8px rgba(236,81,72,.85);animation:fl .5s steps(4)}
@@ -397,13 +397,13 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .eq-v.gain{animation:eqg .75s steps(4)}
 /* 大廳 */
 #lobbyCv{image-rendering:pixelated;image-rendering:crisp-edges}
-.ltag{border:0;background:rgba(18,16,11,.86);box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000;padding:1px 6px 2px}
-.ltag b{font-size:12px}
-.ltag span{font-size:12px}
+.ltag{border:0;background:rgba(18,16,11,.8);box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000;padding:0 5px;line-height:16px}
+.ltag b,.ltag span{display:inline;font-size:12px}
+.ltag span{margin-left:5px}
 .ltag.me{box-shadow:0 -2px 0 0 var(--gold),0 2px 0 0 var(--gold),-2px 0 0 0 var(--gold),2px 0 0 0 var(--gold)}
 .ltag.trade{box-shadow:0 -2px 0 0 var(--up),0 2px 0 0 var(--up),-2px 0 0 0 var(--up),2px 0 0 0 var(--up)}
-.lbub{border:0;font-size:16px;padding:2px 10px;box-shadow:0 -3px 0 0 #000,0 3px 0 0 #000,-3px 0 0 0 #000,3px 0 0 0 #000;transition:none}
-.lbub::after{content:"";position:absolute;left:50%;bottom:-9px;width:6px;height:6px;margin-left:-3px;background:var(--text);box-shadow:0 3px 0 0 #000,-3px 0 0 0 #000,3px 0 0 0 #000}
+.lbub{border:0;font-size:16px;padding:2px 10px;box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000;transition:none}
+.lbub::after{content:"";position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;background:var(--text);box-shadow:0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000}
 .lh{background:linear-gradient(180deg,rgba(13,11,7,.95),rgba(13,11,7,.7) 70%,rgba(13,11,7,0))}
 .lh-bank b{text-shadow:2px 2px 0 #000}
 .lf{background:linear-gradient(0deg,rgba(13,11,7,.96) 62%,rgba(13,11,7,0))}
@@ -424,7 +424,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .look.gold.on{background:#3d3010}
 #unlock{border:0;--fc:var(--gold);box-shadow:var(--frame);transition:top .3s steps(5)}
 #unlock i{box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000}
-.fin-meta{border-top:3px dashed var(--line2)}
+.fin-meta{border-top:2px dashed var(--line2)}
 .fin-meta .lvav{display:flex;align-items:center;gap:8px}
 @media (max-width:820px){
   .hero h1{font-size:48px;text-shadow:4px 4px 0 #000}
@@ -656,7 +656,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.0.0';
+const VER = '7.1.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -742,26 +742,30 @@ function fmtT(ep, i){
 }
 
 /* ---------------- K線圖（Canvas，像素風） ----------------
-   畫布用「1 個 CSS 像素 = 1 格」的解析度畫，再用 pixelated 放大到螢幕，
-   所以高解析度手機上看到的是一格一格的像素。均線用 Bresenham 一格一格點出來。 */
+   高解析度螢幕用「1 個 CSS 像素 = 2 格」畫（CHART_R），再用 pixelated 貼到螢幕，像素細但還是一格一格的。
+   座標都用 CSS 像素算，q() 對齊到畫布格子；均線用 Bresenham 在畫布格子上一格一格點出來。 */
 const COL = {up: '#ec5148', down: '#2aa66d', gold: '#f0b429', grid: 'rgba(163,154,132,.16)', axis: '#a39a84', text: '#f4ecd9'};
 const PXF = '"Cubic 11", "Microsoft JhengHei", sans-serif';
+const CHART_R = (window.devicePixelRatio || 1) >= 1.5 ? 2 : 1;
 function sizeCanvas(cv, ratio){
-  const r = ratio || 1, W = cv.clientWidth, H = cv.clientHeight, cw = Math.max(1, Math.round(W * r)), ch = Math.max(1, Math.round(H * r));
+  const r = ratio || CHART_R, W = cv.clientWidth, H = cv.clientHeight, cw = Math.max(1, Math.round(W * r)), ch = Math.max(1, Math.round(H * r));
   if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
-  const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cw, ch); x.imageSmoothingEnabled = false;
-  return {x, W: cw, H: ch, r};
+  const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cw, ch); x.setTransform(r, 0, 0, r, 0, 0); x.imageSmoothingEnabled = false;
+  return {x, W, H, r};
 }
-/* 一格一格的線（w 是粗細） */
+/* 一格一格的線：座標用 CSS 像素，w 是「畫布格子」的粗細 */
 function pxLine(x, x0, y0, x1, y1, w){
-  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const r = x.getTransform().a;
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+  x0 = Math.round(x0 * r); y0 = Math.round(y0 * r); x1 = Math.round(x1 * r); y1 = Math.round(y1 * r);
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, o = w >> 1;
   let e = dx + dy, n = 0;
   for (;;){
     x.fillRect(x0 - o, y0 - o, w, w);
-    if ((x0 === x1 && y0 === y1) || ++n > 4000) break;
+    if ((x0 === x1 && y0 === y1) || ++n > 8000) break;
     const e2 = 2 * e; if (e2 >= dy){ e += dy; x0 += sx; } if (e2 <= dx){ e += dx; y0 += sy; }
   }
+  x.restore();
 }
 function pxText(x, t, tx, ty, col, shadow){
   tx = Math.round(tx); ty = Math.round(ty);
@@ -770,10 +774,10 @@ function pxText(x, t, tx, ty, col, shadow){
 }
 /* o: {from, to, gap, marks, avg, panels, dates, signals, bare, ratio} */
 function drawChart(cv, ep, o){
-  const {x, W, H} = sizeCanvas(cv, o.ratio);
+  const {x, W, H, r} = sizeCanvas(cv, o.ratio), u = 1 / r, q = v => Math.round(v * r) / r;
   if (W < 20 || H < 20) return;
   const bare = o.bare, axW = bare ? 0 : 52, from = o.from, to = o.to, n = to - from + 1 + (o.gap || 0);
-  const bw = (W - axW - 6) / n, X = i => Math.round((i - from) * bw + bw / 2 + 3);
+  const bw = (W - axW - 6) / n, X = i => q((i - from) * bw + bw / 2 + 3);
   const botPad = o.dates ? 18 : 4;
   const pT = bare ? 3 : o.panels ? 34 : 10, pH = o.panels ? (H - pT - botPad) * 0.66 : H - pT - botPad;
   const vT = pT + pH + 8, vH = o.panels ? (H - pT - botPad) * 0.13 : 0;
@@ -788,14 +792,14 @@ function drawChart(cv, ep, o){
     if (glo >= lo * 0.86 && ghi <= hi * 1.14){ lo = Math.min(lo, glo); hi = Math.max(hi, ghi); }
   }
   const pad = (hi - lo) * 0.07 || hi * 0.01; lo -= pad; hi += pad;
-  const Y = p => Math.round(pT + (hi - p) / (hi - lo) * pH);
+  const Y = p => q(pT + (hi - p) / (hi - lo) * pH);
 
   x.font = '12px ' + PXF; x.textBaseline = 'top';
   if (!bare){
     x.textAlign = 'left';
     for (let k = 0; k <= 4; k++){
       const p = lo + (hi - lo) * k / 4, y = Y(p);
-      x.fillStyle = COL.grid; for (let gx = 0; gx < W - axW; gx += 4) x.fillRect(gx, y, 2, 1);
+      x.fillStyle = COL.grid; for (let gx = 0; gx < W - axW; gx += 4) x.fillRect(gx, y, 2, u);
       pxText(x, fmtP(p), W - axW + 6, y - 6, COL.axis);
     }
   }
@@ -808,19 +812,19 @@ function drawChart(cv, ep, o){
     run(color, w);
   };
   if (!bare) ep.ma.forEach(m => line(m[0], m[1], 1));
-  const cw = Math.max(1, Math.round(Math.min(bw * 0.7, 12)));
+  const cw = Math.max(u, q(Math.min(bw * 0.7, 12))), ch = q(cw / 2);
   for (let i = from; i <= to; i++){
     const up = ep.c[i] >= ep.o[i], cx = X(i);
     x.fillStyle = up ? COL.up : COL.down;
-    const yh = Y(ep.h[i]), yl = Y(ep.l[i]); x.fillRect(cx, yh, 1, Math.max(1, yl - yh));
+    const yh = Y(ep.h[i]), yl = Y(ep.l[i]); x.fillRect(cx, yh, u, Math.max(u, yl - yh));
     const y1 = Y(Math.max(ep.o[i], ep.c[i])), y2 = Y(Math.min(ep.o[i], ep.c[i]));
-    x.fillRect(cx - (cw >> 1), y1, cw, Math.max(1, y2 - y1));
-    if (cw >= 5 && y2 - y1 >= 4){ x.fillStyle = up ? '#ff8a7a' : '#5fd39a'; x.fillRect(cx - (cw >> 1), y1, 1, y2 - y1); }
+    x.fillRect(cx - ch, y1, cw, Math.max(u, y2 - y1));
+    if (cw >= 4 && y2 - y1 >= 3){ x.fillStyle = up ? '#ff8a7a' : '#5fd39a'; x.fillRect(cx - ch, y1, u, y2 - y1); }
   }
-  if (ep.g) line(ep.g, COL.gold, bare ? 1 : 2, bare ? null : '#4a3608');
+  if (ep.g){ const gw = bare ? 1 : Math.max(2, Math.round(1.5 * r)); line(ep.g, COL.gold, gw, bare ? null : '#4a3608'); }
   if (o.avg){
     const ya = Y(o.avg); x.fillStyle = 'rgba(244,236,217,.8)';
-    for (let gx = 0; gx < W - axW; gx += 6) x.fillRect(gx, ya, 3, 1);
+    for (let gx = 0; gx < W - axW; gx += 6) x.fillRect(gx, ya, 3, u);
   }
   if (o.signals){
     for (let i = Math.max(from, 1); i <= to; i++){
@@ -851,14 +855,14 @@ function drawChart(cv, ep, o){
     let vm = 0; for (let i = from; i <= to; i++) if (ep.q[i] > vm) vm = ep.q[i];
     for (let i = from; i <= to; i++){
       x.fillStyle = ep.c[i] >= ep.o[i] ? 'rgba(236,81,72,.65)' : 'rgba(42,166,109,.65)';
-      const h = vm ? Math.round(ep.q[i] / vm * vH) : 0; x.fillRect(X(i) - (cw >> 1), Math.round(vT + vH) - h, cw, h);
+      const h = vm ? q(ep.q[i] / vm * vH) : 0; x.fillRect(X(i) - ch, q(vT + vH) - h, cw, h);
     }
     let mm = 1e-9; for (let i = from; i <= to; i++) mm = Math.max(mm, Math.abs(ep.hist[i]), Math.abs(ep.dif[i]), Math.abs(ep.dea[i]));
-    const MY = v => Math.round(mT + mH / 2 - v / mm * (mH / 2 - 2));
-    x.fillStyle = COL.grid; for (let gx = 0; gx < W - axW; gx += 4) x.fillRect(gx, MY(0), 2, 1);
+    const MY = v => q(mT + mH / 2 - v / mm * (mH / 2 - 2));
+    x.fillStyle = COL.grid; for (let gx = 0; gx < W - axW; gx += 4) x.fillRect(gx, MY(0), 2, u);
     for (let i = from; i <= to; i++){
       const v = ep.hist[i]; x.fillStyle = v >= 0 ? 'rgba(236,81,72,.8)' : 'rgba(42,166,109,.8)';
-      x.fillRect(X(i) - (cw >> 1), Math.min(MY(0), MY(v)), cw, Math.max(1, Math.abs(MY(v) - MY(0))));
+      x.fillRect(X(i) - ch, Math.min(MY(0), MY(v)), cw, Math.max(u, Math.abs(MY(v) - MY(0))));
     }
     const l2 = (arr, c) => { x.fillStyle = c; for (let i = from + 1; i <= to; i++) pxLine(x, X(i - 1), MY(arr[i - 1]), X(i), MY(arr[i]), 1); };
     l2(ep.dif, '#f0b429'); l2(ep.dea, '#8fb8ff');
@@ -984,17 +988,17 @@ const FX = {
       const a = p.kind === 'ring' ? 1 - k : k > .7 ? (1 - k) / .3 : 1; x.globalAlpha = Math.ceil(a * 4) / 4;
       const px = Math.round(p.x), py = Math.round(p.y);
       if (p.kind === 'ring'){
-        const e = 1 - Math.pow(1 - k, 3), r = Math.max(2, p.r0 + (p.r1 - p.r0) * e), s = k < .5 ? 3 : 2, steps = Math.max(8, Math.round(r * 6.2832 / (s * 2)));
+        const e = 1 - Math.pow(1 - k, 3), r = Math.max(2, p.r0 + (p.r1 - p.r0) * e), s = k < .5 ? 2 : 1.5, steps = Math.max(8, Math.round(r * 6.2832 / (s * 2)));
         x.fillStyle = p.color;
         for (let i = 0; i < steps; i++){ const t = i / steps * 6.2832; x.fillRect(Math.round(px + Math.cos(t) * r) - 1, Math.round(py + Math.sin(t) * r) - 1, s, s); }
       } else if (p.kind === 'spark'){
         const s = Math.max(2, Math.round(p.size)); x.fillStyle = p.color;
         x.fillRect(px, py, s, s); x.globalAlpha *= .5; x.fillRect(Math.round(p.x - p.vx * .03), Math.round(p.y - p.vy * .03), s, s);
       } else if (p.kind === 'coin'){
-        const F = PX.coin, idx = [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(Math.abs(p.rot) * 2) % 8], z = p.size > 6.5 ? 3 : 2;
-        x.drawImage(F[idx], px - 4 * z, py - 4 * z, 9 * z, 9 * z);
+        const F = PX.coin, idx = [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(Math.abs(p.rot) * 2) % 8], z = p.size > 6.5 ? 2 : 1.5;
+        x.drawImage(F[idx], px - 4.5 * z, py - 4.5 * z, 9 * z, 9 * z);
       } else if (p.kind === 'emoji'){
-        const z = p.size > 30 ? 3 : 2; x.drawImage(PX.pineFace, px - 5 * z, py - 7 * z, 11 * z, 15 * z);
+        const z = p.size > 30 ? 2.5 : 2; x.drawImage(PX.pineFace, px - 5.5 * z, py - 7.5 * z, 11 * z, 15 * z);
       } else if (p.kind === 'shard'){
         const s = Math.max(3, Math.round(p.size / 2)) & ~1; x.fillStyle = '#000'; x.fillRect(px - 1, py - 1, s + 2, s + 2); x.fillStyle = p.color; x.fillRect(px, py, s, s);
       } else if (p.kind === 'rays'){
@@ -1439,7 +1443,7 @@ const hero = {
     hero.t = setInterval(() => { hero.i++; if (hero.i >= hero.ep.n) hero.i = hero.ep.lead; hero.draw(); }, 420);
   },
   stop(){ clearInterval(hero.t); hero.t = null; },
-  draw(){ if ($('home').hidden) return; const cv = $('heroCv'), n = Math.max(30, Math.floor(cv.clientWidth / 16)); drawChart(cv, hero.ep, {from: Math.max(0, hero.i - n), to: hero.i, gap: 6, bare: true, ratio: 1 / 4}); }
+  draw(){ if ($('home').hidden) return; const cv = $('heroCv'), n = Math.max(40, Math.floor(cv.clientWidth / 11)); drawChart(cv, hero.ep, {from: Math.max(0, hero.i - n), to: hero.i, gap: 6, bare: true, ratio: CHART_R / 3}); }
 };
 
 /* ---------------- 事件 ---------------- */

@@ -200,12 +200,30 @@ const PX = (() => {
     return g.canvas();
   }
 
+  /* Scale2x（EPX）：把像素圖放大兩倍，斜邊自動補圓，看起來細一倍又保有像素感 */
+  function scale2x(src){
+    const w = src.width, h = src.height, sx = src.getContext('2d').getImageData(0, 0, w, h), a = new Uint32Array(sx.data.buffer);
+    const out = document.createElement('canvas'); out.width = w * 2; out.height = h * 2;
+    const ox = out.getContext('2d'), od = ox.createImageData(w * 2, h * 2), o = new Uint32Array(od.data.buffer), W2 = w * 2;
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : a[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const P = a[y * w + x], A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+      let p1 = P, p2 = P, p3 = P, p4 = P;
+      if (C === A && C !== D && A !== B) p1 = A;
+      if (A === B && A !== C && B !== D) p2 = B;
+      if (D === C && D !== B && C !== A) p3 = C;
+      if (B === D && B !== A && D !== C) p4 = D;
+      const k = y * 2 * W2 + x * 2; o[k] = p1; o[k + 1] = p2; o[k + W2] = p3; o[k + W2 + 1] = p4;
+    }
+    ox.putImageData(od, 0, 0); return out;
+  }
+
   const cache = new Map();
   function avatar(d, pose){
     pose = pose || {};
     const key = d.sig + '|' + (pose.f || 0) + (pose.arm || 'n') + (pose.hx || 0) + (pose.hy || 0) + (pose.back ? 'b' : '') + (pose.face || 'n') + (pose.wing ? 'w' : '');
     let cv = cache.get(key);
-    if (!cv){ cv = drawAvatar(d, pose); if (cache.size > 900) cache.clear(); cache.set(key, cv); }
+    if (!cv){ cv = scale2x(drawAvatar(d, pose)); if (cache.size > 900) cache.clear(); cache.set(key, cv); }
     return cv;
   }
 
@@ -240,20 +258,23 @@ const PX = (() => {
     g.p(c, c, '#ffffff', true); return g.canvas();
   }
   let COIN = null, PINE = null, PINEF = null, STAR = null;
-  const ensure = () => { if (!COIN){ COIN = coinFrames(); PINE = pineapple(false); PINEF = pineapple(true); STAR = [star(false), star(true)]; } };
+  const ensure = () => { if (!COIN){ COIN = coinFrames().map(scale2x); PINE = scale2x(pineapple(false)); PINEF = scale2x(pineapple(true)); STAR = [scale2x(star(false)), scale2x(star(true))]; } };
 
   return {
-    STAGES, stageOf, dress, avatar, tone,
+    STAGES, stageOf, dress, avatar, tone, scale2x,
+    /* 下面這些圖都已經是兩倍細的版本：avatar 80×80、coin 18×18、pine 22×30、star 14×14 */
     get coin(){ ensure(); return COIN; }, get pine(){ ensure(); return PINE; }, get pineFace(){ ensure(); return PINEF; }, get star(){ ensure(); return STAR; },
     /* 給畫面用的角色頭像：放大 k 倍的 canvas 元素 */
     portrait(lv, bank, k, opt){
       opt = opt || {};
       const d = dress(stageOf(lv), bank >= 1e9), src = avatar(d, {face: opt.face || 'n'});
-      const cv = document.createElement('canvas'); cv.width = 40 * k; cv.height = 40 * k; cv.className = 'pxa';
-      const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+      /* 畫布用兩倍細的解析度，CSS 尺寸還是 40k */
+      const cv = document.createElement('canvas'); cv.className = 'pxa'; cv.style.width = cv.style.height = 40 * k + 'px';
+      k *= 2; cv.width = 40 * k; cv.height = 40 * k;
+      const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; k /= 2; x.scale(2, 2);
       if (opt.lock){
-        const t = document.createElement('canvas'); t.width = 40; t.height = 40; const tx = t.getContext('2d');
-        tx.drawImage(src, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3a3326'; tx.fillRect(0, 0, 40, 40);
+        const t = document.createElement('canvas'); t.width = 80; t.height = 80; const tx = t.getContext('2d');
+        tx.drawImage(src, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3a3326'; tx.fillRect(0, 0, 80, 80);
         x.drawImage(t, 0, 0, 40 * k, 40 * k);
       } else {
         if (d.stars || d.coins){ ensure(); x.drawImage(STAR[1], 4 * k, 12 * k, 7 * k, 7 * k); x.drawImage(STAR[0], 30 * k, 18 * k, 7 * k, 7 * k); }

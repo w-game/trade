@@ -33,7 +33,12 @@ const LOBBY = {
       if (!x) throw new Error('這台裝置畫不出大廳');
       try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('12px "Cubic 11"'), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
       LOBBY.cv = cv; LOBBY.x = x;
-      LOBBY.bg = LOBBY.paintBg(); LOBBY.rainbow = LOBBY.paintRainbow();
+      /* 背景先用 1 倍畫，再用 Scale2x 放大成兩倍細；招牌字和鳳梨雕像直接畫在兩倍圖上 */
+      const bg = LOBBY.bg = PX.scale2x(LOBBY.paintBg()), bx = bg.getContext('2d'), P2 = v => v * 2;
+      bx.imageSmoothingEnabled = false;
+      bx.font = '24px ' + LOBBY.FONT; bx.textBaseline = 'top'; bx.fillStyle = '#f0b429'; bx.fillText('交易區', P2(304 + LOBBY.PADX), P2(13 + LOBBY.PADY));
+      bx.drawImage(PX.pine, P2(250 - 11 + LOBBY.PADX), P2(84 - 40 + LOBBY.PADY), 44, 60);
+      LOBBY.rainbow = PX.scale2x(LOBBY.paintRainbow());
       let p = 150; for (let i = 0; i < 44; i++) LOBBY.candles.push(p = LOBBY.nextCandle(p));
       const me = LOBBY.me = LOBBY.makeAvatar('me');
       me.x = me.tx = clamp(+PROF.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); me.z = me.tz = clamp(+PROF.z || 3, LOBBY.BOUND.z0, LOBBY.BOUND.z1);
@@ -94,7 +99,6 @@ const LOBBY = {
     R(48, 52, 176, 13, '#1f1a12'); R(50, 53, 172, 11, '#0b0a07');
     /* 交易區招牌 */
     R(294, 8, 56, 22, '#1f1a12'); R(296, 10, 52, 18, '#0b0a07');
-    x.font = '12px ' + LOBBY.FONT; x.textBaseline = 'top'; x.fillStyle = '#f0b429'; x.fillText('交易區', 304, 13);
     /* 盆栽 */
     const plant = (px, py) => {
       R(px - 6, py - 8, 12, 8, '#8a4f2a'); R(px - 5, py - 8, 10, 2, '#a8653a'); R(px - 7, py - 9, 14, 2, '#6b3a1e');
@@ -107,7 +111,6 @@ const LOBBY = {
     /* 金鳳梨雕像 */
     const sx = 250, sy = 84;
     R(sx - 11, sy - 10, 22, 10, '#5b5246'); R(sx - 11, sy - 10, 22, 2, '#7a6f60'); R(sx - 12, sy - 1, 24, 2, '#3a3228');
-    x.imageSmoothingEnabled = false; x.drawImage(PX.pine, sx - 11, sy - 40, 22, 30);
     return cv;
   },
   /* 旺來之神頭上的彩虹光環 */
@@ -154,7 +157,7 @@ const LOBBY = {
   /* 螢幕座標 → 世界像素 */
   toWorld(ev){
     const r = LOBBY.cv.getBoundingClientRect();
-    return {x: LOBBY.camX + (ev.clientX - r.left) / r.width * LOBBY.cv.width, y: LOBBY.camY + (ev.clientY - r.top) / r.height * LOBBY.cv.height};
+    return {x: LOBBY.camX + (ev.clientX - r.left) / r.width * LOBBY.fit.vw, y: LOBBY.camY + (ev.clientY - r.top) / r.height * LOBBY.fit.vh};
   },
   tap(ev){
     if (!LOBBY.running) return;
@@ -265,36 +268,36 @@ const LOBBY = {
   },
   drawAvatar(av, now){
     const X = LOBBY.x, d = av.d, fx = LOBBY.wx(av.x), fy = LOBBY.wy(av.z);
-    const px = Math.round(fx - LOBBY.camX), py = Math.round(fy - LOBBY.camY);
+    const h2 = v => Math.round(v * 2) / 2, px = h2(fx - LOBBY.camX), py = h2(fy - LOBBY.camY);
     const {p, dy, rot, flip} = LOBBY.pose(av, now), spr = PX.avatar(d, p);
     /* 影子 */
     X.fillStyle = 'rgba(0,0,0,.32)'; X.fillRect(px - 5, py - 1, 10, 3); X.fillRect(px - 7, py, 14, 1);
     /* 彩虹光環、金幣（後半圈）畫在角色後面 */
-    if (d.rainbow && !rot){ X.globalAlpha = .75 + .25 * Math.sin(now / 300); X.drawImage(LOBBY.rainbow, px - 17, py - 40 + dy); X.globalAlpha = 1; }
+    if (d.rainbow && !rot){ X.globalAlpha = .75 + .25 * Math.sin(now / 300); X.drawImage(LOBBY.rainbow, px - 17, py - 40 + dy, 34, 18); X.globalAlpha = 1; }
     const coins = [];
     if (d.coins){ for (let i = 0; i < d.coins; i++){ const a = now / 650 + i * Math.PI * 2 / d.coins; coins.push({a, x: px + Math.cos(a) * 14, y: py - 13 + Math.sin(a) * 4, fr: Math.floor(now / 90 + i * 2) % 8}); } }
-    const coin = c => { const F = PX.coin, idx = [0, 1, 2, 3, 4, 3, 2, 1][c.fr]; X.drawImage(F[idx], Math.round(c.x - 4), Math.round(c.y - 4)); };
+    const coin = c => { const F = PX.coin, idx = [0, 1, 2, 3, 4, 3, 2, 1][c.fr]; X.drawImage(F[idx], h2(c.x - 4.5), h2(c.y - 4.5), 9, 9); };
     coins.filter(c => Math.sin(c.a) < 0).forEach(coin);
     if (rot){
-      X.save(); X.translate(px + 10, py - 3); X.rotate(flip ? Math.PI / 2 : -Math.PI / 2); X.drawImage(spr, -20, -37); X.restore();
+      X.save(); X.translate(px + 10, py - 3); X.rotate(flip ? Math.PI / 2 : -Math.PI / 2); X.drawImage(spr, -20, -37, 40, 40); X.restore();
     } else if (flip){
-      X.save(); X.translate(px, 0); X.scale(-1, 1); X.drawImage(spr, -20, py - 37 + dy); X.restore();
-    } else X.drawImage(spr, px - 20, py - 37 + dy);
+      X.save(); X.translate(px, 0); X.scale(-1, 1); X.drawImage(spr, -20, py - 37 + dy, 40, 40); X.restore();
+    } else X.drawImage(spr, px - 20, py - 37 + dy, 40, 40);
     coins.filter(c => Math.sin(c.a) >= 0).forEach(coin);
     /* 身邊的星光 */
     for (let i = 0; i < d.stars; i++){
       const a = now / 900 + i * Math.PI * 2 / d.stars, tw = (Math.floor(now / 160) + i) % 6;
       if (tw === 5) continue;
-      X.drawImage(PX.star[tw % 3 === 0 ? 1 : 0], Math.round(px + Math.cos(a) * 15 - 3), Math.round(py - 20 + Math.sin(a * 1.3) * 9 - 3 + dy));
+      X.drawImage(PX.star[tw % 3 === 0 ? 1 : 0], h2(px + Math.cos(a) * 15 - 3.5), h2(py - 20 + Math.sin(a * 1.3) * 9 - 3.5 + dy), 7, 7);
     }
     /* 鳳梨小跟班 */
     if (d.pet){
       const tx = fx - av.h * 14, ty = fy - 2;
       if (av.petX == null){ av.petX = tx; av.petY = ty; }
       av.petX += (tx - av.petX) * .08; av.petY += (ty - av.petY) * .08;
-      const bx = Math.round(av.petX - LOBBY.camX), by = Math.round(av.petY - LOBBY.camY - 6 + Math.sin(now / 260 + av.seed) * 2);
-      X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(Math.round(av.petX - LOBBY.camX) - 4, Math.round(av.petY - LOBBY.camY), 8, 2);
-      X.drawImage(PX.pineFace, bx - 5, by - 14);
+      const bx = h2(av.petX - LOBBY.camX), by = h2(av.petY - LOBBY.camY - 6 + Math.sin(now / 260 + av.seed) * 2);
+      X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(h2(av.petX - LOBBY.camX) - 4, h2(av.petY - LOBBY.camY), 8, 2);
+      X.drawImage(PX.pineFace, bx - 5.5, by - 15, 11, 15);
     }
     const top = {none: 14, cap: 12, headset: 5, tophat: 6, crown: 8, bigcrown: 1}[d.hat] || 10;
     return {sx: px, sy: py - 37 + dy + top - (d.rainbow ? 4 : 0)};
@@ -344,10 +347,11 @@ const LOBBY = {
     if (!r.width || !r.height) return false;
     const top = (document.querySelector('.lh') || {}).offsetHeight || 60, bot = (document.querySelector('.lf') || {}).offsetHeight || 140;
     const dw = r.width * dpr, dh = r.height * dpr, avail = Math.max(200, (r.height - top - bot) * dpr);
-    const k = Math.max(1, Math.floor(Math.min(avail / 200, dw / 220)));
-    const vw = Math.ceil(dw / k), vh = Math.ceil(dh / k);
-    if (cv.width !== vw || cv.height !== vh){ cv.width = vw; cv.height = vh; }
-    LOBBY.fit = {k, vw, vh, topW: top * dpr / k, botW: bot * dpr / k, css: r.width / vw, r};
+    /* z：一格世界像素要佔幾個裝置像素。畫布本身是世界的兩倍細，所以一格畫布像素佔 k＝z/2 個裝置像素 */
+    const z = Math.min(avail / 200, dw / 220), k = Math.max(1, Math.round(z / 2));
+    const cw = Math.ceil(dw / k), ch = Math.ceil(dh / k), vw = cw / 2, vh = ch / 2;
+    if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
+    LOBBY.fit = {k, vw, vh, topW: top * dpr / k / 2, botW: bot * dpr / k / 2, css: r.width / vw, r};
     return true;
   },
   frame(now){
@@ -355,7 +359,7 @@ const LOBBY = {
     LOBBY.raf = requestAnimationFrame(LOBBY.frame);
     if (!LOBBY.layout()) return;
     const X = LOBBY.x, F = LOBBY.fit, dt = Math.min(.05, (now - (LOBBY.last || now)) / 1000); LOBBY.last = now;
-    X.imageSmoothingEnabled = false;
+    X.setTransform(2, 0, 0, 2, 0, 0); X.imageSmoothingEnabled = false;
     const all = [LOBBY.me].concat(Array.from(LOBBY.peers.values()));
     all.forEach(av => {
       const dx = av.tx - av.x, dz = av.tz - av.z, dist = Math.hypot(dx, dz);
@@ -376,7 +380,7 @@ const LOBBY = {
     LOBBY.camX = cx; LOBBY.camY = cy;
     const ox = Math.round(cx), oy = Math.round(cy);
     X.fillStyle = '#0d0b07'; X.fillRect(0, 0, F.vw, F.vh);
-    X.drawImage(LOBBY.bg, -ox - LOBBY.PADX, -oy - LOBBY.PADY);
+    X.drawImage(LOBBY.bg, -ox - LOBBY.PADX, -oy - LOBBY.PADY, LOBBY.bg.width / 2, LOBBY.bg.height / 2);
     const cxr = LOBBY.camX; LOBBY.camX = ox; LOBBY.camY = oy;
     LOBBY.drawScreen(now);
     /* 桌子和角色照前後順序畫 */
@@ -388,7 +392,7 @@ const LOBBY = {
       const av = it.av, s = LOBBY.drawAvatar(av, now), css = F.css;
       const tx = (s.sx) * css, ty = (s.sy) * css, vis = s.sx > -40 && s.sx < F.vw + 40;
       av.tag.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) translate(-50%,-100%)'; av.tag.style.display = vis ? '' : 'none';
-      av.bub.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + (ty - 46).toFixed(1) + 'px) translate(-50%,-100%)';
+      av.bub.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + (ty - 28).toFixed(1) + 'px) translate(-50%,-100%)';
     });
     LOBBY.camX = cxr;
   },
