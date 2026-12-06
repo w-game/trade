@@ -1,4 +1,4 @@
-# 旺來交易挑戰賽 v7.9.0（像素版）
+# 旺來交易挑戰賽 v7.9.1（像素版）
 
 舊版（Streamlit）的重寫版。純 HTML＋JS，沒有框架、沒有伺服器也能玩。
 
@@ -16,6 +16,7 @@
 | `pixel.js` | 像素美術：角色（14 階外觀＋十億金裝）、金幣、鳳梨、星星。全部用程式一格一格畫，沒有圖檔；畫完用 Scale2x 放大成兩倍細，斜邊比較圓 |
 | `meta.js` | 身價（資金帶著走）、等級、成就、連線（大廳在場名單、觀戰） |
 | `lobby.js` | 2D 像素小廣場大廳（走路、表情、點人看盤）。地板、石牆、壁燈、時鐘、盆栽、鳳梨雕像、交易桌都是程式用兩倍細的解析度畫的 |
+| `og.png`、`favicon.png`、`apple-touch-icon.png` | 分享網址時的縮圖（1200×630 像素風）、網站小圖示。換縮圖後把 `index.html` 裡 `og.png?v=` 的數字加 1，LINE／FB 才會抓新的 |
 | `fonts/Cubic_11.woff2` | 俐方體 11 號像素字型（作者 ACh-K，SIL Open Font License 1.1，授權全文在 `fonts/Cubic_11-OFL.txt`） |
 | `data/daily/` | 波段場關卡：日K＋生命線，300 關（其中 75 關是崩跌盤），從 `wanglai-db` 切出來的 |
 | `data/intra/` | 當沖場關卡：5分K。線上版由 GitHub 排程每個交易日自動補；本機要先跑一次 `build_intraday.bat` |

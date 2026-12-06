@@ -4,10 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>旺來交易挑戰賽</title>
-<meta name="description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，資金帶著走，滾到十億。">
+<meta name="description" content="台股名稱遮起來，不看基本面，純粹用K線判斷走勢。一千萬起跑，往億萬富翁邁進。">
 <meta property="og:title" content="旺來交易挑戰賽">
-<meta property="og:description" content="遮住股名的台股歷史K線，一根一根走。一千萬起跑，資金帶著走，滾到十億。">
+<meta property="og:description" content="台股名稱遮起來，不看基本面，純粹用K線判斷走勢。一千萬起跑，往億萬富翁邁進。">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="旺來交易挑戰賽">
+<meta property="og:url" content="https://w-game.github.io/trade/">
+<meta property="og:image" content="https://w-game.github.io/trade/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="旺來交易挑戰賽：股名遮住，只看K線，一千萬滾到十億">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://w-game.github.io/trade/og.png?v=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#12100b">
 <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -771,9 +781,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.9.0"></script>
-<script src="meta.js?v=7.9.0"></script>
-<script src="lobby.js?v=7.9.0"></script>
+<script src="pixel.js?v=7.9.1"></script>
+<script src="meta.js?v=7.9.1"></script>
+<script src="lobby.js?v=7.9.1"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -781,7 +791,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.9.0';
+const VER = '7.9.1';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
