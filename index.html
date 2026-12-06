@@ -673,7 +673,7 @@ button.look:hover{background:#3a3222}
         <button type="button" id="speed">1x</button>
       </div>
       <button type="button" class="settle" id="settle">結算本關</button>
-      <div class="keys">鍵盤：B 買　S 賣　C 平倉　空白鍵 暫停　→ 下一根</div>
+      <div class="keys">鍵盤：B 買　S 賣　C 平倉　空白鍵 暫停　→ 下一根。回補、賣出會整筆平掉</div>
     </div>
     <div class="log" id="log"><div class="none">還沒有交易</div></div>
   </aside>
@@ -780,9 +780,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.9.1"></script>
-<script src="meta.js?v=7.9.1"></script>
-<script src="lobby.js?v=7.9.1"></script>
+<script src="pixel.js?v=7.9.2"></script>
+<script src="meta.js?v=7.9.2"></script>
+<script src="lobby.js?v=7.9.2"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -790,7 +790,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.9.1';
+const VER = '7.9.2';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -2003,8 +2003,18 @@ $('lbHome').onclick = goHome;
 $('pcClose').onclick = () => { $('peerCard').hidden = true; };
 $('watchClose').onclick = () => WATCH.close();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { if (!b.disabled) setMode(b.dataset.m); });
-$('buy').onclick = () => order(1, qtyVal());
-$('sell').onclick = () => order(-1, qtyVal());
+/* 買賣鈕：手上有反向部位時就是「回補／賣出」，一律整筆平掉（不看張數欄）；
+   平倉後 0.7 秒內不接受下一下，避免連點兩下又開了新倉 */
+function tradeBtn(side){
+  if (!G) return;
+  const now = performance.now();
+  if (now < (G.closeLock || 0)) return;
+  if (G.pos && Math.sign(G.pos) !== side){
+    if (order(side, Math.abs(G.pos) / 1000, true)) G.closeLock = now + 700;
+  } else order(side, qtyVal());
+}
+$('buy').onclick = () => tradeBtn(1);
+$('sell').onclick = () => tradeBtn(-1);
 $('flat').onclick = () => { if (G && G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true); };
 $('qm').onclick = () => { const v = qtyVal(); setQty(v - (v > 100 ? 10 : v > 20 ? 5 : 1)); };
 $('qp').onclick = () => { const v = qtyVal(); setQty(v + (v >= 100 ? 10 : v >= 20 ? 5 : 1)); };
@@ -2035,8 +2045,8 @@ document.addEventListener('keydown', e => {
   if (!$('rev').hidden){ if (e.key === 'Enter') nextAfterReveal(); return; }
   if (!$('fin').hidden || G.busy) return;
   const k = e.key.toLowerCase();
-  if (k === 'b') order(1, qtyVal());
-  else if (k === 's') order(-1, qtyVal());
+  if (k === 'b') tradeBtn(1);
+  else if (k === 's') tradeBtn(-1);
   else if (k === 'c'){ if (G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true); }
   else if (k === ' '){ e.preventDefault(); setPlaying(!G.playing); }
   else if (k === 'arrowright'){ setPlaying(false); tick(); }
