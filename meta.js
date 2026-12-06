@@ -173,7 +173,7 @@ function openAchWall(){
 
 /* ---------------- 連線：大廳在場名單、表情、觀戰 ---------------- */
 const NET = {
-  peers: new Map(), count: 0, watch: null, watchKey: '', timer: null, fails: 0, online: false, tried: false,
+  peers: new Map(), count: 0, watch: null, watchKey: '', timer: null, fails: 0, online: false, tried: false, watchers: 0,
   st: 'l', emote: null, es: 0, busy: false,
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
@@ -195,12 +195,16 @@ const NET = {
       (j.peers || []).slice(0, 80).forEach(o => { if (!o || !o.p || typeof o.k !== 'string') return; seen.add(o.k); NET.peers.set(o.k, o.p); o.p._t = now; });
       Array.from(NET.peers.keys()).forEach(k => { if (!seen.has(k)) NET.peers.delete(k); });
       NET.count = +j.n || 1; NET.watch = j.watch || null;
-    } catch (_) { if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; } }
+      /* 有幾個人正在看我的盤（只有交易中才有意義） */
+      const wn = NET.st === 't' ? (+j.watchers || 0) : 0;
+      if (wn > NET.watchers && G) toast(wn === 1 ? '有人來看你的盤了' : '現在有 ' + wn + ' 個人在看你的盤');
+      NET.watchers = wn; if (G && wn > (G.maxEye || 0)) G.maxEye = wn;
+    } catch (_) { if (++NET.fails > 2){ NET.online = false; NET.peers.clear(); NET.watch = null; NET.watchers = 0; } }
     NET.busy = false; NET.tried = true;
-    try { if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
+    try { paintEye(); if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
   },
   start(){ if (NET.timer) return; NET.beat(); NET.timer = setInterval(NET.beat, 1500); },
-  stop(){ clearInterval(NET.timer); NET.timer = null; NET.peers.clear(); NET.watch = null; }
+  stop(){ clearInterval(NET.timer); NET.timer = null; NET.peers.clear(); NET.watch = null; NET.watchers = 0; }
 };
 
 const WATCH = {

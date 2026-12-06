@@ -253,6 +253,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
 /* ---------- 觀戰 ---------- */
 #watch{position:fixed;inset:0;display:grid;grid-template-rows:46px minmax(0,1fr) auto;background:var(--ink);z-index:6}
 #watch .bar{grid-column:auto}
+.eye{font-size:12.5px;color:#fff;background:var(--up);border-radius:999px;padding:1px 10px;white-space:nowrap}
 .watch-live{font-size:12.5px;color:#fff;background:var(--up);border-radius:999px;padding:1px 10px}
 #watchCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .winfo{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel);font-size:14px;color:var(--dim);min-height:44px}
@@ -361,6 +362,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
   <header class="bar">
     <span class="brand">旺來交易挑戰賽</span>
     <span class="rd" id="rd">第 1 / 3 關</span>
+    <span class="eye" id="eye" hidden></span>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <span class="left num" id="left"></span>
     <button type="button" class="quit" id="snd" aria-pressed="true">音效開</button>
@@ -514,7 +516,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '6.0.0';
+const VER = '6.1.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1118,7 +1120,8 @@ function finish(busted){
     const s1 = document.createElement('span'); s1.className = cls(r.me); s1.textContent = '　' + sgn(r.me) + '%（' + smoney(r.pf) + '）'; d.appendChild(s1);
     rs.appendChild(d);
   });
-  $('finLine').textContent = '共 ' + s.trades + ' 筆交易' + (s.trades ? '，' + s.wins + ' 筆賺錢' : '') + '，交易成本 ' + money(G.costs) + '。';
+  $('finLine').textContent = '共 ' + s.trades + ' 筆交易' + (s.trades ? '，' + s.wins + ' 筆賺錢' : '') + '，交易成本 ' + money(G.costs) + '。' + (G.maxEye ? '這場最多同時有 ' + G.maxEye + ' 個人在看。' : '');
+  NET.watchers = 0; paintEye();
   /* 身價、經驗、成就 */
   const fm = $('finMeta'); fm.textContent = '';
   const line = (t, v, c) => { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); if (v != null){ const b = document.createElement('b'); b.textContent = v; if (c) b.className = c; d.appendChild(b); } fm.appendChild(d); return d; };
@@ -1138,6 +1141,8 @@ function shareText(){
   const url = /^https?:/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';
   return '我在旺來交易挑戰賽（' + MODE_NAME[r.m] + '）這場報酬 ' + sgn(r.roi) + '%，身價滾到 ' + money(r.bank) + '。換你試試。' + url;
 }
+/* 操盤室上方的「幾個人在看」 */
+function paintEye(){ const e = $('eye'), n = G && NET.st === 't' ? NET.watchers : 0; e.hidden = !n; if (n) e.textContent = n + ' 人在看'; }
 /* 打完或離開之後回去的地方：從大廳進來的回大廳，其他回首頁 */
 function goHub(){
   if (G){ clearInterval(G.timer); }
@@ -1185,7 +1190,7 @@ function newGame(){
   hero.stop(); LOBBY.pause(); $('lobby').hidden = true; $('home').hidden = true; $('peerCard').hidden = true;
   G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: PROF.bank, s0: PROF.bank, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
        ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null, openI: 0, openAbove: false};
-  META.onGameStart(); NET.st = 't'; NET.start();
+  META.onGameStart(); NET.st = 't'; NET.watchers = 0; paintEye(); NET.start();
   $('speed').textContent = SPEEDS[G.speed][1];
   $('fin').hidden = true;
   startRound();
