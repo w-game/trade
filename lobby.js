@@ -1,199 +1,148 @@
 'use strict';
 /* =====================================================================
-   lobby.js — 3D 小廣場大廳（three.js r128）
-   角色：RobotExpressive（CC0，Tomás Laulhé / Don McCurdy，取自 mrdoob/three.js）
-   地板、石牆：旺來 CC0 素材庫的 wood_parquet_wicker、stone_blocks
+   lobby.js — 2D 像素小廣場大廳
+   世界是 400×264 的像素畫布，放大成整數倍貼滿螢幕（image-rendering: pixelated）。
+   角色、地板、石牆、交易桌全部是程式畫的像素圖（pixel.js），不載圖檔。
+   連線用的座標沿用舊版單位：x −11.5~11.5、z −5.6~7.6。
    只能比表情，沒有打字聊天。
    ===================================================================== */
 const EMOTES = [
-  {anim: 'Wave',     label: '揮手', say: '嗨！'},
-  {anim: 'ThumbsUp', label: '讚',   say: '讚啦'},
-  {anim: 'Dance',    label: '跳舞', say: '♪ ♪ ♪'},
-  {anim: 'Jump',     label: '跳',   say: '挖呼！', face: 'Surprised'},
-  {anim: 'Yes',      label: '點頭', say: '對對對'},
-  {anim: 'No',       label: '搖頭', say: '不不不'},
-  {anim: 'Punch',    label: '出拳', say: '衝啊',   face: 'Angry'},
-  {anim: 'Death',    label: '倒地', say: '哇～',   face: 'Sad'}
+  {id: 'wave',  label: '揮手', say: '嗨！',    ms: 1500},
+  {id: 'thumb', label: '讚',   say: '讚啦',    ms: 1300},
+  {id: 'dance', label: '跳舞', say: '♪ ♪ ♪',  ms: 2400},
+  {id: 'jump',  label: '跳',   say: '挖呼！',  ms: 1150},
+  {id: 'yes',   label: '點頭', say: '對對對',  ms: 1300},
+  {id: 'no',    label: '搖頭', say: '不不不',  ms: 1300},
+  {id: 'punch', label: '出拳', say: '衝啊',    ms: 1250},
+  {id: 'down',  label: '倒地', say: '哇～',    ms: 2300}
 ];
 const LOBBY = {
-  ok: false, failed: false, loading: null, running: false, raf: 0, hatDy: .6, tall: false, camX: 0,
-  scene: null, camera: null, renderer: null, clock: null, gltf: null, base: 1,
-  me: null, peers: new Map(), picks: [], floor: null, board: null, boardN: -1,
+  ok: false, failed: false, loading: null, running: false, raf: 0, last: 0,
+  W: 400, H: 264, PADX: 220, PADY: 160, cv: null, x: null, bg: null, rainbow: null, camX: 0, camY: 0, fit: null,
+  me: null, peers: new Map(), boardN: 1, candles: [], candleT: 0,
   BOUND: {x0: -11.5, x1: 11.5, z0: -5.6, z1: 7.6},
   DESKS: [[5.2, -4.6], [7.6, -4.6], [10, -4.6], [5.2, -2.2], [7.6, -2.2], [10, -2.2]],
+  FONT: '"Cubic 11", "Microsoft JhengHei", sans-serif',
+  wx: x => 200 + x * 16,
+  wy: z => 160 + z * 12,
 
   load(){
     if (LOBBY.loading) return LOBBY.loading;
     LOBBY.loading = (async () => {
-      const cv = document.getElementById('lobbyCv');
-      const probe = document.createElement('canvas');
-      if (!(probe.getContext('webgl') || probe.getContext('experimental-webgl'))) throw new Error('這台裝置不支援 3D');
-      await loadScript('lib/three.min.js'); await loadScript('lib/GLTFLoader.js'); await loadScript('lib/SkeletonUtils.js'); await loadScript('assets/lobby_assets.js');
-      const A = window.__LOBBY_ASSETS, raw = atob(A.robot), buf = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
-      LOBBY.gltf = await new Promise((res, rej) => new THREE.GLTFLoader().parse(buf.buffer, '', res, rej));
-      LOBBY.build(cv, A); LOBBY.ok = true;
+      const cv = document.getElementById('lobbyCv'), x = cv.getContext('2d');
+      if (!x) throw new Error('這台裝置畫不出大廳');
+      try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('12px "Cubic 11"'), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
+      LOBBY.cv = cv; LOBBY.x = x;
+      LOBBY.bg = LOBBY.paintBg(); LOBBY.rainbow = LOBBY.paintRainbow();
+      let p = 150; for (let i = 0; i < 44; i++) LOBBY.candles.push(p = LOBBY.nextCandle(p));
+      const me = LOBBY.me = LOBBY.makeAvatar('me');
+      me.x = me.tx = clamp(+PROF.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); me.z = me.tz = clamp(+PROF.z || 3, LOBBY.BOUND.z0, LOBBY.BOUND.z1);
+      cv.addEventListener('pointerdown', LOBBY.tap);
+      LOBBY.ok = true;
     })().catch(err => { LOBBY.failed = true; throw err; });
     return LOBBY.loading;
   },
 
-  build(cv, A){
-    const R = LOBBY.renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true});
-    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputEncoding = THREE.sRGBEncoding;
-    const S = LOBBY.scene = new THREE.Scene(); S.background = new THREE.Color(0x14110b); S.fog = new THREE.Fog(0x14110b, 30, 52);
-    const C = LOBBY.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
-    LOBBY.clock = new THREE.Clock();
-    S.add(new THREE.HemisphereLight(0xfff3da, 0x3a2f1c, 1.0));
-    const sun = new THREE.DirectionalLight(0xffe4ad, 0.85); sun.position.set(6, 14, 9); S.add(sun);
-
-    const tl = new THREE.TextureLoader();
-    const tex = (src, rx, ry) => { const t = tl.load(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
-    const floor = LOBBY.floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshStandardMaterial({map: tex(A.wood, 9, 5.5), roughness: .82, metalness: 0}));
-    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 1); S.add(floor);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(26, 7.5), new THREE.MeshStandardMaterial({map: tex(A.stone, 5, 1.5), roughness: .95, color: 0xd8d0c0}));
-    wall.position.set(0, 3.75, -7); S.add(wall);
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(2.9, 48), new THREE.MeshBasicMaterial({color: 0xf0b429, transparent: true, opacity: .13}));
-    rug.rotation.x = -Math.PI / 2; rug.position.set(-2, .012, 2.2); S.add(rug);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.02, 64), new THREE.MeshBasicMaterial({color: 0xf0b429, transparent: true, opacity: .55}));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(-2, .014, 2.2); S.add(ring);
-
-    /* 牆上的大螢幕：招牌＋裝飾用的 K 線 */
-    const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 400;
-    LOBBY.board = {cv: bc, tex: new THREE.CanvasTexture(bc)}; LOBBY.board.tex.encoding = THREE.sRGBEncoding;
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 3.75), new THREE.MeshBasicMaterial({map: LOBBY.board.tex}));
-    scr.position.set(-4, 3.9, -6.93); S.add(scr);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.9, 4.05, .12), new THREE.MeshStandardMaterial({color: 0x2a2418, roughness: .6}));
-    frame.position.set(-4, 3.9, -7.0); S.add(frame);
-
-    /* 交易區：六張桌子，正在交易的人會站在桌前 */
-    const zone = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 5.6), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: .22}));
-    zone.rotation.x = -Math.PI / 2; zone.position.set(7.6, .011, -3.6); S.add(zone);
-    const deskM = new THREE.MeshStandardMaterial({color: 0x6b4a2a, roughness: .7}), monM = new THREE.MeshStandardMaterial({color: 0x10151c, emissive: 0x1d5c8f, emissiveIntensity: .9, roughness: .4});
-    LOBBY.DESKS.forEach(d => {
-      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.7, .85, .8), deskM); desk.position.set(d[0], .425, d[1] - 1.05); S.add(desk);
-      const mon = new THREE.Mesh(new THREE.BoxGeometry(1.0, .62, .06), monM); mon.position.set(d[0], 1.25, d[1] - 1.2); S.add(mon);
-    });
-    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 96; const sx = sc.getContext('2d');
-    sx.fillStyle = '#f0b429'; sx.font = '900 54px "Noto Sans TC", sans-serif'; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText('交易區', 128, 50);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .98), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(sc), transparent: true}));
-    sign.position.set(7.6, 4.6, -6.92); S.add(sign);
-
-    const box = new THREE.Box3().setFromObject(LOBBY.gltf.scene), h = box.max.y - box.min.y || 1;
-    LOBBY.base = 2.2 / h;
-    LOBBY.me = LOBBY.makeAvatar('me');
-    /* 量一下頭骨到頭頂的距離，帽子才戴得準 */
-    LOBBY.me.root.updateMatrixWorld(true);
-    const hb = new THREE.Box3().setFromObject(LOBBY.me.model), hv = new THREE.Vector3();
-    if (LOBBY.me.head){ LOBBY.me.head.getWorldPosition(hv); LOBBY.hatDy = Math.max(0, hb.max.y - hv.y - .04); } else LOBBY.hatDy = .6;
-    LOBBY.me.x = LOBBY.me.tx = clamp(+PROF.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); LOBBY.me.z = LOBBY.me.tz = clamp(+PROF.z || 3, LOBBY.BOUND.z0, LOBBY.BOUND.z1);
-    LOBBY.me.root.position.set(LOBBY.me.x, 0, LOBBY.me.z);
-
-    cv.addEventListener('pointerdown', LOBBY.tap);
-    LOBBY.drawBoard(0);
-  },
-
-  drawBoard(n){
-    const b = LOBBY.board; if (!b) return; LOBBY.boardN = n;
-    const x = b.cv.getContext('2d'), W = b.cv.width, H = b.cv.height;
-    x.fillStyle = '#0d0b07'; x.fillRect(0, 0, W, H);
-    let p = 150, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 64; i++){
-      const o = p; p += (rnd() - .46) * 26; p = Math.max(70, Math.min(330, p));
-      const hi = Math.max(o, p) + rnd() * 12, lo = Math.min(o, p) - rnd() * 12, cx = 22 + i * 15.4, up = p >= o;
-      x.strokeStyle = x.fillStyle = up ? '#ec5148' : '#2aa66d'; x.globalAlpha = .55;
-      x.beginPath(); x.moveTo(cx, H - hi); x.lineTo(cx, H - lo); x.stroke(); x.fillRect(cx - 4.5, H - Math.max(o, p), 9, Math.max(2, Math.abs(p - o)));
+  /* ---------------- 背景（只畫一次） ---------------- */
+  paintBg(){
+    /* 四周多畫一圈（牆和地板延伸出去、壓暗），寬螢幕和直式手機才不會看到一片黑 */
+    const PX0 = LOBBY.PADX, PY0 = LOBBY.PADY;
+    const cv = document.createElement('canvas'); cv.width = LOBBY.W + PX0 * 2; cv.height = LOBBY.H + PY0 * 2;
+    const x = cv.getContext('2d'), W = LOBBY.W, H = LOBBY.H;
+    x.translate(PX0, PY0);
+    let seed = 20261206; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+    /* 石牆 */
+    R(-PX0, -PY0, W + PX0 * 2, 66 + PY0, '#2d271d');
+    const bricks = ['#4a4134', '#443b2f', '#4f4538', '#463d31'];
+    for (let r = -Math.ceil(PY0 / 8); r * 8 < 66; r++) for (let c = -Math.ceil(PX0 / 16) - 1; c * 16 < W + PX0; c++){
+      const bx = c * 16 + (r % 2 ? 8 : 0), by = r * 8;
+      R(bx + 1, by + 1, 15, 7, bricks[Math.floor(rnd() * bricks.length)]);
+      R(bx + 1, by + 1, 15, 1, '#5a5043'); R(bx + 1, by + 7, 15, 1, '#3a3228');
     }
-    x.globalAlpha = 1;
-    x.fillStyle = '#f4ecd9'; x.font = '900 92px "Noto Serif TC", "Noto Sans TC", serif'; x.textBaseline = 'top'; x.fillText('旺來交易所', 40, 34);
-    x.fillStyle = '#f0b429'; x.font = '700 40px "Noto Sans TC", sans-serif'; x.fillText('線上 ' + n + ' 人', 44, 150);
-    b.tex.needsUpdate = true;
+    R(-PX0, 64, W + PX0 * 2, 2, '#8a6a20'); R(-PX0, 66, W + PX0 * 2, 6, '#2a2216'); R(-PX0, 71, W + PX0 * 2, 1, '#1b1712');
+    /* 木地板 */
+    const planks = ['#6b4a2a', '#734f2d', '#65452a', '#6f4c2b'];
+    for (let y = 72; y < H + PY0; y += 6){
+      let px = -PX0 - Math.floor(rnd() * 30);
+      while (px < W + PX0){
+        const len = 22 + Math.floor(rnd() * 26), col = planks[Math.floor(rnd() * planks.length)];
+        R(px, y, len, 6, col); R(px, y, len, 1, '#7d5834'); R(px, y + 5, len, 1, '#553a20'); R(px + len - 1, y, 1, 6, '#3e2a17');
+        for (let k = 0; k < 2; k++){ const gx = px + 3 + Math.floor(rnd() * (len - 8)), gy = y + 2 + Math.floor(rnd() * 2); R(gx, gy, 2 + Math.floor(rnd() * 3), 1, '#5b3f23'); }
+        px += len;
+      }
+    }
+    /* 牆角陰影 */
+    R(-PX0, 72, W + PX0 * 2, 2, 'rgba(0,0,0,.25)');
+    /* 走不到的地方壓暗 */
+    x.fillStyle = 'rgba(8,6,3,.62)';
+    x.fillRect(-PX0, -PY0, W + PX0 * 2, PY0); x.fillRect(-PX0, H, W + PX0 * 2, PY0); x.fillRect(-PX0, 0, PX0, H); x.fillRect(W, 0, PX0, H);
+    x.fillStyle = 'rgba(8,6,3,.35)'; x.fillRect(-PX0, -PY0, W + PX0 * 2, PY0 - 40); x.fillRect(-PX0, H + 40, W + PX0 * 2, PY0 - 40);
+    /* 交易區地毯 */
+    const tx0 = 256, ty0 = 86, tx1 = 394, ty1 = 150;
+    R(tx0, ty0, tx1 - tx0, ty1 - ty0, '#39404f'); R(tx0 + 2, ty0 + 2, tx1 - tx0 - 4, ty1 - ty0 - 4, '#262b36');
+    for (let y = ty0 + 4; y < ty1 - 4; y += 4) for (let xx = tx0 + 4 + (y % 8 ? 2 : 0); xx < tx1 - 4; xx += 4) R(xx, y, 1, 1, '#2e3442');
+    /* 圓地毯（集合點） */
+    const cx = LOBBY.wx(-2), cy = LOBBY.wy(2.2), rx = 50, ry = 22;
+    for (let y = -ry; y <= ry; y++) for (let xx = -rx; xx <= rx; xx++){
+      const d = (xx * xx) / (rx * rx) + (y * y) / (ry * ry); if (d > 1) continue;
+      const col = d > .86 ? '#c9962a' : d > .76 ? '#5a1d18' : ((Math.abs(xx) >> 2) + (Math.abs(y) >> 1)) % 4 === 0 ? '#a8402f' : '#8a2c22';
+      R(cx + xx, cy + y, 1, 1, col);
+    }
+    /* 大螢幕的框（內容每幀畫） */
+    R(48, 3, 176, 48, '#1f1a12'); R(50, 5, 172, 44, '#3a3124'); R(52, 7, 168, 40, '#0b0a07');
+    R(48, 52, 176, 13, '#1f1a12'); R(50, 53, 172, 11, '#0b0a07');
+    /* 交易區招牌 */
+    R(294, 8, 56, 22, '#1f1a12'); R(296, 10, 52, 18, '#0b0a07');
+    x.font = '12px ' + LOBBY.FONT; x.textBaseline = 'top'; x.fillStyle = '#f0b429'; x.fillText('交易區', 304, 13);
+    /* 盆栽 */
+    const plant = (px, py) => {
+      R(px - 6, py - 8, 12, 8, '#8a4f2a'); R(px - 5, py - 8, 10, 2, '#a8653a'); R(px - 7, py - 9, 14, 2, '#6b3a1e');
+      [[0, -16, 5], [-5, -13, 4], [5, -13, 4], [-2, -20, 3], [3, -19, 3], [0, -24, 2]].forEach(l => {
+        for (let yy = -l[2]; yy <= l[2]; yy++) for (let xx = -l[2]; xx <= l[2]; xx++) if (xx * xx + yy * yy <= l[2] * l[2]) R(px + l[0] + xx, py + l[1] + yy, 1, 1, (xx + yy) % 3 ? '#3f9a5e' : '#2f7a4a');
+      });
+      R(px - 1, py - 15, 1, 1, '#7fd39a'); R(px + 4, py - 14, 1, 1, '#7fd39a');
+    };
+    plant(14, 84); plant(386, 84);
+    /* 金鳳梨雕像 */
+    const sx = 250, sy = 84;
+    R(sx - 11, sy - 10, 22, 10, '#5b5246'); R(sx - 11, sy - 10, 22, 2, '#7a6f60'); R(sx - 12, sy - 1, 24, 2, '#3a3228');
+    x.imageSmoothingEnabled = false; x.drawImage(PX.pine, sx - 11, sy - 40, 22, 30);
+    return cv;
   },
+  /* 旺來之神頭上的彩虹光環 */
+  paintRainbow(){
+    const cv = document.createElement('canvas'); cv.width = 34; cv.height = 18; const x = cv.getContext('2d');
+    const cols = ['#ec5148', '#f0b429', '#ffd978', '#4cc38a', '#5aa9e6', '#a77bf3'];
+    for (let y = 0; y < 18; y++) for (let xx = 0; xx < 34; xx++){
+      const d = Math.hypot(xx - 16.5, y - 17.5), b = Math.floor(d - 10);
+      if (b >= 0 && b < cols.length){ x.fillStyle = cols[b]; x.fillRect(xx, y, 1, 1); }
+    }
+    return cv;
+  },
+  nextCandle(p){ const o = p; p = Math.max(12, Math.min(34, p + (Math.random() - .47) * 5)); return {o, c: p, h: Math.max(o, p) + Math.random() * 2, l: Math.min(o, p) - Math.random() * 2}; },
 
+  /* ---------------- 角色 ---------------- */
   makeAvatar(key){
-    const root = new THREE.Group(), model = THREE.SkeletonUtils.clone(LOBBY.gltf.scene);
-    model.scale.setScalar(LOBBY.base); root.add(model);
-    const mats = []; let face = null, head = null;
-    model.traverse(o => {
-      if (o.isMesh){ o.material = o.material.clone(); o.frustumCulled = false; if (o.material.name === 'Main') mats.push(o.material); if (o.morphTargetDictionary && !face) face = o; }
-      if (!head && o.name === 'Head' && (o.isBone || o.type === 'Bone')) head = o;
-    });
-    if (!head) model.traverse(o => { if (!head && o.name === 'Head') head = o; });
-    const mixer = new THREE.AnimationMixer(model), acts = {};
-    LOBBY.gltf.animations.forEach(c => { acts[c.name] = mixer.clipAction(c); });
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(.72, 24), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: .3}));
-    sh.rotation.x = -Math.PI / 2; sh.position.y = .02; root.add(sh);
-    const pick = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 2.7, 8), new THREE.MeshBasicMaterial({visible: false}));
-    pick.position.y = 1.35; pick.userData.key = key; root.add(pick); LOBBY.picks.push(pick);
-    const hat = new THREE.Group(); root.add(hat);
     const tags = document.getElementById('lobbyTags'), tag = document.createElement('div'), bub = document.createElement('div');
     tag.className = 'ltag' + (key === 'me' ? ' me' : ''); bub.className = 'lbub'; tag.dataset.key = key;
     tag.appendChild(document.createElement('b')); tag.appendChild(document.createElement('span'));
     tags.appendChild(tag); tags.appendChild(bub);
     if (key !== 'me') tag.addEventListener('click', () => LOBBY.card(key));
-    LOBBY.scene.add(root);
-    const av = {key, root, model, mixer, acts, mats, face, head, hat, pick, tag, bub, x: 0, z: 0, tx: 0, tz: 0, cur: '', emoteUntil: 0, bubUntil: 0, look: '', st: 'l', es: -1, scale: 1, aura: null};
-    LOBBY.play(av, 'Idle');
+    let s = 0; for (let i = 0; i < key.length; i++) s = (s * 31 + key.charCodeAt(i)) >>> 0;
+    const av = {key, tag, bub, x: 0, z: 0, tx: 0, tz: 0, h: 1, back: false, moving: false, run: false, walkT: 0,
+                em: -1, emT0: 0, emUntil: 0, bubUntil: 0, st: 'l', es: -1, d: PX.dress(0, false), sig: '', seed: s % 5000, petX: null, petY: 0};
     return av;
   },
-
-  dropAvatar(av){
-    LOBBY.scene.remove(av.root); av.tag.remove(); av.bub.remove();
-    const i = LOBBY.picks.indexOf(av.pick); if (i >= 0) LOBBY.picks.splice(i, 1);
-    av.mixer.stopAllAction();
-  },
-
-  /* 依等級、身價換外觀：身體顏色、體型、頭上的配件；十億是金色＋大皇冠＋繞身金幣 */
-  setLook(av, look){
-    if (av.look === look.sig) return; av.look = look.sig; av.scale = look.scale;
-    av.root.scale.setScalar(look.scale);
-    av.mats.forEach(m => { m.color.set(look.color).convertSRGBToLinear(); m.metalness = look.gold ? .85 : .15; m.roughness = look.gold ? .28 : .6; if (m.emissive) m.emissive.set(look.gold ? 0x5a3a00 : 0x000000); });
-    while (av.hat.children.length) av.hat.remove(av.hat.children[0]);
-    if (av.aura){ av.root.remove(av.aura); av.aura = null; }
-    const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color: new THREE.Color(c).convertSRGBToLinear(), roughness: .5, metalness: .2}, o || {}));
-    const gold = M(0xf0b429, {metalness: .9, roughness: .25, emissive: 0x4a3000}), black = M(0x1b1712), add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); av.hat.add(o); return o; };
-    const k = look.hat;
-    if (k === 'cap'){
-      add(new THREE.SphereGeometry(.4, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x1f6fb5), 0, .0, 0);
-      add(new THREE.CylinderGeometry(.3, .3, .04, 18), M(0x1f6fb5), 0, .02, .34);
-    } else if (k === 'antenna'){
-      add(new THREE.CylinderGeometry(.025, .025, .5, 8), M(0xdddddd), 0, .25, 0);
-      add(new THREE.SphereGeometry(.1, 14, 10), M(0xf0b429, {emissive: 0x9a6a00}), 0, .55, 0);
-    } else if (k === 'tophat' || k === 'tophat2'){
-      add(new THREE.CylinderGeometry(.5, .5, .04, 22), black, 0, .02, 0);
-      add(new THREE.CylinderGeometry(.3, .32, .5, 22), black, 0, .28, 0);
-      add(new THREE.CylinderGeometry(.325, .325, .09, 22), k === 'tophat2' ? gold : M(0x7a5cc8), 0, .1, 0);
-    } else if (k === 'crown' || k === 'bigcrown'){
-      const r = k === 'bigcrown' ? .42 : .32, hh = k === 'bigcrown' ? .26 : .18;
-      add(new THREE.CylinderGeometry(r, r * .9, hh, 20, 1, true), Object.assign(gold.clone(), {side: THREE.DoubleSide}), 0, hh / 2, 0);
-      for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; add(new THREE.ConeGeometry(r * .2, hh * 1.1, 8), gold, Math.cos(a) * r * .93, hh * 1.5, Math.sin(a) * r * .93); }
-      if (k === 'bigcrown') for (let i = 0; i < 6; i++){ const a = (i + .5) / 6 * Math.PI * 2; add(new THREE.SphereGeometry(.055, 10, 8), M(0xec5148, {emissive: 0x7a1010}), Math.cos(a) * r * .97, hh * .5, Math.sin(a) * r * .97); }
-    }
-    if (look.gold){
-      const g = av.aura = new THREE.Group();
-      for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2, c = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .03, 16), gold); c.rotation.x = Math.PI / 2; c.position.set(Math.cos(a) * 1.05, 1.0 + (i % 2) * .35, Math.sin(a) * 1.05); g.add(c); }
-      const pl = new THREE.PointLight(0xffc94a, .9, 6); pl.position.set(0, 1.6, 0); g.add(pl);
-      av.root.add(g);
-    }
-  },
-
-  play(av, name, once){
-    const a = av.acts[name]; if (!a) return;
-    if (av.cur === name && !once) return;
-    const prev = av.acts[av.cur];
-    a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.fadeIn(.18).play();
-    if (prev && prev !== a) prev.fadeOut(.18);
-    av.cur = name;
-  },
+  dropAvatar(av){ av.tag.remove(); av.bub.remove(); },
+  setLook(av, look){ if (av.sig === look.sig) return; av.sig = look.sig; av.d = PX.dress(look.stage, look.gold); },
 
   doEmote(av, id){
     const e = EMOTES[id]; if (!e || !av) return;
-    const clip = av.acts[e.anim] && av.acts[e.anim].getClip(), now = performance.now();
-    av.cur = ''; LOBBY.play(av, e.anim, true);
-    av.emoteUntil = now + (clip ? clip.duration * 1000 : 1500) + (e.anim === 'Death' ? 700 : 0);
+    const now = performance.now();
+    av.em = id; av.emT0 = now; av.emUntil = now + e.ms;
     av.bub.textContent = e.say; av.bub.classList.add('on'); av.bubUntil = now + 2400;
-    if (av.face){ const d = av.face.morphTargetDictionary; av.face.morphTargetInfluences.fill(0); if (e.face && d[e.face] != null) av.face.morphTargetInfluences[d[e.face]] = 1; }
   },
-
   emote(id){
     if (!LOBBY.me) return;
     LOBBY.me.tx = LOBBY.me.x; LOBBY.me.tz = LOBBY.me.z;
@@ -202,21 +151,31 @@ const LOBBY = {
     try { SFX.beep(false); } catch (_) {}
   },
 
+  /* 螢幕座標 → 世界像素 */
+  toWorld(ev){
+    const r = LOBBY.cv.getBoundingClientRect();
+    return {x: LOBBY.camX + (ev.clientX - r.left) / r.width * LOBBY.cv.width, y: LOBBY.camY + (ev.clientY - r.top) / r.height * LOBBY.cv.height};
+  },
   tap(ev){
     if (!LOBBY.running) return;
-    const cv = LOBBY.renderer.domElement, r = cv.getBoundingClientRect();
-    const v = new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster();
-    rc.setFromCamera(v, LOBBY.camera);
-    const hit = rc.intersectObjects(LOBBY.picks, false)[0];
-    if (hit && hit.object.userData.key !== 'me'){ LOBBY.card(hit.object.userData.key); return; }
-    /* 跟「地板那個平面」求交點，點到地板外面也會走到最靠近的邊 */
-    const pt = rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
-    if (pt){ const B = LOBBY.BOUND, m = LOBBY.me; m.tx = clamp(pt.x, B.x0, B.x1); m.tz = clamp(pt.z, B.z0, B.z1); m.emoteUntil = 0; document.getElementById('peerCard').hidden = true; }
+    const p = LOBBY.toWorld(ev);
+    let hit = null, hy = -1;
+    LOBBY.peers.forEach(av => {
+      const ax = LOBBY.wx(av.x), ay = LOBBY.wy(av.z);
+      if (p.x >= ax - 9 && p.x <= ax + 9 && p.y >= ay - 30 && p.y <= ay + 3 && ay > hy){ hit = av; hy = ay; }
+    });
+    if (hit){ LOBBY.card(hit.key); return; }
+    const B = LOBBY.BOUND, m = LOBBY.me;
+    m.tx = clamp((p.x - 200) / 16, B.x0, B.x1); m.tz = clamp((p.y - 160) / 12, B.z0, B.z1); m.em = -1;
+    document.getElementById('peerCard').hidden = true;
   },
 
+  cardKey: '',
   card(key){
     const p = NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
-    const L = lookOf(p.lv || 1, p.bank || 0);
+    LOBBY.cardKey = key;
+    const L = lookOf(p.lv || 1, p.bank || 0), box = document.getElementById('pcAv');
+    box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2));
     document.getElementById('pcName').textContent = p.n || '玩家';
     document.getElementById('pcInfo').textContent = 'Lv ' + (p.lv || 1) + '　' + L.title + '　身價 ' + money(p.bank || 0);
     const st = document.getElementById('pcState'), b = document.getElementById('pcWatch');
@@ -224,14 +183,13 @@ const LOBBY = {
     b.hidden = p.st !== 't'; b.onclick = () => { el.hidden = true; WATCH.open(key); };
     el.hidden = false;
   },
-
   slotOf(key, taken){
     let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     for (let k = 0; k < LOBBY.DESKS.length; k++){ const s = (h + k) % LOBBY.DESKS.length; if (!taken[s]){ taken[s] = 1; return LOBBY.DESKS[s]; } }
     const d = LOBBY.DESKS[h % LOBBY.DESKS.length]; return [d[0] + ((h >> 3) % 5 - 2) * .3, d[1] + 1.1];
   },
 
-  /* 連線資料更新後，把在場的人同步到場景 */
+  /* 連線資料更新後，把在場的人同步到畫面 */
   sync(){
     const lobbyEl = document.getElementById('lobby'); if (!lobbyEl || lobbyEl.hidden) return;
     LOBBY.hud();
@@ -241,10 +199,10 @@ const LOBBY = {
     LOBBY.peers.forEach((av, k) => { if (keys.indexOf(k) < 0){ LOBBY.dropAvatar(av); LOBBY.peers.delete(k); } });
     keys.forEach(k => {
       const p = NET.peers.get(k); let av = LOBBY.peers.get(k);
-      if (!av){ av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = p.x; av.z = av.tz = p.z; av.es = p.es; av.root.position.set(av.x, 0, av.z); }
+      if (!av){ av = LOBBY.makeAvatar(k); LOBBY.peers.set(k, av); av.x = av.tx = +p.x || 0; av.z = av.tz = +p.z || 0; av.es = p.es; }
       av.st = p.st; LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0));
       if (p.st === 't'){ const d = LOBBY.slotOf(k, taken); av.tx = d[0]; av.tz = d[1]; }
-      else { av.tx = clamp(p.x, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = clamp(p.z, LOBBY.BOUND.z0, LOBBY.BOUND.z1); }
+      else { av.tx = clamp(+p.x || 0, LOBBY.BOUND.x0, LOBBY.BOUND.x1); av.tz = clamp(+p.z || 0, LOBBY.BOUND.z0, LOBBY.BOUND.z1); }
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
       if (p.e != null && p.es !== av.es && av.es !== -1) LOBBY.doEmote(av, p.e);
       av.es = p.es;
@@ -252,9 +210,11 @@ const LOBBY = {
       av.tag.lastChild.textContent = p.st === 't' ? '交易中 ' + sgn(p.roi || 0, 1) + '%' : p.st === 's' ? '看盤中' : 'Lv ' + (p.lv || 1);
       av.tag.classList.toggle('trade', p.st === 't');
     });
-    if (LOBBY.boardN !== NET.count) LOBBY.drawBoard(NET.online ? NET.count : 1);
+    LOBBY.boardN = NET.online ? NET.count : 1;
+    /* 打開的名片跟著更新（他可能剛開始交易） */
+    const pc = document.getElementById('peerCard');
+    if (!pc.hidden && LOBBY.cardKey){ if (NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
   },
-
   hud(){
     const p = LV.prog(PROF.xp), L = lookOf(p.lv, PROF.bank);
     document.getElementById('lhName').textContent = store.get('nick', '') || '無名氏';
@@ -267,11 +227,10 @@ const LOBBY = {
       LOBBY.me.tag.firstChild.textContent = store.get('nick', '') || '無名氏'; LOBBY.me.tag.lastChild.textContent = 'Lv ' + p.lv + '（你）';
     }
   },
-
-  /* 不支援 3D 的裝置：退回名單 */
+  /* 畫不出大廳的裝置：退回名單 */
   list(){
     const el = document.getElementById('lobbyList'); el.hidden = false; el.textContent = '';
-    const head = document.createElement('p'); head.textContent = '這台裝置開不了 3D 大廳，改用名單顯示。'; el.appendChild(head);
+    const head = document.createElement('p'); head.textContent = '這台裝置畫不出大廳，改用名單顯示。'; el.appendChild(head);
     if (!NET.peers.size){ const e = document.createElement('p'); e.textContent = '現在大廳沒有其他人。'; el.appendChild(e); }
     NET.peers.forEach((p, k) => {
       const row = document.createElement('button'); row.type = 'button';
@@ -280,54 +239,162 @@ const LOBBY = {
     });
   },
 
-  frame(){
+  /* ---------------- 每一幀 ---------------- */
+  pose(av, now){
+    const p = {}; let dy = 0, rot = 0, flip = av.h < 0;
+    if (av.em >= 0 && now < av.emUntil){
+      const t = now - av.emT0, ph = Math.floor(t / 200) % 2;
+      switch (EMOTES[av.em].id){
+        case 'wave':  p.arm = ph ? 'wave1' : 'wave0'; p.face = 'happy'; break;
+        case 'thumb': p.arm = 'thumb'; p.face = 'happy'; break;
+        case 'dance': p.arm = ph ? 'dance1' : 'dance0'; p.f = ph ? 1 : 3; flip = Math.floor(t / 400) % 2 === 1; dy = -(Math.floor(t / 100) % 2); p.face = 'happy'; break;
+        case 'jump':  p.arm = 'up'; p.face = 'happy'; dy = -Math.round(Math.abs(Math.sin(t / 575 * Math.PI)) * 14); break;
+        case 'yes':   p.hy = Math.floor(t / 180) % 2; p.face = 'happy'; break;
+        case 'no':    p.hx = Math.floor(t / 150) % 2 ? 1 : -1; break;
+        case 'punch': p.arm = Math.floor(t / 280) % 2 ? 'n' : 'punch'; p.face = 'angry'; break;
+        case 'down':  p.face = t < 320 ? 'sad' : 'x'; rot = t < 320 ? 0 : 1; break;
+      }
+    } else if (av.moving){
+      p.f = Math.floor(av.walkT * (av.run ? 14 : 9)) % 4; dy = p.f % 2 ? -1 : 0; p.back = av.back;
+    } else {
+      p.back = av.st === 't';
+      if ((now + av.seed * 7) % 3400 < 130) p.face = 'blink';
+    }
+    if (av.d.wings) p.wing = Math.floor((now + av.seed) / (av.moving ? 140 : 420)) % 2;
+    return {p, dy, rot, flip};
+  },
+  drawAvatar(av, now){
+    const X = LOBBY.x, d = av.d, fx = LOBBY.wx(av.x), fy = LOBBY.wy(av.z);
+    const px = Math.round(fx - LOBBY.camX), py = Math.round(fy - LOBBY.camY);
+    const {p, dy, rot, flip} = LOBBY.pose(av, now), spr = PX.avatar(d, p);
+    /* 影子 */
+    X.fillStyle = 'rgba(0,0,0,.32)'; X.fillRect(px - 5, py - 1, 10, 3); X.fillRect(px - 7, py, 14, 1);
+    /* 彩虹光環、金幣（後半圈）畫在角色後面 */
+    if (d.rainbow && !rot){ X.globalAlpha = .75 + .25 * Math.sin(now / 300); X.drawImage(LOBBY.rainbow, px - 17, py - 40 + dy); X.globalAlpha = 1; }
+    const coins = [];
+    if (d.coins){ for (let i = 0; i < d.coins; i++){ const a = now / 650 + i * Math.PI * 2 / d.coins; coins.push({a, x: px + Math.cos(a) * 14, y: py - 13 + Math.sin(a) * 4, fr: Math.floor(now / 90 + i * 2) % 8}); } }
+    const coin = c => { const F = PX.coin, idx = [0, 1, 2, 3, 4, 3, 2, 1][c.fr]; X.drawImage(F[idx], Math.round(c.x - 4), Math.round(c.y - 4)); };
+    coins.filter(c => Math.sin(c.a) < 0).forEach(coin);
+    if (rot){
+      X.save(); X.translate(px + 10, py - 3); X.rotate(flip ? Math.PI / 2 : -Math.PI / 2); X.drawImage(spr, -20, -37); X.restore();
+    } else if (flip){
+      X.save(); X.translate(px, 0); X.scale(-1, 1); X.drawImage(spr, -20, py - 37 + dy); X.restore();
+    } else X.drawImage(spr, px - 20, py - 37 + dy);
+    coins.filter(c => Math.sin(c.a) >= 0).forEach(coin);
+    /* 身邊的星光 */
+    for (let i = 0; i < d.stars; i++){
+      const a = now / 900 + i * Math.PI * 2 / d.stars, tw = (Math.floor(now / 160) + i) % 6;
+      if (tw === 5) continue;
+      X.drawImage(PX.star[tw % 3 === 0 ? 1 : 0], Math.round(px + Math.cos(a) * 15 - 3), Math.round(py - 20 + Math.sin(a * 1.3) * 9 - 3 + dy));
+    }
+    /* 鳳梨小跟班 */
+    if (d.pet){
+      const tx = fx - av.h * 14, ty = fy - 2;
+      if (av.petX == null){ av.petX = tx; av.petY = ty; }
+      av.petX += (tx - av.petX) * .08; av.petY += (ty - av.petY) * .08;
+      const bx = Math.round(av.petX - LOBBY.camX), by = Math.round(av.petY - LOBBY.camY - 6 + Math.sin(now / 260 + av.seed) * 2);
+      X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(Math.round(av.petX - LOBBY.camX) - 4, Math.round(av.petY - LOBBY.camY), 8, 2);
+      X.drawImage(PX.pineFace, bx - 5, by - 14);
+    }
+    const top = {none: 14, cap: 12, headset: 5, tophat: 6, crown: 8, bigcrown: 1}[d.hat] || 10;
+    return {sx: px, sy: py - 37 + dy + top - (d.rainbow ? 4 : 0)};
+  },
+  drawDesk(i, d, now){
+    const X = LOBBY.x, cx = Math.round(LOBBY.wx(d[0]) - LOBBY.camX), fy = Math.round(LOBBY.wy(d[1] - 1.05) - LOBBY.camY) + 4;
+    const R = (a, b, w, h, c) => { X.fillStyle = c; X.fillRect(a, b, w, h); };
+    R(cx - 15, fy - 9, 30, 1, '#1b1712'); R(cx - 15, fy - 8, 30, 5, '#8a5a32'); R(cx - 15, fy - 8, 30, 1, '#a8723f');
+    R(cx - 15, fy - 3, 30, 7, '#5e3d22'); R(cx - 15, fy + 3, 30, 1, '#3e2a17'); R(cx - 16, fy - 9, 1, 13, '#1b1712'); R(cx + 15, fy - 9, 1, 13, '#1b1712');
+    R(cx - 13, fy + 4, 2, 3, '#3e2a17'); R(cx + 11, fy + 4, 2, 3, '#3e2a17');
+    R(cx - 2, fy - 10, 4, 2, '#2b2f36');
+    R(cx - 9, fy - 23, 18, 13, '#1b1712'); R(cx - 8, fy - 22, 16, 11, '#2b3240'); R(cx - 7, fy - 21, 14, 9, '#0d1a24');
+    for (let k = 0; k < 4; k++){
+      const v = Math.sin(now / 700 + i * 1.7 + k * 1.3), up = Math.sin(now / 500 + i + k * 2.1) > 0, h = 2 + Math.round((v + 1) * 2);
+      R(cx - 6 + k * 3, fy - 13 - h, 2, h, up ? '#ec5148' : '#2aa66d');
+    }
+    return fy;
+  },
+  drawScreen(now){
+    const X = LOBBY.x, ox = -LOBBY.camX, oy = -LOBBY.camY;
+    if (now - LOBBY.candleT > 450){ LOBBY.candleT = now; LOBBY.candles.shift(); LOBBY.candles.push(LOBBY.nextCandle(LOBBY.candles[LOBBY.candles.length - 1].c)); }
+    X.save(); X.beginPath(); X.rect(52 + ox, 7 + oy, 168, 40); X.clip();
+    X.globalAlpha = .45;
+    LOBBY.candles.forEach((c, i) => {
+      const x0 = 54 + i * 4 + ox, up = c.c >= c.o, col = up ? '#ec5148' : '#2aa66d';
+      X.fillStyle = col; X.fillRect(x0 + 1, Math.round(46 - c.h) + oy, 1, Math.max(1, Math.round(c.h - c.l)));
+      X.fillRect(x0, Math.round(46 - Math.max(c.o, c.c)) + oy, 3, Math.max(1, Math.round(Math.abs(c.c - c.o))));
+    });
+    X.globalAlpha = 1;
+    X.font = '24px ' + LOBBY.FONT; X.textBaseline = 'top';
+    X.fillStyle = '#1b1712'; X.fillText('旺來交易所', 77 + ox, 11 + oy);
+    X.fillStyle = '#f4ecd9'; X.fillText('旺來交易所', 76 + ox, 10 + oy);
+    X.font = '12px ' + LOBBY.FONT; X.fillStyle = '#f0b429'; X.fillText('線上 ' + LOBBY.boardN + ' 人', 78 + ox, 34 + oy);
+    X.restore();
+    /* 跑馬燈 */
+    X.save(); X.beginPath(); X.rect(50 + ox, 53 + oy, 172, 11); X.clip();
+    const msg = '旺來交易所　遮住股名看K線　一千萬起跑　資金帶著走　滾到十億換金裝　', w = 12 * msg.length, s = Math.floor(now / 45) % w;
+    X.fillStyle = '#ffd978'; X.font = '12px ' + LOBBY.FONT; X.textBaseline = 'top';
+    X.fillText(msg + msg, 50 - s + ox, 52 + oy);
+    X.restore();
+    /* 招牌的 LIVE 燈 */
+    if (Math.floor(now / 600) % 2){ X.fillStyle = '#ec5148'; X.fillRect(342 + ox, 12 + oy, 3, 3); }
+  },
+  /* 依螢幕大小算放大倍數、可視範圍 */
+  layout(){
+    const cv = LOBBY.cv, r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (!r.width || !r.height) return false;
+    const top = (document.querySelector('.lh') || {}).offsetHeight || 60, bot = (document.querySelector('.lf') || {}).offsetHeight || 140;
+    const dw = r.width * dpr, dh = r.height * dpr, avail = Math.max(200, (r.height - top - bot) * dpr);
+    const k = Math.max(1, Math.floor(Math.min(avail / 200, dw / 220)));
+    const vw = Math.ceil(dw / k), vh = Math.ceil(dh / k);
+    if (cv.width !== vw || cv.height !== vh){ cv.width = vw; cv.height = vh; }
+    LOBBY.fit = {k, vw, vh, topW: top * dpr / k, botW: bot * dpr / k, css: r.width / vw, r};
+    return true;
+  },
+  frame(now){
     if (!LOBBY.running) return;
     LOBBY.raf = requestAnimationFrame(LOBBY.frame);
-    const R = LOBBY.renderer, cv = R.domElement, W = cv.clientWidth, H = cv.clientHeight;
-    if (!W || !H) return;
-    if (cv.width !== Math.round(W * R.getPixelRatio()) || cv.height !== Math.round(H * R.getPixelRatio())){
-      R.setSize(W, H, false); const C = LOBBY.camera; C.aspect = W / H;
-      /* 直式螢幕把鏡頭拉遠一點，才看得到左右兩邊 */
-      const tall = LOBBY.tall = H > W * 1.05; C.fov = tall ? 56 : 34;
-      if (tall){ LOBBY.camX = LOBBY.me.x; C.position.set(LOBBY.camX, 9.6, 21); C.lookAt(LOBBY.camX, 1.7, -1); }
-      else { C.position.set(0, 7.4, 19.5); C.lookAt(0, 1.8, -1.2); }
-      C.updateProjectionMatrix();
-    }
-    /* 直式螢幕看不到整間：鏡頭跟著自己左右移動 */
-    if (LOBBY.tall){ const C = LOBBY.camera, tx = clamp(LOBBY.me.x, -8.5, 8.5); LOBBY.camX += (tx - LOBBY.camX) * Math.min(1, .05 * 4); C.position.x = LOBBY.camX; C.lookAt(LOBBY.camX, 1.7, -1); }
-    const dt = Math.min(.05, LOBBY.clock.getDelta()), now = performance.now(), v = new THREE.Vector3();
+    if (!LOBBY.layout()) return;
+    const X = LOBBY.x, F = LOBBY.fit, dt = Math.min(.05, (now - (LOBBY.last || now)) / 1000); LOBBY.last = now;
+    X.imageSmoothingEnabled = false;
     const all = [LOBBY.me].concat(Array.from(LOBBY.peers.values()));
     all.forEach(av => {
       const dx = av.tx - av.x, dz = av.tz - av.z, dist = Math.hypot(dx, dz);
       if (dist > .06){
         const sp = dist > 5 ? 6.5 : 3.4, st = Math.min(dist, sp * dt);
-        av.x += dx / dist * st; av.z += dz / dist * st;
-        let d = Math.atan2(dx, dz) - av.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); av.root.rotation.y += d * Math.min(1, dt * 10);
-        av.emoteUntil = 0; LOBBY.play(av, dist > 5 ? 'Running' : 'Walking');
-      } else if (now > av.emoteUntil){
-        if (av.st === 't'){ let d = Math.PI - av.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); av.root.rotation.y += d * Math.min(1, dt * 6); }
-        if (av.face && av.cur !== 'Idle') av.face.morphTargetInfluences.fill(0);
-        LOBBY.play(av, 'Idle');
-      }
-      av.root.position.set(av.x, 0, av.z);
-      av.mixer.update(dt);
-      if (av.aura) av.aura.rotation.y += dt * 1.4;
-      /* 帽子跟著頭骨走（不直接掛在骨頭上，避開模型內部的縮放） */
-      if (av.head && av.hat.children.length){
-        av.head.getWorldPosition(v); av.root.worldToLocal(v); av.hat.position.copy(v); av.hat.position.y += LOBBY.hatDy;
-      }
-      v.set(av.x, 2.6 * av.scale + (av.hat.children.length ? .5 : 0), av.z).project(LOBBY.camera);
-      const sx = (v.x * .5 + .5) * W, sy = (-v.y * .5 + .5) * H, vis = v.z < 1 && sx > -80 && sx < W + 80;
-      av.tag.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%)'; av.tag.style.display = vis ? '' : 'none';
-      av.bub.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + (sy - 30).toFixed(1) + 'px) translate(-50%,-100%)';
+        av.x += dx / dist * st; av.z += dz / dist * st; av.walkT += dt; av.moving = true; av.run = dist > 5;
+        if (Math.abs(dx) > .05) av.h = dx > 0 ? 1 : -1;
+        av.back = dz < -Math.abs(dx) * .7;
+        av.em = -1;
+      } else av.moving = false;
       if (av.bubUntil && now > av.bubUntil){ av.bub.classList.remove('on'); av.bubUntil = 0; }
     });
-    R.render(LOBBY.scene, LOBBY.camera);
+    /* 鏡頭：放得下就置中，放不下就跟著自己 */
+    const me = LOBBY.me, band = F.vh - F.topW - F.botW, mid = F.topW + band / 2;
+    let cx = F.vw >= LOBBY.W ? (LOBBY.W - F.vw) / 2 : clamp(LOBBY.wx(me.x) - F.vw / 2, 0, LOBBY.W - F.vw);
+    let cy = band >= LOBBY.H ? LOBBY.H / 2 - mid : clamp(LOBBY.wy(me.z) - 20 - mid, -F.topW, LOBBY.H + F.botW - F.vh);
+    if (F.vw < LOBBY.W && Math.abs(cx - LOBBY.camX) < 120) cx = LOBBY.camX + (cx - LOBBY.camX) * Math.min(1, dt * 5);
+    LOBBY.camX = cx; LOBBY.camY = cy;
+    const ox = Math.round(cx), oy = Math.round(cy);
+    X.fillStyle = '#0d0b07'; X.fillRect(0, 0, F.vw, F.vh);
+    X.drawImage(LOBBY.bg, -ox - LOBBY.PADX, -oy - LOBBY.PADY);
+    const cxr = LOBBY.camX; LOBBY.camX = ox; LOBBY.camY = oy;
+    LOBBY.drawScreen(now);
+    /* 桌子和角色照前後順序畫 */
+    const items = LOBBY.DESKS.map((d, i) => ({y: LOBBY.wy(d[1] - 1.05) + 4, draw: () => LOBBY.drawDesk(i, d, now)}));
+    all.forEach(av => items.push({y: LOBBY.wy(av.z), av}));
+    items.sort((a, b) => a.y - b.y);
+    items.forEach(it => {
+      if (!it.av){ it.draw(); return; }
+      const av = it.av, s = LOBBY.drawAvatar(av, now), css = F.css;
+      const tx = (s.sx) * css, ty = (s.sy) * css, vis = s.sx > -40 && s.sx < F.vw + 40;
+      av.tag.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) translate(-50%,-100%)'; av.tag.style.display = vis ? '' : 'none';
+      av.bub.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + (ty - 46).toFixed(1) + 'px) translate(-50%,-100%)';
+    });
+    LOBBY.camX = cxr;
   },
-
   resume(){
     if (!LOBBY.ok || LOBBY.running) return;
-    LOBBY.running = true; LOBBY.clock.getDelta(); LOBBY.hud(); LOBBY.sync(); LOBBY.raf = requestAnimationFrame(LOBBY.frame);
+    LOBBY.running = true; LOBBY.last = 0; LOBBY.hud(); LOBBY.sync(); LOBBY.raf = requestAnimationFrame(LOBBY.frame);
   },
   pause(){
     LOBBY.running = false; cancelAnimationFrame(LOBBY.raf);

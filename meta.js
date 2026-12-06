@@ -28,7 +28,10 @@ const TIERS = [
   {lv: 10, name: '波段手',   color: '#4cc38a', hat: 'antenna'},
   {lv: 15, name: '操盤手',   color: '#a77bf3', hat: 'tophat'},
   {lv: 20, name: '大戶',     color: '#ec5148', hat: 'tophat2'},
-  {lv: 25, name: '主力',     color: '#3a332b', hat: 'crown'}
+  {lv: 25, name: '主力',     color: '#f0b429', hat: 'crown'},
+  {lv: 30, name: '傳奇',     color: '#f4f1ea', hat: 'crown'},
+  {lv: 35, name: '股海仙人', color: '#4cc38a', hat: 'crown'},
+  {lv: 40, name: '旺來之神', color: '#ffd978', hat: 'crown'}
 ];
 const LV = {
   need: lv => Math.round(60 * Math.pow(Math.max(0, lv - 1), 1.7)),
@@ -36,11 +39,12 @@ const LV = {
   tier(lv){ let t = 0; TIERS.forEach((x, i) => { if (lv >= x.lv) t = i; }); return t; },
   prog(xp){ const l = LV.of(xp), a = LV.need(l), b = LV.need(l + 1); return {lv: l, cur: xp - a, span: Math.max(1, b - a)}; }
 };
-/* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子 */
+/* 角色長相只由「等級」和「身價」決定，所以別人只要知道這兩個數字就畫得出你的樣子。
+   外觀分成 PX.STAGES 那 14 階（pixel.js），等級越高身上東西越多；十億另外換一套金裝。 */
 function lookOf(lv, bank){
-  const t = LV.tier(lv), T = TIERS[t], gold = bank >= BILLION;
-  return {tier: t, gold, title: gold ? '十億俱樂部' : T.name, color: gold ? '#f0b429' : T.color, hat: gold ? 'bigcrown' : T.hat,
-          scale: gold ? 1.28 : 1 + t * 0.045, sig: (gold ? 'g' : 't' + t)};
+  const t = LV.tier(lv), T = TIERS[t], gold = bank >= BILLION, stage = PX.stageOf(lv);
+  return {tier: t, stage, gold, title: gold ? '十億俱樂部' : T.name, color: gold ? '#f0b429' : T.color,
+          sig: (gold ? 'g' : 's') + stage};
 }
 
 /* ---------------- 成就 ---------------- */
@@ -166,8 +170,19 @@ function openAchWall(){
   document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + '　身價 ' + money(PROF.bank);
   document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
   document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
-  const nx = TIERS[L.tier + 1];
-  document.getElementById('achNext').textContent = L.gold ? '你已經是金色外觀了。' : (nx ? 'Lv ' + nx.lv + ' 會換成「' + nx.name + '」的外觀；' : '') + '身價到十億，角色會變成金色。';
+  const nx = PX.STAGES[L.stage + 1];
+  document.getElementById('achNext').textContent = (nx ? '下一件：Lv ' + nx.lv + '　' + nx.add + '。' : '外觀全收齊了。') + (L.gold ? '你已經穿上十億金裝。' : '身價到十億換一套金裝。');
+  /* 衣櫃：每一階的樣子，還沒到的只看得到影子 */
+  const me = document.getElementById('achMe'); me.textContent = ''; me.appendChild(PX.portrait(p.lv, PROF.bank, 3));
+  const wr = document.getElementById('achLook'); wr.textContent = '';
+  PX.STAGES.concat([{lv: 0, add: '十億金裝', gold: true}]).forEach((st, i) => {
+    const got = st.gold ? PROF.bank >= BILLION || PROF.peak >= BILLION : p.lv >= st.lv;
+    const d = document.createElement('div'); d.className = 'look' + (got ? ' on' : '') + (st.gold ? ' gold' : '');
+    d.appendChild(st.gold ? PX.portrait(Math.max(p.lv, 1), BILLION, 2, {lock: !got}) : PX.portrait(st.lv, 0, 2, {lock: !got}));
+    const b = document.createElement('b'); b.textContent = st.gold ? '十億' : 'Lv ' + st.lv; d.appendChild(b);
+    const s = document.createElement('span'); s.textContent = got || i <= L.stage + 1 || st.gold ? st.add : '？？？'; d.appendChild(s);
+    wr.appendChild(d);
+  });
   ov.hidden = false;
 }
 
@@ -177,7 +192,7 @@ const NET = {
   st: 'l', emote: null, es: 0, busy: false,
   mine(){
     const lv = LV.of(PROF.xp), me = (typeof LOBBY !== 'undefined' && LOBBY.me) || null;
-    const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.root.rotation.y : 0,
+    const p = {n: store.get('nick', '') || '無名氏', x: me ? me.x : PROF.x, z: me ? me.z : PROF.z, h: me ? me.h : 1,
                lv, bank: PROF.bank, st: NET.st, e: NET.emote, es: NET.es, m: G ? G.mode : UI.mode, roi: 0};
     if (G && G.ep && NET.st === 't'){
       const eq = equity(price());

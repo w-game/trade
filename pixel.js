@@ -1,0 +1,266 @@
+'use strict';
+/* =====================================================================
+   pixel.js — 像素美術：角色（等級越高越華麗）、金幣、鳳梨、星星
+   全部用程式一格一格畫出來，不載任何圖檔，所以沒有授權問題。
+   角色畫布 40×40：身體 16×22 放在中間，上面留空間給帽子、王冠，兩邊留給翅膀。
+   腳底中心在 (20, 37)。
+   ===================================================================== */
+const PX = (() => {
+  const OUT = '#1b1712';
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  /* k < 0 變暗，k > 0 變亮 */
+  const tone = (h, k) => '#' + hex(h).map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)).map(v => v.toString(16).padStart(2, '0')).join('');
+
+  class Grid {
+    constructor(w, h){ this.w = w; this.h = h; this.c = new Array(w * h).fill(null); this.no = new Uint8Array(w * h); }
+    p(x, y, col, glow){ x = Math.round(x); y = Math.round(y); if (!col || x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.c[y * this.w + x] = col; this.no[y * this.w + x] = glow ? 1 : 0; }
+    r(x, y, w, h, col, glow){ for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.p(x + i, y + j, col, glow); }
+    outline(col){
+      const {w, h, c, no} = this, add = [];
+      const f = (i, j) => i >= 0 && j >= 0 && i < w && j < h && c[j * w + i] && !no[j * w + i];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!c[y * w + x] && (f(x - 1, y) || f(x + 1, y) || f(x, y - 1) || f(x, y + 1))) add.push(y * w + x);
+      add.forEach(k => { c[k] = col; });
+    }
+    canvas(){
+      const cv = document.createElement('canvas'); cv.width = this.w; cv.height = this.h;
+      const x = cv.getContext('2d'), id = x.createImageData(this.w, this.h);
+      this.c.forEach((col, k) => { if (col){ const v = hex(col); id.data[k * 4] = v[0]; id.data[k * 4 + 1] = v[1]; id.data[k * 4 + 2] = v[2]; id.data[k * 4 + 3] = 255; } });
+      x.putImageData(id, 0, 0); return cv;
+    }
+  }
+
+  /* ---------------- 外觀階段：每一階多一樣東西 ---------------- */
+  const STAGES = [
+    {lv: 1,  add: '灰T恤、牛仔褲'},
+    {lv: 3,  add: '紅色球鞋'},
+    {lv: 5,  add: '藍色帽T＋棒球帽'},
+    {lv: 7,  add: '墨鏡'},
+    {lv: 10, add: '綠夾克＋天線耳機'},
+    {lv: 12, add: '金扣皮帶'},
+    {lv: 15, add: '紫西裝＋高帽'},
+    {lv: 17, add: '紫色短披風'},
+    {lv: 20, add: '紅西裝＋金邊高帽＋長披風'},
+    {lv: 22, add: '金項鍊＋身邊星光'},
+    {lv: 25, add: '黑金禮服＋王冠'},
+    {lv: 30, add: '白色翅膀'},
+    {lv: 35, add: '鳳梨小跟班'},
+    {lv: 40, add: '金翅膀＋彩虹光環'}
+  ];
+  const stageOf = lv => { let s = 0; STAGES.forEach((t, i) => { if (lv >= t.lv) s = i; }); return s; };
+
+  function dress(s, gold){
+    const d = {s, gold, skin: '#f6d2a8', hair: '#4a3020', shirt: '#c9ced6', inner: null, pants: '#4a5a78', shoes: '#7a7468',
+               hat: 'none', hatC: '#1f6fb5', band: '#a77bf3', hood: false, glasses: false, belt: false, tie: null, buttons: null,
+               trim: null, cape: null, chain: false, wings: null, pet: false, stars: 0, rainbow: false, coins: 0};
+    if (s >= 1) d.shoes = '#ec5148';
+    if (s >= 2){ d.shirt = '#5aa9e6'; d.hat = 'cap'; d.hood = true; }
+    if (s >= 3) d.glasses = true;
+    if (s >= 4){ d.shirt = '#3fae7a'; d.inner = '#f4ecd9'; d.hat = 'headset'; d.hood = false; d.pants = '#3a4256'; }
+    if (s >= 5) d.belt = true;
+    if (s >= 6){ d.shirt = '#8e63d8'; d.tie = '#ec5148'; d.hat = 'tophat'; d.band = '#c9a8ff'; d.glasses = false; d.pants = '#2e2440'; d.shoes = '#3a2f26'; }
+    if (s >= 7) d.cape = {c: '#6a45b0', trim: null, long: false};
+    if (s >= 8){ d.shirt = '#d8433b'; d.buttons = '#f0b429'; d.band = '#f0b429'; d.cape = {c: '#a8231d', trim: '#f0b429', long: true}; d.pants = '#3a1f1c'; }
+    if (s >= 9){ d.chain = true; d.stars = 2; }
+    if (s >= 10){ d.shirt = '#3a332b'; d.trim = '#f0b429'; d.tie = '#f0b429'; d.buttons = null; d.hat = 'crown'; d.cape = {c: '#5a2a8a', trim: '#f0b429', long: true}; d.stars = 4; d.pants = '#2a241c'; }
+    if (s >= 11) d.wings = 'white';
+    if (s >= 12) d.pet = true;
+    if (s >= 13){ d.wings = 'gold'; d.rainbow = true; d.stars = 6; }
+    if (gold){
+      d.shirt = '#f0b429'; d.trim = '#fff1b8'; d.inner = '#fff1b8'; d.pants = '#b5800f'; d.shoes = '#ffd978'; d.hat = 'bigcrown'; d.tie = '#ec5148';
+      d.cape = {c: '#ffd978', trim: '#ec5148', long: true}; d.chain = true; d.coins = 6; d.stars = Math.max(d.stars, 4); d.hood = false; d.glasses = false; d.belt = false;
+      if (d.wings) d.wings = 'gold';
+    }
+    d.sig = (gold ? 'g' : 's') + s;
+    return d;
+  }
+
+  /* ---------------- 畫一個角色 ----------------
+     pose: f 走路格(0~3)、arm 手勢、hx/hy 頭的位移、back 背面、face 表情、wing 翅膀拍動 */
+  function drawAvatar(d, pose){
+    const g = new Grid(40, 40), O = 12, T = 16; // 身體左上角
+    const P = (x, y, c, glow) => g.p(O + x, T + y, c, glow), R = (x, y, w, h, c, glow) => g.r(O + x, T + y, w, h, c, glow);
+    const back = !!pose.back, f = pose.f || 0, arm = pose.arm || 'n', hx = pose.hx || 0, hy = pose.hy || 0;
+    const sh = d.shirt, shD = tone(sh, -.28), shL = tone(sh, .25), skin = d.skin, skinD = tone(skin, -.18);
+
+    /* 翅膀（最後面） */
+    if (d.wings){
+      const wc = d.wings === 'gold' ? '#ffd978' : '#f4f1ea', wd = d.wings === 'gold' ? '#d9a21f' : '#c3bcab', up = pose.wing ? -1 : 0, sp = pose.wing ? 1 : 0;
+      const rows = [[7, -3, 0], [8, -5, 1], [9, -6, 1], [10, -7, 1], [11, -7, 1], [12, -7, 1], [13, -6, 1], [14, -6, 1], [15, -5, 1], [16, -4, 0], [17, -3, 0]];
+      rows.forEach(r => {
+        const y = r[0] + up, x0 = r[1] - sp;
+        for (let x = x0; x <= r[2]; x++){
+          const c = (x <= x0 + 1 && y % 2 === 0) || x === r[2] ? wd : wc;
+          P(x, y, c); P(15 - x, y, c);
+        }
+      });
+    }
+    /* 披風：正面時在身體後面 */
+    const cape = d.cape;
+    const drawCape = (x0, x1) => {
+      const end = cape.long ? 20 : 16;
+      for (let y = 10; y <= end; y++) for (let x = x0; x <= x1; x++){
+        const edge = cape.trim && (y === end || x === x0 || x === x1);
+        P(x, y, edge ? cape.trim : (x + y) % 5 === 0 ? tone(cape.c, -.2) : cape.c);
+      }
+    };
+    if (cape && !back) drawCape(1, 14);
+
+    /* 腿、褲子、鞋 */
+    const pants = d.pants, pantsD = tone(pants, -.25), shoe = d.shoes;
+    R(4, 16, 8, 1, pants);
+    const leg = (x, lift) => {
+      R(x, 17, 2, lift ? 2 : 3, pants); P(x + 1, 17, pantsD);
+      const sy = lift ? 19 : 20;
+      R(x - (x < 8 ? 1 : 0), sy, 3, 2, shoe); P(x - (x < 8 ? 1 : 0), sy, tone(shoe, .3));
+    };
+    leg(5, f === 1); leg(9, f === 3);
+
+    /* 身體 */
+    R(4, 10, 8, 6, sh);
+    for (let y = 10; y <= 15; y++){ P(11, y, shD); P(4, y, shL); }
+    if (d.hood && !back){ R(4, 10, 8, 1, shD); P(6, 11, '#f4ecd9'); P(9, 11, '#f4ecd9'); P(6, 12, '#f4ecd9'); P(9, 12, '#f4ecd9'); }
+    if (d.inner && !back){ R(6, 10, 4, 1, d.inner); R(7, 11, 2, 1, d.inner); }
+    if (d.tie && !back){ R(7, 11, 2, 3, d.tie); P(7, 14, d.tie); P(8, 11, tone(d.tie, .3)); }
+    if (d.buttons && !back){ P(5, 12, d.buttons); P(10, 12, d.buttons); P(5, 14, d.buttons); P(10, 14, d.buttons); }
+    if (d.trim){ for (let y = 10; y <= 15; y++){ P(4, y, d.trim); P(11, y, d.trim); } R(4, 15, 8, 1, d.trim); }
+    if (d.belt){ R(4, 15, 8, 1, '#3a2a1a'); R(7, 15, 2, 1, '#f0b429'); }
+    if (d.chain && !back){ P(5, 10, '#ffd978'); P(6, 11, '#f0b429'); P(7, 12, '#f0b429'); P(8, 12, '#f0b429'); P(9, 11, '#f0b429'); P(10, 10, '#ffd978'); R(7, 13, 2, 1, '#ffd978'); }
+    if (cape && back) drawCape(3, 12);
+
+    /* 手 */
+    const sleeve = back ? shD : tone(sh, -.12);
+    const armDown = (x, swing) => { R(x, 10, 2, 5 + swing, sleeve); R(x, 15 + swing, 2, 1, skin); };
+    const armUp = (x, tilt) => { R(x + tilt, 5, 2, 5, sleeve); R(x + tilt * 2, 3, 2, 2, skin); };
+    const sw = f === 1 ? -1 : f === 3 ? 1 : 0;
+    if (arm === 'up'){ armUp(2, -1); armUp(12, 1); }
+    else if (arm === 'wave0'){ armDown(2, 0); armUp(12, 0); }
+    else if (arm === 'wave1'){ armDown(2, 0); armUp(12, 1); }
+    else if (arm === 'dance0'){ armUp(2, -1); armDown(12, 0); }
+    else if (arm === 'dance1'){ armDown(2, 0); armUp(12, 1); }
+    else if (arm === 'thumb'){ armDown(2, 0); R(12, 10, 2, 2, sleeve); R(12, 12, 3, 2, skin); P(14, 11, skin); P(14, 10, skin); P(13, 12, skinD); }
+    else if (arm === 'punch'){ armDown(2, 0); R(12, 11, 5, 2, sleeve); R(17, 10, 2, 4, skin); P(18, 10, skinD); }
+    else { armDown(2, sw); armDown(12, -sw); }
+
+    /* 頭 */
+    const H = (x, y, w, h, c, glow) => R(x + hx, y + hy, w, h, c, glow), Hp = (x, y, c, glow) => P(x + hx, y + hy, c, glow);
+    const head = [[5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11], [5, 10]];
+    head.forEach((r, y) => H(r[0], y, r[1] - r[0] + 1, 1, skin));
+    const hair = d.hair;
+    if (back){
+      head.forEach((r, y) => { if (y <= 8) H(r[0], y, r[1] - r[0] + 1, 1, y % 3 === 1 ? tone(hair, .15) : hair); });
+    } else {
+      for (let y = 0; y <= 2; y++) H(head[y][0], y, head[y][1] - head[y][0] + 1, 1, hair);
+      H(3, 3, 4, 1, hair); H(10, 3, 3, 1, hair); Hp(3, 4, hair); Hp(12, 4, hair); Hp(3, 5, hair); Hp(12, 5, hair);
+      Hp(5, 1, tone(hair, .2)); Hp(6, 1, tone(hair, .2));
+      /* 表情 */
+      const face = pose.face || 'n', ey = '#2a1d14';
+      if (face === 'x'){ [[4, 5], [6, 5], [5, 6], [4, 7], [6, 7], [9, 5], [11, 5], [10, 6], [9, 7], [11, 7]].forEach(p => Hp(p[0], p[1], ey)); }
+      else if (face === 'happy'){ [[4, 6], [5, 5], [6, 6], [9, 6], [10, 5], [11, 6]].forEach(p => Hp(p[0], p[1], ey)); H(7, 8, 2, 1, '#b5584a'); }
+      else if (face === 'blink'){ H(5, 6, 1, 1, ey); H(10, 6, 1, 1, ey); }
+      else { H(5, 5, 1, 2, ey); H(10, 5, 1, 2, ey); }
+      if (face === 'angry'){ Hp(4, 4, ey); Hp(5, 4, ey); Hp(10, 4, ey); Hp(11, 4, ey); H(7, 8, 2, 1, '#b5584a'); }
+      if (face === 'sad'){ Hp(11, 7, '#8fb8ff'); Hp(11, 8, '#8fb8ff'); H(7, 8, 2, 1, '#b5584a'); }
+      if (face !== 'x'){ Hp(4, 7, '#f2a08f'); Hp(11, 7, '#f2a08f'); }
+      if (d.glasses && face !== 'x'){ H(4, 5, 3, 2, OUT); H(9, 5, 3, 2, OUT); H(7, 5, 2, 1, OUT); Hp(4, 5, '#8fb8ff'); Hp(9, 5, '#8fb8ff'); }
+    }
+
+    /* 帽子 */
+    const k = d.hat;
+    if (k === 'cap'){
+      const c = d.hatC, cl = tone(c, .25);
+      H(5, -2, 6, 1, c); H(4, -1, 8, 3, c); Hp(5, -1, cl); Hp(6, -2, cl);
+      if (!back){ H(3, 2, 12, 1, tone(c, -.25)); Hp(7, 0, '#f0b429'); Hp(8, 0, '#f0b429'); }
+      else H(3, 2, 10, 1, tone(c, -.25));
+    } else if (k === 'headset'){
+      H(4, -1, 8, 1, '#6b7078'); Hp(3, 0, '#6b7078'); Hp(12, 0, '#6b7078');
+      H(2, 3, 2, 4, '#2b2f36'); H(12, 3, 2, 4, '#2b2f36'); Hp(2, 3, '#4a505a'); Hp(12, 3, '#4a505a');
+      H(12, -5, 1, 4, '#9aa0a8'); H(11, -7, 3, 2, '#ffd978'); Hp(12, -8, '#fff1b8');
+      if (!back){ Hp(3, 7, '#2b2f36'); Hp(4, 8, '#2b2f36'); }
+    } else if (k === 'tophat'){
+      const b = '#2b241c', bl = '#3d342a';
+      H(1, 0, 14, 1, '#1f1a14'); H(4, -8, 8, 8, b); H(5, -8, 1, 6, bl); H(4, -2, 8, 1, d.band);
+      if (d.band === '#f0b429') H(4, -8, 8, 1, '#f0b429');
+    } else if (k === 'crown' || k === 'bigcrown'){
+      const G = '#f0b429', GD = '#c98a12', GL = '#fff1b8';
+      if (k === 'crown'){
+        H(3, -2, 10, 3, G); H(3, 0, 10, 1, GD);
+        [[3, -5], [5, -4], [7, -6], [8, -6], [10, -4], [12, -5]].forEach(p => { for (let y = p[1]; y <= -3; y++) Hp(p[0], y, G); Hp(p[0], p[1], GL); });
+        Hp(7, -1, '#ec5148'); Hp(8, -1, '#ec5148'); Hp(4, -1, '#5aa9e6'); Hp(11, -1, '#4cc38a');
+      } else {
+        H(2, -3, 12, 4, G); H(2, 0, 12, 1, '#f4f1ea'); [3, 6, 9, 12].forEach(x => Hp(x, 0, OUT));
+        [[2, -7], [5, -8], [10, -8], [13, -7]].forEach(p => { for (let y = p[1]; y <= -4; y++) Hp(p[0], y, G); Hp(p[0], p[1], GL); });
+        H(7, -10, 2, 7, G); H(6, -12, 4, 1, G); H(7, -13, 2, 3, G); Hp(7, -13, GL);
+        Hp(4, -2, '#5aa9e6'); Hp(7, -2, '#ec5148'); Hp(8, -2, '#ec5148'); Hp(11, -2, '#4cc38a'); Hp(7, -6, '#ec5148'); Hp(5, -5, '#c79bff'); Hp(10, -5, '#c79bff');
+        H(3, -1, 10, 1, GD);
+      }
+    }
+    g.outline(OUT);
+    /* 天線燈泡、王冠尖端加一點發光 */
+    if (k === 'headset') g.p(O + 12 + hx, T - 9 + hy, '#fff1b8', true);
+    return g.canvas();
+  }
+
+  const cache = new Map();
+  function avatar(d, pose){
+    pose = pose || {};
+    const key = d.sig + '|' + (pose.f || 0) + (pose.arm || 'n') + (pose.hx || 0) + (pose.hy || 0) + (pose.back ? 'b' : '') + (pose.face || 'n') + (pose.wing ? 'w' : '');
+    let cv = cache.get(key);
+    if (!cv){ cv = drawAvatar(d, pose); if (cache.size > 900) cache.clear(); cache.set(key, cv); }
+    return cv;
+  }
+
+  /* ---------------- 小物件 ---------------- */
+  function coinFrames(){
+    const out = [];
+    [9, 7, 5, 3, 1].forEach(w => {
+      const g = new Grid(9, 9), x0 = (9 - w) >> 1;
+      for (let y = 0; y < 9; y++){
+        const half = y === 0 || y === 8 ? Math.max(0, (w >> 1) - 2) : y === 1 || y === 7 ? Math.max(0, (w >> 1) - 1) : w >> 1;
+        for (let x = 4 - half; x <= 4 + half; x++) g.p(x, y, x === 4 + half || y >= 7 ? '#c98a12' : '#f0b429');
+      }
+      if (w >= 5){ g.p(3, 2, '#fff1b8'); g.p(3, 3, '#fff1b8'); g.p(4, 2, '#ffd978'); }
+      if (w >= 7){ g.r(4, 3, 1, 3, '#c98a12'); }
+      void x0; out.push(g.canvas());
+    });
+    return out;
+  }
+  function pineapple(face){
+    const g = new Grid(11, 15), L = '#4cc38a', LD = '#2f8a5c', B = '#f0b429', BD = '#c98a12';
+    [[5, 0], [4, 1], [6, 1], [3, 2], [5, 2], [7, 2], [2, 3], [4, 3], [5, 3], [6, 3], [8, 3]].forEach(p => g.p(p[0], p[1], (p[0] + p[1]) % 2 ? LD : L));
+    const rows = [[3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 8], [2, 8], [3, 7]];
+    rows.forEach((r, j) => { for (let x = r[0]; x <= r[1]; x++) g.p(x, 4 + j, (x + j) % 3 === 0 ? BD : B); });
+    g.p(2, 6, '#fff1b8'); g.p(2, 7, '#fff1b8');
+    if (face){ g.p(4, 8, OUT); g.p(6, 8, OUT); g.p(3, 9, '#f2a08f'); g.p(7, 9, '#f2a08f'); g.p(5, 10, '#b5584a'); }
+    g.outline(OUT); return g.canvas();
+  }
+  function star(big){
+    const g = new Grid(7, 7), c = 3;
+    if (big){ g.r(c, 0, 1, 7, '#ffd978', true); g.r(0, c, 7, 1, '#ffd978', true); g.r(2, 2, 3, 3, '#fff1b8', true); }
+    else { g.r(c, 1, 1, 5, '#ffd978', true); g.r(1, c, 5, 1, '#ffd978', true); }
+    g.p(c, c, '#ffffff', true); return g.canvas();
+  }
+  let COIN = null, PINE = null, PINEF = null, STAR = null;
+  const ensure = () => { if (!COIN){ COIN = coinFrames(); PINE = pineapple(false); PINEF = pineapple(true); STAR = [star(false), star(true)]; } };
+
+  return {
+    STAGES, stageOf, dress, avatar, tone,
+    get coin(){ ensure(); return COIN; }, get pine(){ ensure(); return PINE; }, get pineFace(){ ensure(); return PINEF; }, get star(){ ensure(); return STAR; },
+    /* 給畫面用的角色頭像：放大 k 倍的 canvas 元素 */
+    portrait(lv, bank, k, opt){
+      opt = opt || {};
+      const d = dress(stageOf(lv), bank >= 1e9), src = avatar(d, {face: opt.face || 'n'});
+      const cv = document.createElement('canvas'); cv.width = 40 * k; cv.height = 40 * k; cv.className = 'pxa';
+      const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+      if (opt.lock){
+        const t = document.createElement('canvas'); t.width = 40; t.height = 40; const tx = t.getContext('2d');
+        tx.drawImage(src, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3a3326'; tx.fillRect(0, 0, 40, 40);
+        x.drawImage(t, 0, 0, 40 * k, 40 * k);
+      } else {
+        if (d.stars || d.coins){ ensure(); x.drawImage(STAR[1], 4 * k, 12 * k, 7 * k, 7 * k); x.drawImage(STAR[0], 30 * k, 18 * k, 7 * k, 7 * k); }
+        x.drawImage(src, 0, 0, 40 * k, 40 * k);
+        if (d.pet){ ensure(); x.drawImage(PINEF, 29 * k, 24 * k, 11 * k, 15 * k); }
+      }
+      return cv;
+    }
+  };
+})();
