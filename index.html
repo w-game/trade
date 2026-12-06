@@ -464,6 +464,19 @@ button.look:hover{background:#3a3222}
 .card.wide{width:min(760px,calc(100% - 12px))}
 .kv b{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.card,#count span,.stage.shake #cv,.eye{animation:none!important}}
+
+/* ================= 開場介紹 ================= */
+#intro{position:fixed;inset:0;z-index:60;background:#0b0906;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
+#introCv{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.in-box{width:min(720px,calc(100% - 24px));margin:0 0 calc(18px + env(safe-area-inset-bottom));background:#1d1910;--fc:var(--gold);box-shadow:var(--frame);padding:14px 18px 14px;position:relative}
+.in-step{font-size:12px;color:var(--gold2);letter-spacing:.2em}
+#inText{font-size:24px;line-height:1.5;min-height:3em;margin-top:2px;color:var(--text);text-shadow:2px 2px 0 #000}
+#inText::after{content:"▌";color:var(--gold);animation:blink .8s steps(2) infinite;margin-left:2px}
+.in-row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.in-row button{height:40px;padding:0 18px;font-size:16px}
+.intro-again{margin-top:14px;padding:6px 14px;font-size:12px;background:var(--b-dark);color:var(--gold2);box-shadow:var(--btn);border:0}
+.intro-again:hover{background:var(--b-dark-h)}
+@media (max-width:820px){#inText{font-size:16px}.in-box{padding:10px 12px}}
 /* ================= 按鈕 v7.4：兩段色、亮線、厚度、圖示 ================= */
 .go,.btn-g,.btn-o,.b-buy,.b-sell,.b-flat,.ctl button,.settle,.chips button,.tabs button,.lh-r button,.go2,.qty button.st,#lobbyList button,#peerCard button,.wh-btn,.avseg button{transition:filter .08s steps(2);position:relative}
 .go,.btn-g{background:var(--b-gold);color:#2a1c04;text-shadow:0 1px 0 #ffe9a6}
@@ -531,7 +544,8 @@ button.look:hover{background:#3a3222}
     <section class="hero">
       <h1><span>旺來</span><span>交易挑戰賽</span></h1>
       <div class="who" aria-label="遮住的股名">? ? ? ?</div>
-      <p>一檔遮住名字的台股，歷史K線一根一根走。你看圖下單，結算才知道剛剛買的是誰。</p>
+      <p>台股名稱遮起來，不看新聞、不看財報、不管基本面，純粹用K線判斷走勢。一千萬起跑，往億萬富翁邁進；結算才知道剛剛買的是誰。</p>
+      <button type="button" class="intro-again" id="introAgain">▶ 看開場介紹</button>
     </section>
     <section class="rules" aria-label="規則">
         <div><b>一千萬</b><span>起跑資金。一場三關，打完的資產帶到下一場繼續滾；賠到剩不到十萬就畢業，回到一千萬重來。</span></div>
@@ -727,13 +741,19 @@ button.look:hover{background:#3a3222}
   </div>
 </div>
 
+<!-- 開場介紹 -->
+<div id="intro" hidden>
+  <canvas id="introCv" aria-hidden="true"></canvas>
+  <div class="in-box"><div class="in-step" id="inStep"></div><p id="inText" aria-live="polite"></p><div class="in-row"><button type="button" class="btn-o" id="inSkip">跳過</button><button type="button" class="btn-g" id="inNext">下一步</button></div></div>
+</div>
+
 <div id="unlock" role="status"><i class="ul-g"></i><div><small>成就解鎖</small><b class="ul-n"></b><span class="ul-d"></span></div></div>
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js"></script>
-<script src="meta.js"></script>
-<script src="lobby.js"></script>
+<script src="pixel.js?v=7.6.0"></script>
+<script src="meta.js?v=7.6.0"></script>
+<script src="lobby.js?v=7.6.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -741,7 +761,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.5.0';
+const VER = '7.6.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1550,6 +1570,193 @@ const hero = {
   draw(){ if ($('home').hidden) return; const cv = $('heroCv'), n = Math.max(40, Math.floor(cv.clientWidth / 11)); drawChart(cv, hero.ep, {from: Math.max(0, hero.i - n), to: hero.i, gap: 6, bare: true, ratio: CHART_R / 3}); }
 };
 
+
+/* ---------------- 開場介紹（像素動畫四幕） ----------------
+   第一次進站自動播，首頁「看開場介紹」可以重看。畫面是 320×180 的世界、兩倍細。 */
+const INTRO = {
+  scenes: [
+    {step: '第 1 幕', text: '一檔台股，名字遮起來。'},
+    {step: '第 2 幕', text: '不看新聞、不看財報、不管基本面。'},
+    {step: '第 3 幕', text: '只看 K 線，一根一根判斷走勢。'},
+    {step: '第 4 幕', text: '一千萬起跑，往億萬富翁邁進！'}
+  ],
+  i: 0, t0: 0, raf: 0, typed: 0, typeT: 0, candles: null, done: false,
+  play(){
+    INTRO.i = 0; INTRO.done = false; $('intro').hidden = false; hero.stop();
+    INTRO.candles = (() => { let p = 60; const a = []; for (let k = 0; k < 34; k++){ const o = p; p = Math.max(25, Math.min(135, p + (Math.random() - .36) * 11)); a.push({o, c: p, h: Math.max(o, p) + Math.random() * 4, l: Math.min(o, p) - Math.random() * 4}); } return a; })();
+    INTRO.start(0); cancelAnimationFrame(INTRO.raf); INTRO.raf = requestAnimationFrame(INTRO.frame);
+  },
+  start(i){
+    INTRO.i = i; INTRO.t0 = performance.now(); INTRO.typed = 0; INTRO.typeT = 0;
+    const sc = INTRO.scenes[i]; $('inStep').textContent = sc.step + ' / ' + INTRO.scenes.length; $('inText').textContent = '';
+    $('inNext').textContent = i === INTRO.scenes.length - 1 ? '開始挑戰' : '下一步';
+    try { SFX.tone(659 + i * 110, 0, .07, 'square', .03); } catch (_) {}
+  },
+  next(){
+    const sc = INTRO.scenes[INTRO.i];
+    if (INTRO.typed < sc.text.length){ INTRO.typed = sc.text.length; $('inText').textContent = sc.text; return; }
+    if (INTRO.i < INTRO.scenes.length - 1) INTRO.start(INTRO.i + 1); else INTRO.close();
+  },
+  close(){
+    cancelAnimationFrame(INTRO.raf); $('intro').hidden = true; store.set('intro_seen', 1);
+    if (!$('home').hidden){ hero.start(); try { $('nick').focus({preventScroll: true}); } catch (_) {} }
+  },
+  frame(now){
+    if ($('intro').hidden) return;
+    INTRO.raf = requestAnimationFrame(INTRO.frame);
+    /* 世界寬 320；直式螢幕往上下延伸，多出來的空間放星空、標題、城市 */
+    const cv = $('introCv'), cw = cv.clientWidth || 320, ch = cv.clientHeight || 180, W = 320;
+    const VH = Math.max(180, Math.min(560, Math.round(W * ch / cw))), H = 180, OY = Math.round((VH - H) * .62);
+    if (cv.width !== W * 2 || cv.height !== VH * 2){ cv.width = W * 2; cv.height = VH * 2; }
+    const x = cv.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false;
+    const t = now - INTRO.t0, sc = INTRO.scenes[INTRO.i];
+    INTRO.bg(x, W, VH, OY, now);
+    x.setTransform(2, 0, 0, 2, 0, OY * 2);
+    /* 打字機 */
+    if (INTRO.typed < sc.text.length && now - INTRO.typeT > 55){ INTRO.typeT = now; INTRO.typed++; $('inText').textContent = sc.text.slice(0, INTRO.typed); if (INTRO.typed % 2) try { SFX.tone(1760, 0, .015, 'square', .012); } catch (_) {} }
+    const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+    const T = (str, tx, ty, size, col, sh) => { x.font = size + 'px "Cubic 11", "Microsoft JhengHei", sans-serif'; x.textBaseline = 'top'; if (sh){ x.fillStyle = sh; x.fillText(str, tx + size / 12, ty + size / 12); } x.fillStyle = col; x.fillText(str, tx, ty); };
+    const TC = (str, cx, ty, size, col, sh) => { x.font = size + 'px "Cubic 11", "Microsoft JhengHei", sans-serif'; const w = x.measureText(str).width; T(str, Math.round(cx - w / 2), ty, size, col, sh); };
+    const i = INTRO.i;
+    /* 舞台後方的聚光燈 */
+    for (let q = 0; q < 2; q++){ const sx = q ? 250 : 70; x.fillStyle = 'rgba(255,214,120,.035)'; for (let yy = 0; yy < 150; yy += 2){ const w = 6 + yy * .35; x.fillRect(Math.round(sx + (q ? -1 : 1) * yy * .25 - w / 2), yy, Math.round(w), 2); } }
+    if (i === 0){
+      /* 看板：名字一直亂跳，最後蓋上「？？？？」 */
+      R(58, 34, 204, 84, '#100c07'); R(59, 35, 202, 82, '#3a3124'); R(59, 35, 202, .5, '#6a5a42'); R(62, 38, 196, 76, '#06070a');
+      for (let y = 38; y < 114; y += 1) R(62, y, 196, .5, 'rgba(0,0,0,.25)');
+      T('代號', 72, 44, 12, '#a39a84');
+      const pool = '金木水火土電光科技股聯華新大台積半導體航運鋼鐵', stamp = t > 1700;
+      if (!stamp){
+        let nm = ''; for (let k = 0; k < 4; k++) nm += pool[Math.floor((t / 70 + k * 7) % pool.length)];
+        TC(nm, 160, 62, 36, '#f4ecd9', '#000'); T(String(1000 + Math.floor(t / 70) * 37 % 9000), 106, 44, 12, '#f4ecd9');
+      } else {
+        const k = Math.min(1, (t - 1700) / 180), sz = k < 1 ? 48 : 36;
+        TC('？？？？', 160, k < 1 ? 56 : 62, sz, '#f0b429', '#000'); T('????', 106, 44, 12, '#f0b429');
+        if (t < 1950){ x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(62, 38, 196, 76); }
+      }
+      T('遮住', 214, 98, 12, stamp ? '#ec5148' : '#3a3124');
+    } else if (i === 1){
+      /* 三樣東西一個一個被打叉 */
+      const items = [['新聞', 70], ['財報', 160], ['基本面', 250]];
+      items.forEach((it, k) => {
+        const cx = it[1], cy = 82;
+        R(cx - 30, cy - 34, 60, 64, '#100c07'); R(cx - 29, cy - 33, 58, 62, '#e8dcc0'); R(cx - 29, cy - 33, 58, .5, '#fff8e6');
+        if (k === 0){ R(cx - 24, cy - 28, 48, 8, '#3a3124'); for (let l = 0; l < 6; l++) R(cx - 24, cy - 14 + l * 6, l % 3 === 2 ? 30 : 48, 2, '#8a7f6e'); R(cx + 6, cy - 14, 18, 16, '#b8ad9a'); }
+        if (k === 1){ for (let l = 0; l < 3; l++) R(cx - 24, cy - 28 + l * 5, 40 - l * 8, 2, '#8a7f6e'); [10, 18, 14, 26, 22].forEach((h, b) => R(cx - 22 + b * 9, cy + 22 - h, 6, h, b % 2 ? '#2aa66d' : '#ec5148')); R(cx - 24, cy + 22, 48, 1, '#3a3124'); }
+        if (k === 2){ T('EPS', cx - 24, cy - 28, 12, '#3a3124'); T('ROE', cx - 24, cy - 12, 12, '#3a3124'); T('殖利率', cx - 24, cy + 4, 12, '#3a3124'); R(cx + 8, cy - 26, 14, 2, '#8a7f6e'); R(cx + 8, cy - 10, 14, 2, '#8a7f6e'); }
+        TC(it[0], cx, cy + 36, 12, '#a39a84');
+        const st = 500 + k * 650;
+        if (t > st){
+          const k2 = Math.min(1, (t - st) / 160), len = 26 * k2, wd = 3;
+          for (let q = -len; q <= len; q += .5){ R(Math.round((cx + q) * 2) / 2 - wd / 2, Math.round((cy - 2 + q) * 2) / 2 - wd / 2, wd, wd, '#ec5148'); R(Math.round((cx + q) * 2) / 2 - wd / 2, Math.round((cy - 2 - q) * 2) / 2 - wd / 2, wd, wd, '#ec5148'); }
+          if (t - st < 120){ x.fillStyle = 'rgba(236,81,72,.18)'; x.fillRect(0, 0, W, H); }
+        }
+      });
+    } else if (i === 2){
+      /* K 線一根一根長出來，生命線跟著畫 */
+      const cs = INTRO.candles, n = Math.min(cs.length, Math.floor(t / 85) + 1), y0 = 146;
+      R(20, 20, 280, 130, '#08090c'); for (let gy = 40; gy < 150; gy += 20) for (let gx = 20; gx < 300; gx += 4) R(gx, gy, 2, .5, '#1a1f28');
+      const ma = cs.map((c, k) => { let s = 0, m = 0; for (let q = Math.max(0, k - 7); q <= k; q++){ s += cs[q].c; m++; } return s / m; });
+      for (let k = 0; k < n; k++){
+        const c = cs[k], cx = 30 + k * 8, up = c.c >= c.o, col = up ? '#ec5148' : '#2aa66d';
+        R(cx + 2, Math.round((y0 - c.h) * 2) / 2, .5, Math.max(.5, Math.round((c.h - c.l) * 2) / 2), col);
+        R(cx, Math.round((y0 - Math.max(c.o, c.c)) * 2) / 2, 4.5, Math.max(1, Math.round(Math.abs(c.c - c.o) * 2) / 2), col);
+        if (up) R(cx, Math.round((y0 - Math.max(c.o, c.c)) * 2) / 2, .5, Math.max(1, Math.round(Math.abs(c.c - c.o) * 2) / 2), '#ff8a7a');
+      }
+      for (let k = 1; k < n; k++){
+        const xa = 32 + (k - 1) * 8, xb = 32 + k * 8, ya = y0 - ma[k - 1] + 8, yb = y0 - ma[k] + 8;
+        for (let q = 0; q <= 8; q += .5){ const yy = ya + (yb - ya) * q / 8; R(Math.round((xa + q) * 2) / 2, Math.round(yy * 2) / 2, 1, 1, '#f0b429'); }
+      }
+      T('生命線', 26, 24, 12, '#f0b429');
+      if (n === cs.length){ const last = cs[cs.length - 1]; TC(last.c > cs[0].c ? '↑' : '↓', 30 + (cs.length - 1) * 8 + 2, y0 - last.h - 20, 12, '#ffd978', '#000'); }
+    } else {
+      /* 身價一路滾大，角色一階一階換裝，最後換十億金裝 */
+      const k = Math.min(1, t / 3600), bank = 1e7 * Math.pow(100, k), stage = Math.min(13, Math.floor(k * 14)), gold = k >= 1;
+      const d = PX.dress(stage, gold, PROF.av || 0), spr = PX.avatar(d, {face: gold ? 'happy' : 'n', arm: gold ? 'up' : 'n'});
+      if (gold){ for (let q = 0; q < 10; q++){ const a = now / 700 + q * .628; R(Math.round(90 + Math.cos(a) * 46), Math.round(96 + Math.sin(a) * 20), 3, 3, q % 2 ? '#ffd978' : '#fff1b8'); } }
+      x.drawImage(spr, 50, 40, 80, 80);
+      R(66, 148, 48, 3, 'rgba(0,0,0,.4)');
+      T('身價', 168, 54, 12, '#a39a84');
+      T(bank >= 1e8 ? (bank / 1e8).toFixed(2) + ' 億' : Math.round(bank / 1e4).toLocaleString('en-US') + ' 萬', 168, 70, 24, gold ? '#ffd978' : '#f4ecd9', '#000');
+      T('Lv ' + (PX.STAGES[stage].lv) + (gold ? '　十億金裝' : '　' + PX.STAGES[stage].add), 168, 102, 12, '#f0b429');
+      R(168, 120, 120, 6, '#000'); R(169, 121, Math.round(118 * k), 4, '#f0b429');
+      if (gold){
+        for (let q = 0; q < 16; q++){ const fx = (q * 41 + now / 6) % 320, fy = ((now / 3 + q * 53) % 200) - 20; x.drawImage(PX.coin[Math.floor(now / 90 + q) % 5], Math.round(fx), Math.round(fy), 9, 9); }
+        /* 像素煙火 */
+        for (let f = 0; f < 3; f++){
+          const ph = ((now / 1300) + f * .37) % 1, fx = [60, 160, 262][f], fy = [26, 14, 30][f], cols = ['#ec5148', '#ffd978', '#5aa9e6'];
+          if (ph < .7) for (let q = 0; q < 12; q++){ const a = q / 12 * Math.PI * 2, r = ph * 34; R(Math.round(fx + Math.cos(a) * r), Math.round(fy + Math.sin(a) * r * .8), ph < .5 ? 2 : 1, ph < .5 ? 2 : 1, cols[(f + q) % 3]); }
+        }
+      }
+    }
+    /* 前三幕：自己的小角色在地上走來走去 */
+    if (i < 3){
+      const d = PX.dress(0, false, PROF.av || 0), span = 260, ph = (now / 7000) % 2, dir = ph < 1 ? 1 : -1, px = 30 + span * (ph < 1 ? ph : 2 - ph);
+      const fr = Math.floor(now / 140) % 4, spr = PX.avatar(d, {f: fr, face: (now % 3000) < 120 ? 'blink' : 'n'});
+      R(Math.round(px) - 6, 165, 12, 2, 'rgba(0,0,0,.4)');
+      x.save(); x.translate(Math.round(px), 0); x.scale(dir, 1); x.drawImage(spr, -20, 167 - 37 - (fr % 2), 40, 40); x.restore();
+    }
+    /* 換幕：方塊溶解 */
+    if (t < 320){
+      const k = 1 - t / 320; x.fillStyle = '#0b0906';
+      for (let by = -OY; by < VH - OY; by += 10) for (let bx = 0; bx < W; bx += 10){ const h = ((bx * 7 + by * 13) % 97) / 97; if (h < k) x.fillRect(bx, by, 10, 10); }
+    }
+    /* 掃描線 */
+    x.setTransform(2, 0, 0, 2, 0, 0); x.fillStyle = 'rgba(0,0,0,.16)'; for (let yy = 0; yy < VH; yy += 1) x.fillRect(0, yy, W, .5);
+  },
+  /* 每一幕共用的背景：星空、標題、城市夜景、地面 */
+  bg(x, W, VH, OY, now){
+    const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+    R(0, 0, W, VH, '#0b0906');
+    for (let yy = 0; yy < VH * .55; yy += 4){ x.fillStyle = 'rgba(40,30,70,' + (.22 * (1 - yy / (VH * .55))).toFixed(3) + ')'; x.fillRect(0, yy, W, 4); }
+    /* 星星 */
+    for (let q = 0; q < 46; q++){
+      const sx = (q * 97) % W, sy = (q * 53) % Math.max(40, OY + 120), tw = (Math.floor(now / 260) + q) % 9;
+      if (tw === 0) continue;
+      R(sx, sy, .5, .5, tw < 3 ? '#fff1b8' : '#8a7f6e');
+      if (q % 11 === 0 && tw > 6){ R(sx - 1, sy, 2.5, .5, '#ffd978'); R(sx, sy - 1, .5, 2.5, '#ffd978'); }
+    }
+    /* 標題（直式螢幕上方空間夠才放） */
+    if (OY > 40){
+      const ty = Math.max(8, Math.round(OY * .3));
+      x.font = '24px "Cubic 11", "Microsoft JhengHei", sans-serif'; x.textBaseline = 'top';
+      const s1 = '旺來', s2 = '交易挑戰賽', w1 = x.measureText(s1).width, w2 = x.measureText(s2).width;
+      x.fillStyle = '#000'; x.fillText(s1, Math.round(W / 2 - w1 / 2) + 2, ty + 2); x.fillStyle = '#f4ecd9'; x.fillText(s1, Math.round(W / 2 - w1 / 2), ty);
+      x.fillStyle = '#000'; x.fillText(s2, Math.round(W / 2 - w2 / 2) + 2, ty + 28); x.fillStyle = '#ffd978'; x.fillText(s2, Math.round(W / 2 - w2 / 2), ty + 26);
+      const pb = Math.sin(now / 300) > 0 ? 0 : 1;
+      x.drawImage(PX.pine, Math.round(W / 2 - w2 / 2) - 18, ty + 26 - pb, 11, 15); x.drawImage(PX.pine, Math.round(W / 2 + w2 / 2) + 7, ty + 26 + pb - 1, 11, 15);
+    }
+    /* 遠方的城市夜景，窗戶會閃 */
+    const gy = OY + 150;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let bx = -4; bx < W; ){
+      const bw = 14 + Math.floor(rnd() * 22), bh = 18 + Math.floor(rnd() * 46), tall = rnd() < .08;
+      const hh = tall ? bh + 40 : bh, col = rnd() < .5 ? '#16131d' : '#1b1724';
+      R(bx, gy - hh, bw, hh, col); R(bx, gy - hh, bw, .5, '#2a2536');
+      if (tall){ R(bx + bw / 2 - .5, gy - hh - 10, 1, 10, '#2a2536'); if (Math.floor(now / 500) % 2) R(bx + bw / 2 - .5, gy - hh - 11, 1, 1, '#ec5148'); }
+      for (let wy = gy - hh + 4; wy < gy - 3; wy += 5) for (let wx = bx + 2; wx < bx + bw - 2; wx += 4){
+        const on = ((wx * 31 + wy * 17 + Math.floor(now / 1800) * 7) % 23) < 6; if (on) R(wx, wy, 1.5, 2, (wx + wy) % 3 ? '#e0b04a' : '#8fb8ff');
+      }
+      bx += bw + 1 + Math.floor(rnd() * 3);
+    }
+    /* 地面：磚路＋跑馬燈 */
+    R(0, gy, W, VH - gy, '#15110b'); R(0, gy, W, .5, '#5a4520'); R(0, gy + .5, W, .5, '#3a3124');
+    for (let yy = gy + 4; yy < VH; yy += 6) for (let xx = ((yy / 6) % 2) * 8; xx < W; xx += 16) R(xx, yy, 15, .5, '#1f1a12');
+    if (VH - gy > 40){
+      const ly = gy + 26; R(0, ly, W, 12, '#06070a'); R(0, ly, W, .5, '#3a3124'); R(0, ly + 11.5, W, .5, '#3a3124');
+      x.save(); x.beginPath(); x.rect(0, ly, W, 12); x.clip();
+      const msg = '遮住股名　不看基本面　只看K線　一千萬起跑　滾到十億　', mw = 12 * msg.length, off = (now / 40) % mw;
+      x.font = '12px "Cubic 11", "Microsoft JhengHei", sans-serif'; x.textBaseline = 'top'; x.fillStyle = '#ffd978'; x.fillText(msg + msg, -off, ly);
+      x.restore();
+    }
+  }
+};
+$('inNext').onclick = INTRO.next;
+$('inSkip').onclick = INTRO.close;
+$('introCv').addEventListener('click', INTRO.next);
+$('introAgain').onclick = () => INTRO.play();
+document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e.key === 'Escape') INTRO.close(); else if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); INTRO.next(); } });
+
 /* ---------------- 事件 ---------------- */
 function qtyVal(){ return clamp(parseInt($('qty').value, 10) || 0, 0, 9999999); }
 function setQty(v){ $('qty').value = clamp(Math.round(v), 1, 9999999); store.set('qty', +$('qty').value); }
@@ -1702,6 +1909,7 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   const it = META.settleInterrupted();
   if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一千萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);
   paintMine(); LB.show();
+  if (!store.get('intro_seen', 0)) setTimeout(() => { if (!$('home').hidden && !G) INTRO.play(); }, 350);
   try { if (document.fonts && document.fonts.load) document.fonts.load('12px "Cubic 11"').then(() => { if (G) render(); else if (hero.ep) hero.draw(); paintMine(); }); } catch (_) {}
   hero.start();
 })();
