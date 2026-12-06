@@ -131,13 +131,16 @@ const META = {
     if (eq < BUST_LINE){ PROF.busts++; PROF.bank = BASE_BANK; META.unlock('bust'); return true; }
     PROF.bank = eq; META.checkBank(); return false;
   },
+  /* 管理員模式（放消息）的場次：不碰身價、經驗、成就、中斷結算 */
+  sandbox(){ return !!(typeof G !== 'undefined' && G && G.admin); },
   onGameStart(){
+    if (META.sandbox()){ META.gain = null; return; }
     META.gain = {xp: 0, ach: [], lv0: LV.of(PROF.xp), bank0: PROF.bank};
     PROF.live = {eq: PROF.bank}; saveProf();
   },
-  onTick(){ if (!G || !G.ep) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
+  onTick(){ if (!G || !G.ep || G.admin) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
   onTrade(ev){
-    if (!ev || !ev.closed) return;
+    if (!ev || !ev.closed || META.sandbox()) return;
     PROF.trades++; META.unlock('first');
     if (ev.pnl > 0){
       PROF.tradeWins++; META.unlock('win1');
@@ -153,9 +156,10 @@ const META = {
     if (PROF.trades >= 100) META.unlock('t100');
     saveProf();
   },
-  onRound(){ PROF.rounds++; META.addXp(25); saveProf(); },
+  onRound(){ if (META.sandbox()) return; PROF.rounds++; META.addXp(25); saveProf(); },
   /* 一場打完（三關走完或資金歸零）。s 是 score() 的結果。 */
   onGame(s, busted){
+    if (META.sandbox()){ const lv = LV.of(PROF.xp); return {xp: 0, ach: [], lv0: lv, lv1: lv, bank0: PROF.bank, bank1: PROF.bank, grad: false}; }
     PROF.games++; META.addXp(60);
     const grad = META.bankTo(busted ? 0 : G.cash);
     if (!busted && G.rounds.length >= ROUNDS){
@@ -171,7 +175,7 @@ const META = {
     return {xp: g.xp, ach: g.ach, lv0: g.lv0, lv1: LV.of(PROF.xp), bank0: g.bank0, bank1: PROF.bank, grad};
   },
   /* 中途按「離開」：用當下的資產結算身價，這場不算完成 */
-  onQuit(eq){ const grad = META.bankTo(eq); PROF.live = null; META.gain = null; saveProf(); return grad; },
+  onQuit(eq){ if (META.sandbox()) return false; const grad = META.bankTo(eq); PROF.live = null; META.gain = null; saveProf(); return grad; },
   /* 上一場沒打完就關掉網頁：開機時用最後看到的資產結算，避免「快賠光就重新整理」 */
   settleInterrupted(){
     if (!PROF.live || !(PROF.live.eq >= 0)) { PROF.live = null; return null; }
@@ -215,7 +219,21 @@ function openAchWall(){
   if (PROF.vip){
     const t = document.createElement('span'); t.textContent = W >= 0 ? '密碼模式：點衣櫃換穿，再點一次脫掉。' : '密碼模式：全部外觀都打開了，點衣櫃就能換穿。'; vb.appendChild(t);
     if (W >= 0){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-o'; b.textContent = '穿回自己的等級'; b.onclick = () => setWear(-1); vb.appendChild(b); }
-    const off = document.createElement('button'); off.type = 'button'; off.className = 'btn-o'; off.textContent = '關掉密碼模式'; off.onclick = () => { PROF.vip = false; PROF.wear = -1; saveProf(); setWear(-1); }; vb.appendChild(off);
+    const off = document.createElement('button'); off.type = 'button'; off.className = 'btn-o'; off.textContent = '關掉密碼模式'; off.onclick = () => { PROF.vip = false; PROF.wear = -1; store.set('admin', false); saveProf(); setWear(-1); }; vb.appendChild(off);
+    /* 管理員模式：交易時可以放多空新聞；這種場次不記錄 */
+    const ar = document.createElement('div'); ar.className = 'adm-row';
+    const on = !!store.get('admin', false);
+    const t2 = document.createElement('span'); t2.textContent = on ? '管理員模式開著：交易畫面右上有「放消息」，打的場次不記錄身價、經驗、成就和身價榜。' : '管理員模式：交易時可以放 10 種多頭、10 種空頭新聞控制走勢，打的場次完全不記錄。'; ar.appendChild(t2);
+    const ab = document.createElement('button'); ab.type = 'button'; ab.className = on ? 'btn-g' : 'btn-o'; ab.textContent = on ? '關掉管理員模式' : '打開管理員模式';
+    ab.onclick = () => { store.set('admin', !on); openAchWall(); try { toast(on ? '管理員模式關了' : '管理員模式開了'); } catch (_) {} }; ar.appendChild(ab);
+    if (on){
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', '管理員場次的起始資金');
+      [[0, '起始資金：用自己的身價'], [1e7, '起始資金：一千萬'], [1e8, '起始資金：一億'], [1e9, '起始資金：十億'], [1e10, '起始資金：一百億'], [1e11, '起始資金：一千億']].forEach(o => {
+        const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (+store.get('admincap', 0) === o[0]) op.selected = true; sel.appendChild(op);
+      });
+      sel.onchange = () => store.set('admincap', +sel.value); ar.appendChild(sel);
+    }
+    vb.appendChild(ar);
   } else {
     const inp = document.createElement('input'); inp.type = 'password'; inp.id = 'vipIn'; inp.placeholder = '輸入密碼'; inp.autocomplete = 'off'; inp.maxLength = 32;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-o'; b.textContent = '解鎖';

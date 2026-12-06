@@ -449,6 +449,26 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .vip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;padding-top:12px;border-top:2px dashed var(--line2);font-size:12px;color:var(--dim)}
 .vip input{flex:1;min-width:120px;max-width:220px;height:36px;padding:0 10px;background:#0b0a07;border:0;box-shadow:0 -2px 0 0 var(--line2),0 2px 0 0 var(--line2),-2px 0 0 0 var(--line2),2px 0 0 0 var(--line2),inset 2px 2px 0 0 rgba(0,0,0,.6);font-size:16px}
 .vip button{height:36px;padding:0 14px;font-size:12px}
+.vip .adm-row{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.vip select{height:36px;padding:0 8px;background:#0b0a07;color:var(--text);border:0;box-shadow:0 -2px 0 0 var(--line2),0 2px 0 0 var(--line2),-2px 0 0 0 var(--line2),2px 0 0 0 var(--line2);font-size:12px}
+/* 管理員：放消息 */
+.adm{font-size:12px;color:#1a1405;background:var(--gold);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.bar .quit.news{color:var(--gold2)}
+.newsban{position:absolute;left:8px;right:8px;top:30px;z-index:4;display:flex;gap:10px;align-items:center;padding:8px 12px;background:#120f09;font-size:16px;color:var(--text);pointer-events:none;box-shadow:0 -2px 0 0 var(--gold),0 2px 0 0 var(--gold),-2px 0 0 0 var(--gold),2px 0 0 0 var(--gold);animation:pop .28s}
+.newsban b{flex:none;font-size:12px;color:#1a1405;padding:1px 8px}
+.newsban.bull b{background:var(--up)}.newsban.bear b{background:var(--down)}
+.newsban span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.news{width:min(720px,100%)}
+.card.news p{font-size:12px;color:var(--dim);margin-top:4px}
+.ngrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.ncol h4{font-size:16px;font-weight:400;margin-bottom:6px}
+.ncol.bull h4{color:var(--up)}.ncol.bear h4{color:var(--down)}
+.ncol button{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;font-size:12px;padding:8px 10px;margin-top:6px;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--text)}
+.ncol button i{font-style:normal;font-family:var(--f-num);flex:none}
+.ncol.bull button{border-left:3px solid var(--up)}.ncol.bull button i{color:var(--up)}
+.ncol.bear button{border-left:3px solid var(--down)}.ncol.bear button i{color:var(--down)}
+.ncol button:hover{background:#2a2418}
+@media (max-width:560px){.ngrid{gap:8px}.card.news{padding:14px}.ncol button{flex-direction:column;gap:2px;padding:6px 8px;margin-top:5px}.ncol h4{font-size:12px}}
 button.look{border:0;font:inherit;color:inherit;cursor:pointer}
 button.look:hover{background:#3a3222}
 .look.wearing{background:#5a4614!important;box-shadow:0 -2px 0 0 var(--gold2),0 2px 0 0 var(--gold2),-2px 0 0 0 var(--gold2),2px 0 0 0 var(--gold2)}
@@ -627,10 +647,12 @@ button.look:hover{background:#3a3222}
     <span class="rd" id="rd">第 1 / 3 關</span>
     <span class="eye" id="eye" hidden></span>
     <span class="rxcount" id="rxCount" hidden></span>
+    <span class="adm" id="admTag" hidden>管理員・不記錄</span>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <span class="left num" id="left"></span>
     <button type="button" class="quit" id="snd" aria-pressed="true">音效開</button>
     <button hidden type="button" class="quit musBtn" aria-pressed="true">音樂開</button>
+    <button hidden type="button" class="quit news" id="newsBtn">放消息</button>
     <button type="button" class="quit" id="quit">離開</button>
   </header>
 
@@ -641,6 +663,7 @@ button.look:hover{background:#3a3222}
     <canvas id="fx" aria-hidden="true"></canvas>
     <div class="pop" id="pop" aria-hidden="true"></div>
     <div class="rxban" id="rxBan" aria-live="polite"></div>
+    <div class="newsban" id="newsBan" hidden aria-live="polite"><b></b><span></span></div>
   </div>
 
   <aside class="side">
@@ -683,6 +706,19 @@ button.look:hover{background:#3a3222}
     </div>
     <div class="log" id="log"><div class="none">還沒有交易</div></div>
   </aside>
+</div>
+
+<!-- 管理員：放消息 -->
+<div class="ov" id="newsOv" hidden>
+  <div class="card news" role="dialog" aria-modal="true" aria-labelledby="newsT">
+    <h3 id="newsT">放消息</h3>
+    <p>按一則，下一根 K 棒開始照這則新聞走，按完自動繼續播放。可以連放好幾則。管理員模式這場不記錄身價、經驗、成就和身價榜。</p>
+    <div class="ngrid">
+      <div class="ncol bull"><h4>多頭新聞</h4><div id="newsBull"></div></div>
+      <div class="ncol bear"><h4>空頭新聞</h4><div id="newsBear"></div></div>
+    </div>
+    <div class="row"><button type="button" class="btn-g" id="newsClose">關閉</button></div>
+  </div>
 </div>
 
 <!-- 關卡揭曉 -->
@@ -806,9 +842,9 @@ button.look:hover{background:#3a3222}
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.13.0"></script>
-<script src="meta.js?v=7.13.0"></script>
-<script src="lobby.js?v=7.13.0"></script>
+<script src="pixel.js?v=7.14.0"></script>
+<script src="meta.js?v=7.14.0"></script>
+<script src="lobby.js?v=7.14.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -816,7 +852,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.13.0';
+const VER = '7.14.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -888,6 +924,10 @@ function prep(ep){
     ep.code = String(who.c); ep.name = String(who.n);
   } catch (_) { ep.code = '????'; ep.name = '未知'; }
   ep.n = ep.c.length;
+  return inds(ep);
+}
+/* 均線、MACD（管理員放消息改了價格之後也會重算） */
+function inds(ep){
   const day = ep.m === 'd';
   ep.ma = day ? [[sma(ep.c, 5), '#8fb8ff', '5'], [sma(ep.c, 20), '#c79bff', '20'], [sma(ep.c, 60), '#6fd0b5', '60']]
               : [[sma(ep.c, 5), '#8fb8ff', '5'], [sma(ep.c, 22), '#c79bff', '22'], [sma(ep.c, 60), '#6fd0b5', '60']];
@@ -1424,6 +1464,86 @@ function addLog(what, p, pnl, roi){
   });
 }
 
+/* ---------------- 管理員：放消息 ----------------
+   a：這則新聞最後讓價格多走幾成、d：幾根之內走完（前面走得快）。股名是遮住的，所以新聞也不寫公司名。
+   只有輸過密碼、在成就牆打開管理員模式才看得到；這種場次完全不寫回身價、經驗、成就、身價榜。 */
+const NEWS = {
+  bull: [
+    ['接獲國際大廠長單，訂單能見度看到明年', .35, 6],
+    ['法說會上修全年財測，毛利率創新高', .20, 4],
+    ['外資調升目標價五成，連買十天', .18, 3],
+    ['新產品打進蘋果供應鏈', .40, 7],
+    ['政府標案得標，金額超過股本', .30, 5],
+    ['大股東宣布實施庫藏股', .12, 3],
+    ['月營收創歷史新高，年增三倍', .25, 4],
+    ['AI 伺服器題材發酵，法人搶籌碼', .45, 8],
+    ['傳出被併購，收購價溢價四成', .38, 2],
+    ['無人機國家隊大單入袋', .50, 6]
+  ],
+  bear: [
+    ['大股東申報轉讓持股', -.15, 4],
+    ['季報轉虧，毛利率崩跌', -.25, 5],
+    ['主要客戶砍單三成', -.30, 6],
+    ['主力工廠火災停工', -.20, 3],
+    ['董事長遭檢調約談', -.35, 4],
+    ['會計師出具保留意見', -.40, 5],
+    ['外資大砍目標價，評等降到賣出', -.18, 3],
+    ['宣布現金增資，股本膨脹', -.15, 4],
+    ['子公司跳票，傳出財務危機', -.45, 6],
+    ['列入處置股票，改成人工撮合', -.22, 5]
+  ]
+};
+const ADM = {
+  on: () => !!(PROF.vip && store.get('admin', false)),
+  cap: () => { const c = +store.get('admincap', 0); return c > 0 ? c : PROF.bank; },
+  open(){
+    if (!G || !G.admin || !G.ep || G.busy) return;
+    ADM.was = G.playing; setPlaying(false);
+    ['bull', 'bear'].forEach(side => {
+      const box = $(side === 'bull' ? 'newsBull' : 'newsBear'); box.textContent = '';
+      NEWS[side].forEach((n, k) => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.appendChild(document.createTextNode(n[0]));
+        const i = document.createElement('i'); i.textContent = (n[1] > 0 ? '+' : '') + Math.round(n[1] * 100) + '%'; b.appendChild(i);
+        b.onclick = () => ADM.fire(side, k); box.appendChild(b);
+      });
+    });
+    $('newsOv').hidden = false;
+  },
+  close(resume){ $('newsOv').hidden = true; if (G && !G.busy && (resume || ADM.was)) setPlaying(true); },
+  fire(side, k){
+    const n = NEWS[side][k]; if (!G || !G.ep || !G.admin) return;
+    if (ADM.shock(G.ep, G.i + 1, n[1], n[2])){
+      G.newsN = (G.newsN || 0) + 1;
+      const bn = $('newsBan'); bn.className = 'newsban ' + side; bn.firstChild.textContent = side === 'bull' ? '利多快訊' : '利空快訊'; bn.lastChild.textContent = n[0]; bn.hidden = false;
+      clearTimeout(ADM.t); ADM.t = setTimeout(() => { bn.hidden = true; }, 6000);
+      try { if (side === 'bull') SFX.win(); else SFX.lose(); } catch (_) {}
+      again($('cv').parentNode, 'shake'); render();
+    } else toast('這關已經走到最後一根');
+    ADM.close(true);
+  },
+  /* 從第 i0 根開始，價格在 d 根內往 a 的方向多走（前快後慢），之後就停在新的價位；波段場每根照樣不超過漲跌停 */
+  shock(ep, i0, a, d){
+    if (i0 >= ep.n) return false;
+    const day = ep.m === 'd', A = day ? a : a * .3, D = day ? d : d * 6, R = v => Math.round(v * 100) / 100;
+    /* 每一根都往「目標價位」走；被漲跌停卡住的部分，後面幾根繼續補（像連續漲停、跌停鎖死） */
+    for (let j = i0; j < ep.n; j++){
+      const t = Math.min(1, (j - i0 + 1) / D), s = 1 + A * (1 - (1 - t) * (1 - t));
+      let o = ep.o[j] * s, h = ep.h[j] * s, l = ep.l[j] * s, c = ep.c[j] * s;
+      if (day){
+        const pc = ep.c[j - 1], up = pc * 1.1, dn = pc * .9;
+        if (c > up){ const m = up / c; o *= m; h *= m; l *= m; c = up; }
+        if (c < dn){ const m = dn / c; o *= m; h *= m; l *= m; c = dn; }
+        o = clamp(o, dn, up); h = Math.min(h, up); l = Math.max(l, dn);
+      }
+      ep.o[j] = R(o); ep.c[j] = R(c); ep.h[j] = R(Math.max(h, o, c)); ep.l[j] = R(Math.max(.01, Math.min(l, o, c)));
+      if (t < 1 || j === i0) ep.q[j] = Math.round(ep.q[j] * (1 + 2 * (1 - (j - i0) / D)));
+    }
+    inds(ep);
+    return true;
+  }
+};
+
 /* ---------------- 畫面更新 ---------------- */
 function viewRange(){
   const cv = $('cv'), W = cv.clientWidth, bw = W < 560 ? 5.2 : W < 900 ? 7 : 8.5, gap = 3;
@@ -1482,7 +1602,7 @@ async function startRound(){
   G.busy = true; setPlaying(false); MUSIC.set('game');
   try { G.ep = await loadEpisode(G.mode); }
   catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; META.onQuit(G.cash); goHub(); return; }
-  G.i = G.ep.lead - 1; G.pos = 0; G.avg = 0; G.marks = []; G.log = []; G.roundStart = G.cash; FX.clear();
+  G.i = G.ep.lead - 1; G.pos = 0; G.avg = 0; G.marks = []; G.log = []; G.roundStart = G.cash; G.newsN = 0; FX.clear(); $('newsBan').hidden = true;
   $('log').innerHTML = '<div class="none">還沒有交易</div>';
   const lg = $('legend'); lg.textContent = '';
   const add = (c, t) => { const i = document.createElement('i'); i.style.background = c; lg.appendChild(i); lg.appendChild(document.createTextNode(t)); };
@@ -1510,7 +1630,7 @@ function showReveal(ep, me, pf, eq, auto){
   const a = $('revAns'); a.textContent = ''; const sm = document.createElement('small'), nm = document.createTextNode(''); a.appendChild(sm); a.appendChild(nm);
   scramble(v => { sm.textContent = v; }, ep.code, '0123456789', 450); scramble(v => { nm.nodeValue = v; }, ep.name, '金木水火土電光科技股聯華新大台', 750);
   SFX.reveal();
-  $('revSpan').textContent = fmtT(ep, ep.lead - 1) + ' － ' + fmtT(ep, G.i);
+  $('revSpan').textContent = fmtT(ep, ep.lead - 1) + ' － ' + fmtT(ep, G.i) + (G.newsN ? '（放了 ' + G.newsN + ' 則消息，走勢是改過的）' : '');
   const m = $('revMe'); m.textContent = sgn(me) + '%'; m.className = 'num ' + cls(me);
   const b = $('revPf'); b.textContent = smoney(pf); b.className = 'num ' + cls(pf);
   $('revLine').textContent = '';
@@ -1563,7 +1683,8 @@ function finish(busted){
   /* 身價、經驗、成就 */
   const fm = $('finMeta'); fm.textContent = '';
   const line = (t, v, c) => { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); if (v != null){ const b = document.createElement('b'); b.textContent = v; if (c) b.className = c; d.appendChild(b); } fm.appendChild(d); return d; };
-  if (m.grad) line('資產不到十萬，畢業。身價回到 ', money(m.bank1), '');
+  if (G.admin) line('管理員模式：這場不記錄，身價還是 ', money(PROF.bank), '');
+  else if (m.grad) line('資產不到十萬，畢業。身價回到 ', money(m.bank1), '');
   else line('身價 ' + money(m.bank0) + ' → ', money(m.bank1), cls(m.bank1 - m.bank0));
   line('經驗 ', '+' + m.xp);
   if (m.lv1 > m.lv0){
@@ -1626,17 +1747,20 @@ function quitGame(){
   if (!G) return;
   setPlaying(false);
   if (G.ep && G.pos && !G.busy) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true, true);
-  const eq = G.ep ? equity(price()) : G.cash, grad = META.onQuit(eq);
+  const admin = G.admin, eq = G.ep ? equity(price()) : G.cash, grad = META.onQuit(eq);
   LB.push();
   goHub();
-  toast(grad ? '資產不到十萬，畢業。身價回到一千萬' : '中途離開，身價照當下結算：' + money(PROF.bank));
+  toast(admin ? '管理員模式：不記錄，身價還是 ' + money(PROF.bank) : grad ? '資產不到十萬，畢業。身價回到一千萬' : '中途離開，身價照當下結算：' + money(PROF.bank));
 }
 function newGame(){
   const nick = saveNick();
   hero.stop(); LOBBY.pause(); $('lobby').hidden = true; $('home').hidden = true; $('peerCard').hidden = true;
-  G = {nick, mode: UI.mode, hints: $('hints').checked, round: 1, cash: PROF.bank, s0: PROF.bank, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
+  const admin = ADM.on(), cap0 = admin ? ADM.cap() : PROF.bank;
+  G = {nick, admin, newsN: 0, mode: UI.mode, hints: $('hints').checked, round: 1, cash: cap0, s0: cap0, pos: 0, avg: 0, costs: 0, rets: [], wins: 0, rounds: [], marks: [], log: [],
        ep: null, i: 0, playing: false, timer: null, busy: false, speed: store.get('speed', 0), streak: 0, geo: null, openI: 0, openAbove: false};
-  META.onGameStart(); NET.st = 't'; NET.watchers = 0; paintEye(); $('rxCount').hidden = true; NET.start();
+  META.onGameStart(); NET.st = admin ? 'l' : 't'; NET.watchers = 0;
+  $('admTag').hidden = !admin; $('newsBtn').hidden = !admin; $('newsBan').hidden = true;
+  if (admin) toast('管理員模式：資金 ' + money(cap0) + '，這場不記錄'); paintEye(); $('rxCount').hidden = true; NET.start();
   $('speed').textContent = SPEEDS[G.speed][1];
   $('fin').hidden = true;
   startRound();
@@ -1688,7 +1812,7 @@ const LB = {
       });
     });
   },
-  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0}).catch(() => {}); }
+  push(){ if (G && G.admin) return; LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: PROF.bank, lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0}).catch(() => {}); }
 };
 
 /* ---------------- 首頁 ---------------- */
@@ -1927,7 +2051,7 @@ document.addEventListener('keydown', e => { if ($('intro').hidden) return; if (e
 
 
 /* ---------------- 版本檢查：有新版就跳出正在玩的人 ----------------
-   version.json 跟網站一起部署：{"v": "7.13.0", "force": false, "msg": "..."}
+   version.json 跟網站一起部署：{"v": "7.14.0", "force": false, "msg": "..."}
    每 60 秒、還有切回這個分頁時檢查一次。新版號比自己大就跳提示，force 為 true 時倒數 5 秒自動重新整理。
    正在比賽的人：這場照當下的資產結算（跟按「離開」一樣），再重新整理。 */
 const UPD = {
@@ -2134,6 +2258,8 @@ function paintChips(){
   document.querySelectorAll('[data-pct]').forEach((b, i) => { b.textContent = lab[i]; b.classList.toggle('reduce', !!has); });
 }
 $('play').onclick = () => { if (G && !G.busy) setPlaying(!G.playing); };
+$('newsBtn').onclick = () => ADM.open();
+$('newsClose').onclick = () => ADM.close();
 $('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
 $('settle').onclick = () => settle(false);
@@ -2151,8 +2277,10 @@ $('finCopy').onclick = () => {
 document.addEventListener('keydown', e => {
   if (!G || $('game').hidden || e.target.tagName === 'INPUT') return;
   if (!$('rev').hidden){ if (e.key === 'Enter') nextAfterReveal(); return; }
+  if (!$('newsOv').hidden){ if (e.key === 'Escape') ADM.close(); return; }
   if (!$('fin').hidden || G.busy) return;
   const k = e.key.toLowerCase();
+  if (k === 'n' && G.admin){ ADM.open(); return; }
   if (k === 'b') tradeBtn(1);
   else if (k === 's') tradeBtn(-1);
   else if (k === 'c'){ if (G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true); }
