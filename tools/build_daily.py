@@ -20,6 +20,7 @@ build_daily.py  —  交易挑戰賽「波段場」關卡產生器
     python build_daily.py --n 400 --seed 7
     python build_daily.py --kind range           # 轉生後的「盤整盤」：碰到生命線但多空不明，存到 data/range（r0001…）
     python build_daily.py --db D:\\APP\\wanglai-db\\wanglai.sqlite
+    python build_daily.py --append --n 300 --seed 20261207   # 題庫加題：保留原本的關卡，接著編號往後加，不會跟舊關卡重疊
 """
 import argparse
 import base64
@@ -154,6 +155,7 @@ def main(argv=None):
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=20261203)
     ap.add_argument("--kind", choices=["trend", "range"], default="trend")
+    ap.add_argument("--append", action="store_true", help="保留原本的關卡，新關卡接在後面編號")
     a = ap.parse_args(argv)
     if a.kind == "range":
         if a.out == DEFAULT_OUT:
@@ -189,6 +191,22 @@ def main(argv=None):
         quota = {"crash": 0, "rally": 0, "shake": a.n}
     got = {"crash": 0, "rally": 0, "shake": 0}
     out, seen = [], 0
+    pre = "r" if a.kind == "range" else "d"
+    # --append：先讀原本的關卡，同一檔股票的同一段時間不再出，每檔總數也算進上限
+    old_ids, old_at = [], {}
+    if a.append:
+        for fn in sorted(os.listdir(a.out)):
+            if not (fn.startswith(pre) and fn.endswith(".js")):
+                continue
+            try:
+                txt = open(os.path.join(a.out, fn), encoding="utf-8").read()
+                ep0 = json.loads(txt[txt.index("(") + 1: txt.rindex(")")])
+                c0 = json.loads(base64.b64decode(ep0["k"][::-1]).decode("utf-8"))["c"]
+                old_at.setdefault(c0, []).append(ep0["t"][0])
+                old_ids.append(fn[:-3])
+            except Exception:
+                pass
+        print("append: %d old episodes, %d stocks" % (len(old_ids), len(old_at)), flush=True)
     for code in codes:
         if len(out) >= a.n:
             break
@@ -197,7 +215,7 @@ def main(argv=None):
         at = {r[0]: k for k, r in enumerate(rows)}
         evs = by_code[code][:]
         rnd.shuffle(evs)
-        mine = []
+        mine = [at[d0] for d0 in old_at.get(code, []) if d0 in at]
         for ev_date, typ in evs:
             if len(mine) >= MAX_PER_STOCK or len(out) >= a.n:
                 break
@@ -237,16 +255,17 @@ def main(argv=None):
           % (got["rally"], got["crash"], got["shake"], seen, len(codes)), flush=True)
 
     rnd.shuffle(out)
-    pre = "r" if a.kind == "range" else "d"
-    # 清掉舊關卡再寫新的（只動 d*.js 和 index.js）
-    for fn in os.listdir(a.out):
-        if fn.endswith(".js") and (fn.startswith(pre) or fn == "index.js"):
-            try:
-                os.remove(os.path.join(a.out, fn))
-            except OSError:
-                pass
-    ids = []
-    for i, (code, ep) in enumerate(out, 1):
+    if not a.append:
+        # 清掉舊關卡再寫新的（只動 d*.js 和 index.js）
+        for fn in os.listdir(a.out):
+            if fn.endswith(".js") and (fn.startswith(pre) or fn == "index.js"):
+                try:
+                    os.remove(os.path.join(a.out, fn))
+                except OSError:
+                    pass
+    first = 1 + max([int(x[1:]) for x in old_ids] or [0])
+    ids = list(old_ids)
+    for i, (code, ep) in enumerate(out, first):
         eid = pre + "%04d" % i
         ep = dict({"v": 1, "m": "d", "id": eid, "lead": LEAD, "k": mask(code, names[code])}, **ep)
         with open(os.path.join(a.out, eid + ".js"), "w", encoding="utf-8", newline="\n") as f:
