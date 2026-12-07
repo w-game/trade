@@ -84,6 +84,73 @@ const LOBBY = {
     {id: 'h4', x: -560, y: 564, w: 560, h: 300, name: '第四看盤廳', need: 550, hall: true},
     {id: 'h5', x: 560, y: 564, w: 560, h: 300, name: '第五看盤廳', need: 750, hall: true}
   ],
+  /* ---------- 廣場可以玩的東西 ---------- */
+  pigeons: [], fxs: [],
+  /* 鴿子：在廣場走來走去啄地，人靠近或被點就飛走，過一陣子再飛回來 */
+  pigeonTick(b, now){
+    const P = LOBBY.pigeons;
+    const spot = () => { const fy = b.fy || 87; for (let k = 0; k < 20; k++){ const x = 120 + Math.random() * 320, y = 26 + Math.random() * (b.h - 44); if (((x - 280) / 78) ** 2 + ((y - fy) / 34) ** 2 > 1) return [x, y]; } return [140, b.h - 20]; };
+    if (!P.length) for (let k = 0; k < 6; k++){ const sp = spot(); P.push({x: sp[0], y: sp[1], st: 'walk', t: now + Math.random() * 3000, d: Math.random() < .5 ? -1 : 1, f: 0}); }
+    const me = LOBBY.me, mx = me ? LOBBY.wx(me.x) - b.x : -999, my = me ? LOBBY.wy(me.z) - b.y : -999;
+    P.forEach(q => {
+      if (q.st === 'walk'){
+        if (Math.hypot(q.x - mx, q.y - my) < 22){ LOBBY.scare(q.x, q.y, 30); return; }
+        if (now > q.t){ q.t = now + 600 + Math.random() * 2200; q.d = Math.random() < .5 ? -1 : 1; q.mv = Math.random() < .5 ? 0 : .12; }
+        if (q.mv){ const nx = Math.max(110, Math.min(450, q.x + q.d * q.mv)); if (((nx - 280) / 78) ** 2 + ((q.y - (b.fy || 87)) / 34) ** 2 > 1) q.x = nx; else q.d = -q.d; }
+        q.f = (now / 260 + q.x) % 6 < 1 ? 1 : 0;      // 偶爾低頭啄一下
+      } else if (q.st === 'fly'){
+        q.x += q.vx; q.y += q.vy; q.vy -= .02;
+        if (q.y < -60 || q.x < -40 || q.x > b.w + 40){ q.st = 'away'; q.t = now + 12000 + Math.random() * 15000; }
+      } else if (q.st === 'away' && now > q.t){ const sp = spot(); q.st = 'walk'; q.x = sp[0]; q.y = sp[1]; }
+    });
+  },
+  scare(x, y, r){ LOBBY.pigeons.forEach(q => { if (q.st === 'walk' && Math.hypot(q.x - x, q.y - y) < r){ q.st = 'fly'; q.vx = (q.x >= x ? 1 : -1) * (1 + Math.random()); q.vy = -1.2 - Math.random(); } }); },
+  /* 鳳梨雕像：點了喊「旺來！」，附近的鴿子嚇飛 */
+  pine(){
+    const PZ = LOBBY.BLOCKS[1], fy = PZ.fy || 87;
+    LOBBY.fxs.push({k: 'pine', t: performance.now(), x: 280, y: fy - 66});
+    LOBBY.scare(280, fy, 90);
+    try { SFX.arp([523, 659, 784, 1047], 0, .07, 'square', .05); buzz(20); } catch (_) {}
+  },
+  /* 許願池：每天許一次願，抽一支籤；運氣好口袋會多一個道具 */
+  FORTUNE: [['大吉', '今天下單手感很順，但別忘了看生命線'], ['中吉', 'K 線今天站在你這邊'], ['小吉', '少做一點，反而比較賺'], ['吉', '耐心等，好的位置會自己出現'],
+            ['末吉', '先看清楚再出手，不急'], ['凶', '今天容易追高殺低，手放鬆'], ['大凶', '把融資關掉，去喝杯珍奶'], ['旺來吉', '鳳梨保佑，旺旺來']],
+  wish(){
+    const PZ = LOBBY.BLOCKS[1], fy = PZ.fy || 87, day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    LOBBY.fxs.push({k: 'coin', t: performance.now(), x: 280, y: fy});
+    try { SFX.coin(); } catch (_) {}
+    if (store.get('wish_day', '') === day){ setTimeout(() => { try { toast('今天已經許過願了，明天再來。硬幣噗通一聲沉下去了。'); } catch (_) {} }, 700); return; }
+    store.set('wish_day', day);
+    const f = LOBBY.FORTUNE[Math.floor(Math.random() * LOBBY.FORTUNE.length)];
+    let gift = '';
+    if (typeof PROF !== 'undefined' && PROF.items && Math.random() < .08){ const k = Math.random() < .6 ? 'glass' : 'note'; PROF.items[k] = Math.min(99, (PROF.items[k] | 0) + 1); try { saveProf(); } catch (_) {} gift = '　池底撈到一個' + ITEMS[k][0] + '！'; }
+    setTimeout(() => { try { toast('許願池的籤：【' + f[0] + '】' + f[1] + gift); if (gift) SFX.fanfare(); } catch (_) {} }, 700);
+  },
+  /* 廣場的動畫：鴿子、旺來字、硬幣 */
+  drawPlazaFx(b, now, R, X, bx, by){
+    LOBBY.pigeonTick(b, now);
+    LOBBY.pigeons.forEach(q => {
+      if (q.st === 'away') return;
+      const x0 = Math.round(q.x), y0 = Math.round(q.y), fl = q.st === 'fly', wu = fl && Math.floor(now / 90) % 2;
+      /* 鴿子（往右看的樣子，q.d < 0 就左右翻） */
+      const D = q.d > 0 ? 1 : -1, hx = x0 + D * 3, hd = q.f && !fl ? 2 : 0;
+      if (!fl) R(x0 - 4, y0 + 1, 9, 1, 'rgba(0,0,0,.22)');
+      R(x0 - 4, y0 - 4, 7, 4, '#8a8f9a'); R(x0 - 4, y0 - 4, 7, 1, '#a8adb8'); R(x0 - D * 5 - (D < 0 ? -1 : 0), y0 - 3, 2, 2, '#5a6070');
+      R(hx - 1, y0 - 6 + hd, 3, 3, '#6a7080'); R(hx, y0 - 5 + hd, 1, 1, '#4fa06a'); R(hx + D * 2 - (D < 0 ? 0 : 0), y0 - 5 + hd, 1, 1, '#e0a040');
+      if (fl) R(x0 - 3, y0 - (wu ? 9 : 3), 5, wu ? 5 : 3, '#c0c5d0'); else { R(x0 - 1, y0, 1, 1.5, '#d07060'); R(x0 + 1, y0, 1, 1.5, '#d07060'); }
+    });
+    LOBBY.fxs = LOBBY.fxs.filter(f => now - f.t < 1600);
+    LOBBY.fxs.forEach(f => {
+      const t = (now - f.t) / 1600;
+      if (f.k === 'pine'){
+        X.globalAlpha = 1 - t; X.font = '14px ' + LOBBY.FONT; X.textBaseline = 'top'; X.fillStyle = '#7a1a14'; X.fillText('旺來！', 262 + bx + 1, f.y - t * 24 + by + 1); X.fillStyle = '#ffd978'; X.fillText('旺來！', 262 + bx, f.y - t * 24 + by); X.globalAlpha = 1;
+        for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; R(280 + Math.cos(a) * t * 30, f.y + 30 + Math.sin(a) * t * 18, 1.5, 1.5, k % 2 ? '#ffd978' : '#ec5148'); }
+      } else if (f.k === 'coin'){
+        const cx = 280 + Math.sin(t * 3) * 4, cy = f.y + 30 - Math.sin(Math.min(1, t * 1.6) * Math.PI) * 30 - (t < .62 ? 0 : (t - .62) * 0);
+        if (t < .62) R(cx - 1, cy - 30, 3, 3, '#f0b429'); else { X.globalAlpha = 1 - t; for (let k = 0; k < 6; k++) R(280 + (k - 3) * 3 * (t * 2), f.y - 2 - Math.sin(k) * 3 * (1 - t), 1, 1, '#cfefff'); X.globalAlpha = 1; }
+      }
+    });
+  },
   plazaH(){ return 150 + Math.min(150, Math.floor(Math.max(0, LOBBY.peak - 30) / 20) * 30); },
   growPlaza(){
     const b = LOBBY.BLOCKS[1], h = LOBBY.plazaH(); if (b.h === h) return false;
@@ -404,6 +471,16 @@ const LOBBY = {
     /* 只有牆上的大螢幕、地上那塊藍色地板會打開情報站；兩座斜面看板只給人看，點了照樣走過去 */
     if ((p.x >= 568 && p.x <= 832 && p.y >= 2 && p.y <= 17) || (p.x >= 772 && p.x <= 834 && p.y >= 118 && p.y <= 148)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); return; }
     if (door >= 0){ const d = LOBBY.DOORS[door]; m.tx = d[0]; m.tz = d[1]; m.door = door ? 'loan' : 'casino'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+    /* 廣場：鴿子、鳳梨雕像、許願池 */
+    const PZ = LOBBY.BLOCKS[1], pl = {x: p.x - PZ.x, y: p.y - PZ.y}, fy = PZ.fy || 87, frx = PZ.h >= 240 ? 72 : 58, fry = PZ.h >= 240 ? 28 : 20;
+    if (pl.y >= 0 && pl.y <= PZ.h && pl.x >= 0 && pl.x <= PZ.w){
+      const pg = LOBBY.pigeons.find(q => q.st === 'walk' && Math.abs(q.x - pl.x) < 9 && Math.abs(q.y - pl.y) < 8);
+      if (pg){ LOBBY.scare(pl.x, pl.y, 40); try { SFX.ping(2); } catch (_) {} return; }
+      if (Math.abs(pl.x - 280) <= 14 && pl.y >= fy - 62 && pl.y <= fy - 24){ LOBBY.pine(); return; }
+      if (((pl.x - 280) / frx) ** 2 + ((pl.y - fy) / fry) ** 2 <= 1){ m.tx = 0; m.tz = (PZ.y + fy + fry + 10 - 160) / 12; m.door = 'wish'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+    }
+    /* 廣場的道具販賣機：走到前面就打開 */
+    if (p.x >= 94 && p.x <= 130 && p.y >= 270 && p.y <= 318){ m.tx = (112 - 280) / 16; m.tz = (324 - 160) / 12; m.door = 'vend'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     m.door = '';
     const c = LOBBY.clampW((p.x - 280) / 16, (p.y - 160) / 12);
     if (!c){ const b = LOBBY.blockAt(p.x, p.y); try { toast(b.name + '：線上 ' + b.need + ' 人才開放'); } catch (_) {} return; }
@@ -896,6 +973,14 @@ const LOBBY = {
       /* 攤販：廣場夠大才擺 */
       const stall = (sx, sy, a, c, t) => { R(sx - 1, sy - 1, 52, 30, '#100c07'); R(sx, sy + 10, 50, 18, '#8a5a32'); R(sx, sy + 10, 50, 1, '#b07a48'); for (let k = 0; k < 10; k++) R(sx + k * 5, sy, 5, 10, k % 2 ? a : c); R(sx, sy + 9, 50, 1, 'rgba(0,0,0,.3)'); ctext(t, sx + 25, sy + 15, 6, '#fff1b8', '#000'); };
       if (h >= 240){ stall(130, h - 50, '#ec5148', '#ffffff', '珍珠奶茶'); stall(380, h - 50, '#f0b429', '#ffffff', '鳳梨酥'); }
+      /* 道具販賣機（口袋道具，用身價換） */
+      R(97, 51, 32, 4, 'rgba(0,0,0,.25)');
+      R(96, 8, 32, 46, '#100c07'); R(97, 9, 30, 44, '#b0262a'); R(97, 9, 30, 1, '#e0504a'); R(126, 9, 1, 44, '#7a1418');
+      R(99, 12, 26, 6, '#1f1a12'); ctext('道具', 112, 13, 4, '#ffd978');
+      R(99, 19, 18, 24, '#0c1a26'); R(99, 19, 18, .5, '#5aa9e6');
+      [['#d9a21f', '#bfefff'], ['#f4f1ea', '#d8433b'], ['#7b7ff0', '#ffd978']].forEach((r2, k) => { R(100, 21 + k * 7, 16, .5, '#3a4a5a'); for (let q = 0; q < 3; q++) R(101 + q * 5, 22 + k * 7, 3, 4, r2[q % 2]); });
+      R(119, 20, 6, 10, '#2a2a30'); for (let k = 0; k < 4; k++) R(120 + (k % 2) * 2.5, 21 + Math.floor(k / 2) * 3, 2, 2, '#c9c3b5');
+      R(119, 33, 6, 2, '#100c07'); R(99, 45, 26, 6, '#1a1210'); R(101, 46, 22, 4, '#2a2218');
       sign(280, Math.min(h - 16, fy + ry + 20), '旺來廣場', 52);
     } else if (b.id === 'west'){
       wall(b.w, false);
@@ -956,6 +1041,9 @@ const LOBBY = {
       X.globalAlpha = 1;
       for (let k = 0; k < 16; k++){ const t = (now / 900 + k / 16) % 1, dir = (k % 2 ? 1 : -1) * (6 + (k % 4) * 6); R(280 + dir * t, fy - 49 - Math.sin(t * Math.PI) * 18 + t * 40, 1, 1, '#e8f8ff'); }
       [[110, 40], [450, 40], [110, b.h - 12], [450, b.h - 12]].forEach(p => { X.globalAlpha = .12 + .04 * Math.sin(now / 300 + p[0]); R(p[0] - 10, p[1] - 34, 20, 16, '#ffd978'); X.globalAlpha = 1; });
+      /* 販賣機的燈 */
+      if (Math.floor(now / 700) % 2) R(99, 12, 26, .5, '#ffd978');
+      LOBBY.drawPlazaFx(b, now, R, X, bx, by);
     } else if (b.id === 'info'){
       const M = LOBBY.intel.m, B = LOBBY.breadth, NW = LOBBY.intel.news, UP = '#d8433b', DN = '#1f9a5a', INK = '#1f2a20', DIM = '#6a6f62';
       const T = (t, tx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; X.fillStyle = col; X.fillText(t, tx + bx, ty + by); };
@@ -1224,7 +1312,7 @@ const LOBBY = {
     });
     /* 走到門口就進門 */
     const m0 = LOBBY.me;
-    if (m0.door && Math.hypot(m0.tx - m0.x, m0.tz - m0.z) < .08){ const d = m0.door; m0.door = ''; try { SCENE.open(d); } catch (_) {} return; }
+    if (m0.door && Math.hypot(m0.tx - m0.x, m0.tz - m0.z) < .08){ const d = m0.door; m0.door = ''; try { if (d === 'vend') VEND.open(); else if (d === 'wish') LOBBY.wish(); else SCENE.open(d); } catch (_) {} return; }
     /* 鏡頭：跟著自己，夾在已開放的世界範圍裡 */
     const me = LOBBY.me, band = F.vh - F.topW - F.botW, mid = F.topW + band / 2, WB = LOBBY.world();
     let cx = F.vw >= WB.x1 - WB.x0 ? (WB.x0 + WB.x1 - F.vw) / 2 : clamp(LOBBY.wx(me.x) - F.vw / 2, WB.x0, WB.x1 - F.vw);
