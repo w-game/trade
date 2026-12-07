@@ -1184,7 +1184,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.22.3';
+const VER = '7.22.4';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1912,8 +1912,9 @@ const STREAK = {
     STREAK.paint();
   },
   hit(n, what){
-    if (n !== 3 && n !== 5 && n !== 10 && !(n > 10 && n % 5 === 0)) return;
-    const t = n >= 10 ? 3 : n >= 5 ? 2 : 1, el = $('skPop');
+    /* 只有 50、100、150⋯連勝才跳大字提示（小的「N 連勝中」標籤和身上的火照舊） */
+    if (n < 50 || n % 50) return;
+    const t = 3, el = $('skPop');
     el.className = 't' + t; el.textContent = '';
     const d = document.createElement('div'); d.className = 'skp';
     const b = document.createElement('b'); b.textContent = n + ' 連勝！'; d.appendChild(b);

@@ -618,7 +618,7 @@ const LOBBY = {
       else if (p.st === 't'){ const d = LOBBY.slotOf(k, taken, vip, god); av.tx = d[0]; av.tz = d[1]; }
       else if (p.st === 'c' || p.st === 'k'){ const d = LOBBY.DOORS[p.st === 'c' ? 0 : 1]; av.tx = d[0] + (d[0] < 0 ? .8 : -.8); av.tz = d[1] + .3; }
       else { const c = LOBBY.clampW(+p.x || 0, +p.z || 0) || [0, 3]; av.tx = c[0]; av.tz = LOBBY.gate(c[0], c[1], vip, god); }
-      if ((p.sk | 0) >= 2 && (p.sk | 0) > (av.sk | 0) && av.sk != null && LOBBY.synced) LOBBY.announce(av, p.n || '玩家', 0, (p.sk === 3 ? '10' : '5') + ' 連勝！', p.sk === 3 ? '神光降臨' : '金龍纏身');
+      /* 大廳不再廣播 5、10 連勝；50 連勝由全服加速（RUSH）負責 */
       av.sk = p.sk | 0;
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
       if (p.e != null && p.es !== av.es && av.es !== -1) LOBBY.doEmote(av, p.e);
