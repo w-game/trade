@@ -78,7 +78,7 @@ const LOBBY = {
     /* 廣場一開始只有一半高，線上人越多越往下長（最多 300） */
     {id: 'plaza', x: 0, y: 264, w: 560, h: 150, name: '旺來廣場'},
     {id: 'west', x: -560, y: 0, w: 560, h: 264, top: true, name: '第一季名人堂'},
-    {id: 'info', x: 560, y: 0, w: 560, h: 264, top: true, name: '旺來台股情報站'},
+    {id: 'info', x: 560, y: 0, w: 280, h: 264, top: true, name: '旺來台股情報站'},
     {id: 'h2', x: -560, y: 264, w: 560, h: 300, name: '第二看盤廳', need: 150, hall: true},
     {id: 'h3', x: 560, y: 264, w: 560, h: 300, name: '第三看盤廳', need: 350, hall: true},
     {id: 'h4', x: -560, y: 564, w: 560, h: 300, name: '第四看盤廳', need: 550, hall: true},
@@ -402,7 +402,7 @@ const LOBBY = {
     if (LOBBY.stuck() && door === 1){ try { SCENE.open('loan'); } catch (_) {} return; }
     /* 情報站大螢幕：直接開情報站 */
     /* 只有牆上的大螢幕、地上那塊藍色地板會打開情報站；兩座斜面看板只給人看，點了照樣走過去 */
-    if ((p.x >= 710 && p.x <= 970 && p.y >= 4 && p.y <= 66) || (p.x >= 812 && p.x <= 868 && p.y >= 132 && p.y <= 168)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); return; }
+    if ((p.x >= 570 && p.x <= 830 && p.y >= 4 && p.y <= 66) || (p.x >= 772 && p.x <= 834 && p.y >= 134 && p.y <= 162)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); return; }
     if (door >= 0){ const d = LOBBY.DOORS[door]; m.tx = d[0]; m.tz = d[1]; m.door = door ? 'loan' : 'casino'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     m.door = '';
     const c = LOBBY.clampW((p.x - 280) / 16, (p.y - 160) / 12);
@@ -911,30 +911,19 @@ const LOBBY = {
     } else if (b.id === 'info'){
       wall(b.w, false);
       checker(72, b.h, b.w, '#1c2433', '#18202d', 12);
-      /* 旺來台股情報站：牆上大螢幕（內容每幀畫）、兩台查詢機、沙發 */
-      R(146, 2, 268, 64, '#100c07'); R(147, 3, 266, 62, '#3a3124'); R(150, 6, 260, 56, '#06070a');
-      [[200, 150], [360, 150]].forEach(k => { R(k[0] - 9, k[1] - 30, 18, 30, '#2a2a30'); R(k[0] - 8, k[1] - 29, 16, 12, '#0c2a33'); R(k[0] - 7, k[1] - 28, 14, 10, '#3fb6c9'); R(k[0] - 9, k[1], 18, 2, '#1a1a1a'); ctext('查詢', k[0], k[1] - 14, 5, '#fff1b8'); });
-      R(245, 200, 70, 14, '#1d3a5a'); R(245, 196, 70, 6, '#2a5a8a'); R(245, 196, 70, .5, '#5aa9e6'); R(243, 198, 4, 16, '#1d3a5a'); R(313, 198, 4, 16, '#1d3a5a');
-      /* 左右兩座「斜面看板」：像展覽館斜放在地上的展示台，走近就看得到，不會開網頁（字每幀畫） */
-      const slant = (bx0, title, face, rim) => {
-        const P = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
-        R(bx0 + 4, 236, 116, 10, 'rgba(0,0,0,.25)');                                   // 影子
-        P([[bx0 + 12, 84], [bx0 + 112, 84], [bx0 + 124, 232], [bx0 - 0, 232]], '#100c07'); // 外框（上窄下寬）
-        P([[bx0 + 13, 85], [bx0 + 111, 85], [bx0 + 122, 230], [bx0 + 2, 230]], rim);
-        P([[bx0 + 16, 88], [bx0 + 108, 88], [bx0 + 118, 226], [bx0 + 6, 226]], face);
-        P([[bx0 + 16, 88], [bx0 + 108, 88], [bx0 + 109, 100], [bx0 + 15, 100]], 'rgba(0,0,0,.35)');
-        P([[bx0 + 0, 232], [bx0 + 124, 232], [bx0 + 124, 238], [bx0 + 0, 238]], '#3a2a14'); // 前緣厚度
-        R(bx0 + 0, 232, 124, 1, '#7a5a30');
-        R(bx0 + 8, 238, 4, 8, '#2a1e10'); R(bx0 + 112, 238, 4, 8, '#2a1e10');               // 腳
-        ctext(title, bx0 + 62, 90, 7, '#ffd978', '#000');
-      };
-      slant(12, '營收佈告欄', '#7a5a32', '#5e4022'); slant(424, '盤前快訊', '#1f3a2c', '#3a5a44');
-      /* 藍色地板：點它打開旺來台股情報站 */
-      R(254, 134, 52, 30, '#0c2040'); R(256, 136, 48, 26, '#1d5aa8'); R(258, 138, 44, 22, '#2f7ad8');
-      for (let k = 0; k < 4; k++) R(258 + k * 12, 138, 1, 22, 'rgba(255,255,255,.12)');
-      ctext('情報站', 280, 141, 6, '#ffffff', '#0c2040'); ctext('點我打開', 280, 151, 5, '#cfe6ff', '#0c2040');
-      sign(280, 232, '旺來台股情報站', 84);
-      [80, 250].forEach(py => { R(0, py - 30, 12, 30, '#8f8576'); R(0, py - 30, 12, 1, '#c9bfa6'); });
+      /* 旺來台股情報站（房間只有一半寬）：牆上大螢幕，地上一格一格的資料卡，跟情報站網頁同一份資料 */
+      R(8, 2, 264, 64, '#100c07'); R(9, 3, 262, 62, '#3a3124'); R(12, 6, 256, 56, '#06070a');
+      const card = (cx, cy, w, h) => { R(cx + 1, cy + 1, w, h, 'rgba(0,0,0,.35)'); R(cx, cy, w, h, '#f4f1ea'); R(cx, cy, w, .5, '#ffffff'); };
+      [[6, 78], [96, 78], [186, 78], [6, 104], [96, 104], [186, 104]].forEach(q => card(q[0], q[1], 88, 24));
+      card(6, 132, 202, 30);
+      card(6, 166, 132, 92); card(142, 166, 132, 92);
+      R(6, 166, 132, 11, '#3a3124'); R(142, 166, 132, 11, '#1f3a2c');
+      ctext('營收佈告欄（年增）', 72, 168, 6, '#ffd978'); ctext('盤前快訊', 208, 168, 6, '#ffd978');
+      /* 藍色地板：點它打開情報站網頁 */
+      R(212, 132, 62, 30, '#0c2040'); R(214, 134, 58, 26, '#1d5aa8'); R(216, 136, 54, 22, '#2f7ad8');
+      for (let k = 0; k < 4; k++) R(218 + k * 14, 136, 1, 22, 'rgba(255,255,255,.12)');
+      ctext('情報站', 243, 139, 6, '#ffffff', '#0c2040'); ctext('點我打開', 243, 149, 5, '#cfe6ff', '#0c2040');
+      [80, 250].forEach(py => { R(0, py - 30, 4, 30, '#8f8576'); R(276, py - 30, 4, 30, '#8f8576'); });
     } else if (b.hall){
       wood(0, b.h, b.w);
       R(20, 30, b.w - 40, b.h - 44, '#c9962a'); R(21, 31, b.w - 42, b.h - 46, '#242937');
@@ -964,53 +953,78 @@ const LOBBY = {
       for (let k = 0; k < 16; k++){ const t = (now / 900 + k / 16) % 1, dir = (k % 2 ? 1 : -1) * (6 + (k % 4) * 6); R(280 + dir * t, fy - 49 - Math.sin(t * Math.PI) * 18 + t * 40, 1, 1, '#e8f8ff'); }
       [[110, 40], [450, 40], [110, b.h - 12], [450, b.h - 12]].forEach(p => { X.globalAlpha = .12 + .04 * Math.sin(now / 300 + p[0]); R(p[0] - 10, p[1] - 34, 20, 16, '#ffd978'); X.globalAlpha = 1; });
     } else if (b.id === 'info'){
-      /* 情報站大螢幕：四頁輪播（大盤、資金、生命線、費半），每頁 4 秒 */
-      const M = LOBBY.intel.m, B = LOBBY.breadth, UP = '#ff6b5e', DN = '#3fd08a';
+      const M = LOBBY.intel.m, B = LOBBY.breadth, UP = '#d8433b', DN = '#1f9a5a', INK = '#1f2a20', DIM = '#6a6f62';
       const T = (t, tx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; X.fillStyle = col; X.fillText(t, tx + bx, ty + by); };
-      const pc = v => (v > 0 ? '▲' : v < 0 ? '▼' : '') + Math.abs(v).toFixed(2) + '%', cc = v => v > 0 ? UP : v < 0 ? DN : '#f4ecd9', nf = v => Math.round(v).toLocaleString('en-US');
-      X.save(); X.beginPath(); X.rect(150 + bx, 6 + by, 260, 56); X.clip(); X.textBaseline = 'top';
-      const pg = Math.floor(now / 4000) % 4;
-      T('旺來台股情報站', 156, 8, 8, '#ffd978');
-      T(['大盤', '資金', '生命線', '美股'][pg] + (M && M.label ? '・' + M.label + ' 收盤' : ''), 260, 8, 8, '#a39a84');
-      for (let k = 0; k < 4; k++) R(390 + k * 4, 10, 2.5, 2.5, k === pg ? '#ffd978' : '#3a3124');
-      if (!M){ T('資料讀取中⋯', 156, 24, 12, '#f4ecd9'); }
-      else if (pg === 0 && M.index){ T('加權 ' + nf(M.index.close), 156, 22, 12, '#f4ecd9'); T(pc(M.index.pct), 300, 22, 12, cc(M.index.pct)); T('成交值 ' + nf(M.index.amt) + ' 億', 156, 38, 9, '#f4ecd9'); T((M.index.amt_pct >= 0 ? '▲' : '▼') + Math.abs(M.index.amt_pct) + '%', 300, 38, 9, cc(M.index.amt_pct)); }
-      else if (pg === 1 && M.margin){ T('融資餘額 ' + nf(M.margin.bal) + ' 億', 156, 22, 11, '#f4ecd9'); T((M.margin.chg >= 0 ? '▲' : '▼') + Math.abs(M.margin.chg) + ' 億', 320, 22, 11, cc(M.margin.chg)); if (M.fin_keep) T('維持率 ' + M.fin_keep.rate + '%', 156, 38, 9, '#f4ecd9'); if (M.keep) T('信用風險戶 ' + M.keep.risk + ' 戶', 290, 38, 9, '#f4ecd9'); }
-      else if (pg === 2){
-        const p = M.breadth ? M.breadth.pct : B && B.ok ? B.pct : null, lt = M.breadth ? M.breadth.light : B && B.light;
-        T('生命線失守 ' + (p != null ? p + '%' : '—'), 156, 22, 12, '#f4ecd9');
-        if (p != null){ R(156, 40, 200, 5, '#2a2620'); R(156, 40, Math.round(200 * p / 100), 5, lt === 'g' ? '#4cc38a' : lt === 'y' ? '#f0b429' : '#ec5148'); T({r: '紅燈', y: '黃燈', g: '綠燈'}[lt] || '', 364, 37, 9, lt === 'g' ? '#4cc38a' : lt === 'y' ? '#f0b429' : '#ec5148'); }
-      } else if (pg === 3 && M.sox){ T('費半 SOX ' + nf(M.sox.close), 156, 22, 12, '#f4ecd9'); T(pc(M.sox.pct), 330, 22, 12, cc(M.sox.pct)); T('點螢幕打開旺來台股情報站', 156, 40, 8, '#3fb6c9'); }
-      else T('點螢幕打開旺來台股情報站', 156, 26, 10, '#3fb6c9');
+      const TR = (t, rx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; const w = X.measureText(t).width; X.fillStyle = col; X.fillText(t, rx - w + bx, ty + by); };
+      const nf = v => Math.round(v).toLocaleString('en-US'), sg = v => v > 0 ? '▲' : v < 0 ? '▼' : '', cc = v => v > 0 ? UP : v < 0 ? DN : DIM;
+      X.textBaseline = 'top';
+      /* 牆上大螢幕：標題、資料日期、盤前快訊跑馬燈 */
+      X.save(); X.beginPath(); X.rect(12 + bx, 6 + by, 256, 56); X.clip();
+      T('旺來台股情報站', 18, 9, 11, '#ffd978');
+      T(M && M.label ? M.label + ' 收盤・' + (M.updated || '').slice(5) + ' 更新' : '資料讀取中⋯', 18, 26, 7, '#a39a84');
+      const tk = (LOBBY.intel.pre || []).map(x => '【' + x.cat + '】' + x.t).join('　　') || '點螢幕或藍色地板打開旺來台股情報站';
+      const tw = 9 * tk.length + 40, sft = (Math.floor(now / 22) / 2) % tw;
+      T(tk + '　　' + tk, 270 - sft, 44, 9, '#3fb6c9');
       X.restore();
-      /* 營收佈告欄：陸續公布的月營收（最新的在上面），每 3 秒往下翻一格 */
+      /* 市場脈動：六張卡，左邊色條紅漲綠跌（跟網頁一樣） */
+      const cards = M ? [
+        ['加權指數', M.index && nf(M.index.close), M.index && M.index.pct, M.index && sg(M.index.pct) + Math.abs(M.index.pct).toFixed(2) + '%'],
+        ['成交值', M.index && nf(M.index.amt) + ' 億', M.index && M.index.amt_pct, M.index && sg(M.index.amt_pct) + Math.abs(M.index.amt_pct) + '%'],
+        ['融資餘額', M.margin && nf(M.margin.bal) + ' 億', M.margin && M.margin.chg, M.margin && sg(M.margin.chg) + Math.abs(M.margin.chg) + ' 億'],
+        ['費半 SOX', M.sox && nf(M.sox.close), M.sox && M.sox.pct, M.sox && sg(M.sox.pct) + Math.abs(M.sox.pct).toFixed(2) + '%'],
+        ['融資維持率', M.fin_keep && M.fin_keep.rate + '%', M.fin_keep && M.fin_keep.chg, M.fin_keep && sg(M.fin_keep.chg) + Math.abs(M.fin_keep.chg)],
+        ['信用風險戶', M.keep && M.keep.risk + ' 戶', M.keep && M.keep.risk_chg, M.keep && sg(M.keep.risk_chg) + Math.abs(M.keep.risk_chg) + ' 戶']
+      ] : [];
+      [[6, 78], [96, 78], [186, 78], [6, 104], [96, 104], [186, 104]].forEach((q, k) => {
+        const c = cards[k];
+        if (!c){ T(k ? '' : '讀取中⋯', q[0] + 6, q[1] + 8, 6, DIM); return; }
+        R(q[0], q[1], 2, 24, cc(c[2]));
+        T(c[0], q[0] + 5, q[1] + 2, 6, DIM);
+        T(c[1] || '—', q[0] + 5, q[1] + 10, 9, INK);
+        TR(c[3] || '', q[0] + 85, q[1] + 3, 6, cc(c[2]));
+      });
+      /* 生命線失守比例：數字＋長條＋近 20 日走勢 */
+      const BR = M && M.breadth, p = BR ? BR.pct : B && B.ok ? B.pct : null, lt = BR ? BR.light : B && B.light, LC = lt === 'g' ? '#2aa66d' : lt === 'y' ? '#d9a21f' : '#d8433b';
+      R(6, 132, 2, 30, LC);
+      T('生命線失守比例', 11, 134, 6, DIM);
+      T(p != null ? p + '%' : '—', 11, 142, 12, INK);
+      if (BR) T((BR.chg_pp >= 0 ? '▲' : '▼') + Math.abs(BR.chg_pp) + ' 個百分點', 11, 155, 5, cc(BR.chg_pp));
+      if (p != null){
+        R(72, 136, 64, 4, '#d8d2c0'); R(72, 136, Math.round(64 * p / 100), 4, LC);
+        T(({r: '紅燈', y: '黃燈', g: '綠燈'}[lt] || '') + (BR ? '・' + BR.below + '/' + BR.n + ' 檔在線下' : ''), 72, 143, 5, LC);
+      }
+      if (BR && BR.hist && BR.hist.length > 1){
+        const hs = BR.hist, lo = Math.min(...hs), hi = Math.max(...hs), W = 62;
+        X.fillStyle = '#8a8270';
+        hs.forEach((v, k) => { const hx = 142 + k * W / (hs.length - 1), hy = 158 - (hi > lo ? (v - lo) / (hi - lo) : .5) * 20; X.fillRect(hx + bx, hy + by, 1.5, 1.5); });
+        T('近 20 日', 142, 134, 5, DIM);
+      }
+      /* 營收佈告欄：最新公布的在上面，每 3 秒翻一格 */
       const rv = LOBBY.intel.rev;
-      const trap = x0 => { X.beginPath(); X.moveTo(x0 + 15 + bx, 101 + by); X.lineTo(x0 + 109 + bx, 101 + by); X.lineTo(x0 + 118 + bx, 226 + by); X.lineTo(x0 + 6 + bx, 226 + by); X.closePath(); X.clip(); };
-      X.save(); trap(12); X.textBaseline = 'top';
-      if (!rv){ T('讀取中⋯', 30, 106, 7, '#fff1b8'); }
+      X.save(); X.beginPath(); X.rect(6 + bx, 178 + by, 132, 80); X.clip();
+      if (!rv) T('讀取中⋯', 12, 182, 6, DIM);
       else {
-        T(rv.mon + '月已公布 ' + rv.n + ' 家（年增）', 32, 102, 6, '#fff1b8');
-        const off = Math.floor(now / 3000) % Math.max(1, Math.min(rv.rows.length, 40) - 11);
-        rv.rows.slice(off, off + 11).forEach((r, i) => {
-          const y = 112 + i * 10, ind = 14 - i * .8;          // 越下面越寬（斜面）
-          R(12 + ind - 2, y - 1, 104 + (14 - ind) * 1.4, 9, i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.1)');
-          T(r.n.slice(0, 5), 12 + ind + 4, y, 7, '#fff8e6');
-          if (r.yoy != null) T((r.yoy >= 0 ? '+' : '') + (Math.abs(r.yoy) >= 1000 ? Math.round(r.yoy) : r.yoy.toFixed(1)) + '%', 12 + ind + 62, y, 7, r.yoy >= 0 ? '#ffb0a6' : '#9ff0c4');
+        T(rv.mon + '月已公布 ' + rv.n + ' 家', 10, 179, 5, DIM);
+        const off = Math.floor(now / 3000) % Math.max(1, Math.min(rv.rows.length, 60) - 8);
+        rv.rows.slice(off, off + 9).forEach((r, k) => {
+          const y = 187 + k * 8;
+          if (k % 2) R(7, y - .5, 130, 8, '#ebe6d8');
+          T(r.c, 10, y, 6, DIM); T(r.n.slice(0, 6), 32, y, 6, INK);
+          if (r.yoy != null) TR((r.yoy >= 0 ? '+' : '') + (Math.abs(r.yoy) >= 1000 ? Math.round(r.yoy) : r.yoy.toFixed(1)) + '%', 134, y, 6, r.yoy >= 0 ? UP : DN);
         });
       }
       X.restore();
-      /* 盤前快訊：標題往上捲 */
-      const pre = LOBBY.intel.pre;
-      X.save(); trap(424); X.textBaseline = 'top';
-      if (!pre.length) T('讀取中⋯', 442, 106, 7, '#e8f5ec');
+      /* 盤前快訊：一則一行，慢慢往上捲 */
+      const pre = LOBBY.intel.pre || [];
+      X.save(); X.beginPath(); X.rect(142 + bx, 178 + by, 132, 80); X.clip();
+      if (!pre.length) T('讀取中⋯', 148, 182, 6, DIM);
       else {
-        const lines = []; pre.forEach(x => { lines.push({t: '【' + x.cat + '】', c: '#ffd978'}); const t = x.t; for (let i = 0; i < t.length && i < 52; i += 13) lines.push({t: t.slice(i, i + 13), c: '#e8f5ec'}); lines.push({t: '', c: ''}); });
-        const H = lines.length * 9, sc = (now / 120) % H;
-        for (let rep = 0; rep < 2; rep++) lines.forEach((l, i) => { const y = 102 + i * 9 - sc + rep * H; if (y > 92 && y < 228 && l.t) T(l.t, 424 + 22 - (y - 100) * .07, y, 7, l.c); });
+        const lines = []; pre.forEach(x => { const t = x.t; lines.push({t: '【' + x.cat + '】' + t.slice(0, 16), c: INK}); if (t.length > 16) lines.push({t: '　' + t.slice(16, 34), c: DIM}); });
+        const H = lines.length * 8, sc = (now / 150) % H;
+        for (let rr = 0; rr < 2; rr++) lines.forEach((l, k) => { const y = 180 + k * 8 - sc + rr * H; if (y > 172 && y < 258) T(l.t, 145, y, 6, l.c); });
       }
       X.restore();
-      [[200, 150], [360, 150]].forEach(k => { if (Math.floor(now / 500 + k[0]) % 2) R(k[0] - 7, k[1] - 28, 14, 1, '#bff4ff'); });
-      X.globalAlpha = .18 + .14 * Math.sin(now / 350); R(254, 134, 52, 30, '#8fd0ff'); X.globalAlpha = 1;
+      X.globalAlpha = .16 + .14 * Math.sin(now / 350); R(212, 132, 62, 30, '#8fd0ff'); X.globalAlpha = 1;
     } else if (b.id === 'west'){
       /* 名人堂：第一季前三名做成雕像，名牌用跟大家一樣的字牌（看得清楚、有轉數） */
       [[280, 150, 0], [170, 162, 1], [390, 170, 2]].forEach(q => {
