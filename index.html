@@ -1047,6 +1047,7 @@ button.look:hover{background:#3a3222}
       <div class="ncol bull"><h4>多頭新聞</h4><div id="newsBull"></div></div>
       <div class="ncol bear"><h4>空頭新聞</h4><div id="newsBear"></div></div>
     </div>
+    <div class="npw"><span>重設我自己</span><button type="button" class="btn-o" id="admReset">回到第一季，跟大家一起開季</button></div>
     <div class="row"><button type="button" class="btn-g" id="newsClose">關閉</button></div>
   </div>
 </div>
@@ -1183,7 +1184,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.22.2';
+const VER = '7.22.3';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -2602,6 +2603,19 @@ const SAY = {
 
 const ADM = {
   pw: '',
+  /* 管理員自己提早偷進第二季了：用存下來的第一季資料還原，重新整理後跟大家一樣看黑天鵝、拿口袋 */
+  resetT: 0,
+  resetMe(){
+    if (!ADM.on()) return;
+    const b = $('admReset'), s1 = PROF.s1;
+    if (!s1){ toast('找不到第一季的紀錄，沒辦法還原'); return; }
+    if (!ADM.resetT){ ADM.resetT = setTimeout(() => { ADM.resetT = 0; b.textContent = '回到第一季，跟大家一起開季'; }, 4000); b.textContent = '再按一次確定（第二季的進度會清掉）'; return; }
+    clearTimeout(ADM.resetT); ADM.resetT = 0;
+    PROF.season = 1; PROF.bank = Math.max(BASE_BANK, +s1.bank || 0); PROF.peak = Math.max(+PROF.peak || 0, PROF.bank); PROF.rb = s1.rb | 0; PROF.sw = 0; PROF.s1 = null;
+    PROF.items = {glass: 0, note: 0, amp: 0, dbl: 0, gold: 0}; PROF.loan = [0, 0, 0, 0]; PROF.live = null; PROF.ts = 0; PROF.gs = 0; PROF.dying = false;
+    saveProf(); try { store.set('wish_day', ''); } catch (_) {}
+    toast('還原成第一季了，重新整理後跟大家一起開季'); setTimeout(() => location.reload(), 1200);
+  },
   on: () => !!(PROF.vip && store.get('admin', false)),
   open(){
     if (!ADM.on()) return;
@@ -3445,6 +3459,7 @@ $('loanBack').onclick = () => SCENE.close();
 $('casPull').onclick = () => CASINO.pull();
 $('ddOk').onclick = () => { $('death').hidden = true; try { paintMine(); } catch (_) {} if (UI.hub === 'lobby' && $('game').hidden){ $('lobby').hidden = false; try { LOBBY.hud(); LOBBY.resume(); } catch (_) {} } };
 $('lbRb').onclick = () => RB.open();
+$('admReset').addEventListener('click', () => ADM.resetMe());
 $('newsClose').onclick = () => ADM.close();
 $('step').onclick = () => { if (G && !G.busy){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
