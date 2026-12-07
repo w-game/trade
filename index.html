@@ -646,6 +646,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 @keyframes skray{from{opacity:1;transform:rotate(0) scale(1)}to{opacity:0;transform:rotate(40deg) scale(1.4)}}
 @keyframes skp{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 /* Fever Time：單場報酬超過 50%，畫面燒起來 */
+#msfx{position:fixed;inset:0;width:100%;height:100%;z-index:62;pointer-events:none;image-rendering:pixelated}
 #fever{position:fixed;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 70px 24px rgba(255,90,0,.55);animation:fv .25s steps(2) infinite alternate}
 #fever::before,#fever::after{content:"";position:absolute;left:0;right:0;height:80px;background:radial-gradient(14px 46px at 50% 100%,#ffd978,#ff7a1a 45%,rgba(236,81,72,.6) 70%,transparent 72%) 0 100%/36px 80px repeat-x;animation:fl .35s steps(3) infinite}
 #fever::before{bottom:0}
@@ -960,7 +961,7 @@ button.look:hover{background:#3a3222}
   </div>
 </div>
 
-<div id="fever" hidden><i>FEVER TIME</i></div>
+<canvas id="msfx" hidden aria-hidden="true"></canvas>
 <div id="skPop" hidden></div>
 
 <!-- 休息時間（閉關） -->
@@ -1180,7 +1181,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.22.0';
+const VER = '7.22.1';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1927,13 +1928,71 @@ const STREAK = {
   }
 };
 /* Fever Time：這場報酬超過 50% 就燒起來 */
-const FEVER = {
-  on: false,
+/* 報酬里程碑特效（取代原本 50% 的 FEVER TIME）：這場報酬第一次到 +10%、+20% 各放一次，20% 更華麗。不擋操作 */
+const FEVER = { check(roi){ BURST.check(roi); } };
+const BURST = {
+  raf: 0, t0: 0, lv: 0, parts: [], fw: [], pines: [], dur: 0,
   check(roi){
-    const want = !!(G && G.ep && roi > 50);
-    if (want === FEVER.on) return;
-    FEVER.on = want; $('fever').hidden = !want;
-    if (want){ try { SFX.fanfare(); } catch (_) {} try { buzz([30, 30, 30, 30, 120]); } catch (_) {} toast('FEVER TIME！這場報酬超過 50%'); }
+    if (!G || !G.ep) return;
+    const lv = roi >= 20 ? 2 : roi >= 10 ? 1 : 0;
+    if (lv > (G.msHit | 0)){ G.msHit = lv; BURST.go(lv); }
+  },
+  go(lv){
+    const cv = $('msfx'), k = 3, W = Math.ceil(innerWidth / k), H = Math.ceil(innerHeight / k);
+    cv.width = W; cv.height = H; cv.hidden = false;
+    BURST.lv = lv; BURST.t0 = performance.now(); BURST.dur = lv === 2 ? 3600 : 2600;
+    const cx = W / 2, cy = H * .38, n = lv === 2 ? 70 : 36;
+    BURST.parts = Array.from({length: n}, () => { const a = Math.random() * Math.PI * 2, v = 1.2 + Math.random() * (lv === 2 ? 3.4 : 2.4); return {x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, r: Math.random() * 8}; });
+    BURST.fw = lv === 2 ? Array.from({length: 7}, (_, q) => ({x: W * (.15 + Math.random() * .7), y: H * (.12 + Math.random() * .4), t: 250 + q * 380, c: ['#ffd978', '#ff6b5e', '#7fe0ff', '#c79bff', '#5fd39a', '#ffffff', '#ff9a3c'][q]})) : [];
+    BURST.pines = lv === 2 ? Array.from({length: 16}, () => ({x: Math.random() * W, y: -20 - Math.random() * H * .8, v: .6 + Math.random() * .9, s: Math.random() * 6})) : [];
+    try {
+      if (lv === 2){ SFX.fanfare(); SFX.arp([523, 659, 784, 1047, 1319, 1568, 2093], .35, .06, 'square', .05); buzz([40, 40, 40, 40, 160]); }
+      else { SFX.coin(); SFX.arp([659, 784, 1047, 1319], .1, .06, 'square', .05); buzz([30, 30, 60]); }
+    } catch (_) {}
+    const st = document.querySelector('#game .stage'); if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    cancelAnimationFrame(BURST.raf); BURST.raf = requestAnimationFrame(BURST.frame);
+  },
+  frame(now){
+    const cv = $('msfx'), x = cv.getContext('2d'), W = cv.width, H = cv.height, t = now - BURST.t0, lv = BURST.lv, D = BURST.dur;
+    if (t > D){ cv.hidden = true; x.clearRect(0, 0, W, H); return; }
+    x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false;
+    const fade = t > D - 500 ? (D - t) / 500 : 1, cx = W / 2, cy = H * .38;
+    x.globalAlpha = fade;
+    /* 一開始閃一下 */
+    if (t < 220){ x.globalAlpha = (1 - t / 220) * (lv === 2 ? .7 : .35); x.fillStyle = lv === 2 ? '#ffffff' : '#ffd978'; x.fillRect(0, 0, W, H); x.globalAlpha = fade; }
+    /* 轉動的光芒 */
+    const rays = lv === 2 ? 16 : 10, rot = t / (lv === 2 ? 900 : 1400), R = Math.max(W, H);
+    for (let q = 0; q < rays; q++){
+      const a = rot + q / rays * Math.PI * 2, w = .09;
+      x.globalAlpha = fade * (lv === 2 ? .28 : .2);
+      x.fillStyle = lv === 2 ? (q % 2 ? '#ff6b5e' : '#ffd978') : '#ffd978';
+      x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a - w) * R, cy + Math.sin(a - w) * R); x.lineTo(cx + Math.cos(a + w) * R, cy + Math.sin(a + w) * R); x.closePath(); x.fill();
+    }
+    x.globalAlpha = fade;
+    /* 煙火（20%） */
+    BURST.fw.forEach(f => {
+      const ft = t - f.t; if (ft < 0 || ft > 1100) return;
+      const r = Math.min(1, ft / 700) * (18 + (f.x % 7)), al = ft < 700 ? 1 : 1 - (ft - 700) / 400;
+      x.globalAlpha = fade * al;
+      for (let q = 0; q < 24; q++){ const a = q / 24 * Math.PI * 2; x.fillStyle = q % 3 ? f.c : '#ffffff'; x.fillRect(Math.round(f.x + Math.cos(a) * r), Math.round(f.y + Math.sin(a) * r + ft * ft / 60000 * 10), 2, 2); }
+      x.globalAlpha = fade;
+    });
+    /* 鳳梨雨（20%） */
+    BURST.pines.forEach(p => { p.y += p.v * 1.6; if (!BURST.pineImg) try { BURST.pineImg = PX.pineArt(11, 15, false); } catch (_) {} if (BURST.pineImg) x.drawImage(BURST.pineImg, Math.round(p.x + Math.sin((t + p.s * 300) / 300) * 4), Math.round(p.y), 11, 15); });
+    /* 金幣噴出來再掉下去 */
+    BURST.parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .08; p.r += .3; x.drawImage(PX.coin[[0, 1, 2, 3, 4, 3, 2, 1][Math.floor(p.r) % 8]], Math.round(p.x - 4), Math.round(p.y - 4), 8, 8); });
+    /* 大字 */
+    const pop = Math.min(1, t / 220), sc = pop < 1 ? .4 + pop * .9 : 1.3 - Math.min(.3, (t - 220) / 600) + Math.sin(t / 140) * .03;
+    x.save(); x.translate(cx, cy); x.scale(sc, sc); x.textAlign = 'center'; x.textBaseline = 'middle';
+    const big = lv === 2 ? '+20%！' : '+10%', sub = lv === 2 ? '報酬突破 20%・旺來大噴發' : '報酬突破 10%';
+    x.font = (lv === 2 ? 30 : 24) + 'px ' + LOBBY.FONT;
+    x.fillStyle = '#5a1206'; x.fillText(big, 2, 2);
+    x.fillStyle = lv === 2 ? 'hsl(' + Math.floor(t / 4) % 360 + ',100%,70%)' : '#ffd978'; x.fillText(big, 0, 0);
+    x.font = (lv === 2 ? 10 : 9) + 'px ' + LOBBY.FONT;
+    x.fillStyle = '#000'; x.fillText(sub, 1, 24); x.fillStyle = lv === 2 ? '#ffffff' : '#fff1b8'; x.fillText(sub, 0, 23);
+    x.restore();
+    x.globalAlpha = 1;
+    BURST.raf = requestAnimationFrame(BURST.frame);
   }
 };
 
