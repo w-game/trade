@@ -43,21 +43,23 @@ All rights reserved. No license is granted to copy, redistribute, or adapt this 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>旺來交易挑戰賽</title>
+<title>台股倖存者</title>
 <meta name="description" content="第二季「黑天鵝」：一晚被加密貨幣拖累，大家回到一百萬、從公園剛起床重新開始。台股名稱遮起來，只看K線判斷走勢，你還能重返榮耀嗎？">
-<meta property="og:title" content="旺來交易挑戰賽｜第二季 黑天鵝">
+<meta property="og:title" content="台股倖存者｜第二季 黑天鵝">
 <meta property="og:description" content="第二季「黑天鵝」：一晚被加密貨幣拖累，大家回到一百萬、從公園剛起床重新開始。台股名稱遮起來，只看K線判斷走勢，你還能重返榮耀嗎？">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="旺來交易挑戰賽">
-<meta property="og:image" content="https://w-game.github.io/trade/og.png?v=3">
+<meta property="og:site_name" content="台股倖存者">
+<meta property="og:image" content="https://w-game.github.io/trade/og.png?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="旺來交易挑戰賽第二季黑天鵝：月亮前飛過兩隻黑天鵝，一百萬滾到十億">
+<meta property="og:image:alt" content="台股倖存者第二季黑天鵝：月亮前飛過兩隻黑天鵝，一百萬滾到十億">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://w-game.github.io/trade/og.png?v=3">
+<meta name="twitter:image" content="https://w-game.github.io/trade/og.png?v=4">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#12100b">
+<meta name="apple-mobile-web-app-title" content="台股倖存者">
+<meta name="application-name" content="台股倖存者">
 <meta name="author" content="旺來（Threads @wowwow31001）">
 <meta name="copyright" content="© 旺來 版權所有">
 <meta name="robots" content="noai, noimageai">
@@ -823,7 +825,7 @@ button.look:hover{background:#3a3222}
   <div class="home-shade"></div>
   <div class="home-in">
     <section class="hero">
-      <h1><span>旺來</span><span>交易挑戰賽</span></h1>
+      <h1><span>台股</span><span>倖存者</span></h1>
       <div class="who" aria-label="遮住的股名">? ? ? ?</div>
       <p>台股名稱遮起來，不看新聞、不看財報、不管基本面，純粹用K線判斷走勢。一百萬起跑，從公園剛起床一路往億萬富翁邁進；結算才知道剛剛買的是誰。</p>
       <button type="button" class="intro-again" id="introAgain">▶ 看開場介紹</button>
@@ -873,7 +875,7 @@ button.look:hover{background:#3a3222}
 <!-- ================= 操盤室 ================= -->
 <div id="game" hidden>
   <header class="bar">
-    <span class="brand">旺來交易挑戰賽</span>
+    <span class="brand">台股倖存者</span>
     <span class="rd" id="rd">第 1 / 3 關</span>
     <span class="eye" id="eye" hidden></span>
     <span class="rxcount" id="rxCount" hidden></span>
@@ -1177,11 +1179,11 @@ button.look:hover{background:#3a3222}
 <script>
 'use strict';
 /* =====================================================================
-   旺來交易挑戰賽 v7（像素版）—  純 HTML / JS，沒有框架，沒有後端也能玩
+   台股倖存者（原名旺來交易挑戰賽）v7（像素版）—  純 HTML / JS，沒有框架，沒有後端也能玩
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.22.1';
+const VER = '7.22.2';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -2863,7 +2865,7 @@ function finish(busted){
 function shareText(){
   const r = G && G.last; if (!r) return '';
   const url = /^https?:/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';
-  return '我在旺來交易挑戰賽（' + MODE_NAME[r.m] + '）這場報酬 ' + sgn(r.roi) + '%，身價滾到 ' + money(r.bank) + '。換你試試。' + url;
+  return '我在台股倖存者（' + MODE_NAME[r.m] + '）這場報酬 ' + sgn(r.roi) + '%，身價滾到 ' + money(r.bank) + '。換你試試。' + url;
 }
 /* 操盤室上方的「幾個人在看」 */
 function paintEye(){ const e = $('eye'), n = G && NET.st === 't' ? NET.watchers : 0; e.hidden = !n; if (n) e.textContent = n + ' 人在看'; }
@@ -3185,7 +3187,7 @@ const INTRO = {
     if (OY > 40){
       const ty = Math.max(8, Math.round(OY * .3));
       x.font = '24px "Cubic 11", "Microsoft JhengHei", sans-serif'; x.textBaseline = 'top';
-      const s1 = '旺來', s2 = '交易挑戰賽', w1 = x.measureText(s1).width, w2 = x.measureText(s2).width;
+      const s1 = '台股', s2 = '倖存者', w1 = x.measureText(s1).width, w2 = x.measureText(s2).width;
       x.fillStyle = '#000'; x.fillText(s1, Math.round(W / 2 - w1 / 2) + 2, ty + 2); x.fillStyle = '#f4ecd9'; x.fillText(s1, Math.round(W / 2 - w1 / 2), ty);
       x.fillStyle = '#000'; x.fillText(s2, Math.round(W / 2 - w2 / 2) + 2, ty + 28); x.fillStyle = '#ffd978'; x.fillText(s2, Math.round(W / 2 - w2 / 2), ty + 26);
       const pb = Math.sin(now / 300) > 0 ? 0 : 1;
@@ -3475,7 +3477,7 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
 /* ---------------- 開機 ---------------- */
 (async function boot(){
   try { console.log('%c                   ^\n                  / \\\n                 /   \\\n                /  !  \\\n               /   !   \\\n              /    !    \\\n             /           \\\n            /      .      \\\n           /               \\\n          /   .-\'\'\'\'\'\'\'-.   \\\n         /   /           \\   \\\n        /   |  ___   ___  |   \\\n       /    | (___) (___) |    \\\n      /     |      ^      |     \\\n     /       \\    \'\'\'    /       \\\n    /         |\\/\\/\\/\\/\\|         \\\n   /          \'---------\'          \\\n  /                                 \\\n /                                   \\\n/_____________________________________\\', 'font-family:monospace;color:#ec5148;line-height:1.1'); } catch (_) {}
-  try { console.log('%c旺來交易挑戰賽', 'font-size:20px;color:#f0b429;font-weight:bold'); console.log('這是旺來（Threads @wowwow31001）一個人做出來的心血。\n有開發相關的經驗或心得，歡迎直接去問他、跟他交流；但整個拿去照抄，這樣做並不厚道。\n有問題、或是開發相關的事，都可以直接問我：Threads @wowwow31001\n版權所有，未經同意不得重製、散布或改作。'); } catch (_) {}
+  try { console.log('%c台股倖存者', 'font-size:20px;color:#f0b429;font-weight:bold'); console.log('這是旺來（Threads @wowwow31001）一個人做出來的心血。\n有開發相關的經驗或心得，歡迎直接去問他、跟他交流；但整個拿去照抄，這樣做並不厚道。\n有問題、或是開發相關的事，都可以直接問我：Threads @wowwow31001\n版權所有，未經同意不得重製、散布或改作。'); } catch (_) {}
   $('ver').textContent = 'v' + VER; SFX.paint();
   $('nick').value = store.get('nick', '');
   $('hints').checked = !!store.get('hints', false);
