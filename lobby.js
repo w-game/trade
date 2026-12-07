@@ -401,7 +401,8 @@ const LOBBY = {
     if (LOBBY.stuck() && door !== 1){ try { toast('兩條腿都押給錢莊了，走不動。點鐵門進去贖回才能走。'); } catch (_) {} return; }
     if (LOBBY.stuck() && door === 1){ try { SCENE.open('loan'); } catch (_) {} return; }
     /* 情報站大螢幕：直接開情報站 */
-    if ((p.x >= 710 && p.x <= 970 && p.y >= 4 && p.y <= 66) || (p.y >= 78 && p.y <= 246 && ((p.x >= 572 && p.x <= 696) || (p.x >= 984 && p.x <= 1108))) || (p.y >= 118 && p.y <= 152 && (Math.abs(p.x - 760) <= 10 || Math.abs(p.x - 920) <= 10))){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); return; }
+    /* 只有牆上的大螢幕、地上那塊藍色地板會打開情報站；兩座斜面看板只給人看，點了照樣走過去 */
+    if ((p.x >= 710 && p.x <= 970 && p.y >= 4 && p.y <= 66) || (p.x >= 812 && p.x <= 868 && p.y >= 132 && p.y <= 168)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); return; }
     if (door >= 0){ const d = LOBBY.DOORS[door]; m.tx = d[0]; m.tz = d[1]; m.door = door ? 'loan' : 'casino'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     m.door = '';
     const c = LOBBY.clampW((p.x - 280) / 16, (p.y - 160) / 12);
@@ -914,10 +915,24 @@ const LOBBY = {
       R(146, 2, 268, 64, '#100c07'); R(147, 3, 266, 62, '#3a3124'); R(150, 6, 260, 56, '#06070a');
       [[200, 150], [360, 150]].forEach(k => { R(k[0] - 9, k[1] - 30, 18, 30, '#2a2a30'); R(k[0] - 8, k[1] - 29, 16, 12, '#0c2a33'); R(k[0] - 7, k[1] - 28, 14, 10, '#3fb6c9'); R(k[0] - 9, k[1], 18, 2, '#1a1a1a'); ctext('查詢', k[0], k[1] - 14, 5, '#fff1b8'); });
       R(245, 200, 70, 14, '#1d3a5a'); R(245, 196, 70, 6, '#2a5a8a'); R(245, 196, 70, .5, '#5aa9e6'); R(243, 198, 4, 16, '#1d3a5a'); R(313, 198, 4, 16, '#1d3a5a');
-      /* 左邊營收佈告欄（軟木板）、右邊盤前快訊（黑板）：字每幀畫 */
-      const board = (bx0, title, face, edge) => { R(bx0 - 2, 78, 124, 168, '#100c07'); R(bx0 - 1, 79, 122, 166, edge); R(bx0 + 2, 82, 116, 160, face); R(bx0 + 2, 82, 116, 14, 'rgba(0,0,0,.35)'); ctext(title, bx0 + 60, 85, 7, '#ffd978', '#000'); R(bx0 + 10, 246, 3, 10, '#3a2a14'); R(bx0 + 107, 246, 3, 10, '#3a2a14'); };
-      board(14, '營收佈告欄', '#8a6436', '#5e4022'); board(426, '盤前快訊', '#1f3a2c', '#5e4022');
-      for (let i = 0; i < 60; i++) R(16 + h2(rnd() * 112), 98 + h2(rnd() * 140), .5, .5, '#7a5630');
+      /* 左右兩座「斜面看板」：像展覽館斜放在地上的展示台，走近就看得到，不會開網頁（字每幀畫） */
+      const slant = (bx0, title, face, rim) => {
+        const P = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
+        R(bx0 + 4, 236, 116, 10, 'rgba(0,0,0,.25)');                                   // 影子
+        P([[bx0 + 12, 84], [bx0 + 112, 84], [bx0 + 124, 232], [bx0 - 0, 232]], '#100c07'); // 外框（上窄下寬）
+        P([[bx0 + 13, 85], [bx0 + 111, 85], [bx0 + 122, 230], [bx0 + 2, 230]], rim);
+        P([[bx0 + 16, 88], [bx0 + 108, 88], [bx0 + 118, 226], [bx0 + 6, 226]], face);
+        P([[bx0 + 16, 88], [bx0 + 108, 88], [bx0 + 109, 100], [bx0 + 15, 100]], 'rgba(0,0,0,.35)');
+        P([[bx0 + 0, 232], [bx0 + 124, 232], [bx0 + 124, 238], [bx0 + 0, 238]], '#3a2a14'); // 前緣厚度
+        R(bx0 + 0, 232, 124, 1, '#7a5a30');
+        R(bx0 + 8, 238, 4, 8, '#2a1e10'); R(bx0 + 112, 238, 4, 8, '#2a1e10');               // 腳
+        ctext(title, bx0 + 62, 90, 7, '#ffd978', '#000');
+      };
+      slant(12, '營收佈告欄', '#7a5a32', '#5e4022'); slant(424, '盤前快訊', '#1f3a2c', '#3a5a44');
+      /* 藍色地板：點它打開旺來台股情報站 */
+      R(254, 134, 52, 30, '#0c2040'); R(256, 136, 48, 26, '#1d5aa8'); R(258, 138, 44, 22, '#2f7ad8');
+      for (let k = 0; k < 4; k++) R(258 + k * 12, 138, 1, 22, 'rgba(255,255,255,.12)');
+      ctext('情報站', 280, 141, 6, '#ffffff', '#0c2040'); ctext('點我打開', 280, 151, 5, '#cfe6ff', '#0c2040');
       sign(280, 232, '旺來台股情報站', 84);
       [80, 250].forEach(py => { R(0, py - 30, 12, 30, '#8f8576'); R(0, py - 30, 12, 1, '#c9bfa6'); });
     } else if (b.hall){
@@ -970,30 +985,32 @@ const LOBBY = {
       X.restore();
       /* 營收佈告欄：陸續公布的月營收（最新的在上面），每 3 秒往下翻一格 */
       const rv = LOBBY.intel.rev;
-      X.save(); X.beginPath(); X.rect(16 + bx, 98 + by, 116, 142); X.clip(); X.textBaseline = 'top';
-      if (!rv){ T('讀取中⋯', 22, 104, 7, '#fff1b8'); }
+      const trap = x0 => { X.beginPath(); X.moveTo(x0 + 15 + bx, 101 + by); X.lineTo(x0 + 109 + bx, 101 + by); X.lineTo(x0 + 118 + bx, 226 + by); X.lineTo(x0 + 6 + bx, 226 + by); X.closePath(); X.clip(); };
+      X.save(); trap(12); X.textBaseline = 'top';
+      if (!rv){ T('讀取中⋯', 30, 106, 7, '#fff1b8'); }
       else {
-        T(rv.mon + '月已公布 ' + rv.n + ' 家（年增）', 20, 99, 6, '#fff1b8');
-        const off = Math.floor(now / 3000) % Math.max(1, Math.min(rv.rows.length, 40) - 12);
-        rv.rows.slice(off, off + 13).forEach((r, i) => {
-          const y = 110 + i * 10;
-          R(18, y - 1, 112, 9, i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)');
-          T(r.n.slice(0, 5), 20, y, 7, '#fff8e6');
-          if (r.yoy != null) T((r.yoy >= 0 ? '+' : '') + (Math.abs(r.yoy) >= 1000 ? Math.round(r.yoy) : r.yoy.toFixed(1)) + '%', 80, y, 7, r.yoy >= 0 ? '#ffb0a6' : '#9ff0c4');
+        T(rv.mon + '月已公布 ' + rv.n + ' 家（年增）', 32, 102, 6, '#fff1b8');
+        const off = Math.floor(now / 3000) % Math.max(1, Math.min(rv.rows.length, 40) - 11);
+        rv.rows.slice(off, off + 11).forEach((r, i) => {
+          const y = 112 + i * 10, ind = 14 - i * .8;          // 越下面越寬（斜面）
+          R(12 + ind - 2, y - 1, 104 + (14 - ind) * 1.4, 9, i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.1)');
+          T(r.n.slice(0, 5), 12 + ind + 4, y, 7, '#fff8e6');
+          if (r.yoy != null) T((r.yoy >= 0 ? '+' : '') + (Math.abs(r.yoy) >= 1000 ? Math.round(r.yoy) : r.yoy.toFixed(1)) + '%', 12 + ind + 62, y, 7, r.yoy >= 0 ? '#ffb0a6' : '#9ff0c4');
         });
       }
       X.restore();
       /* 盤前快訊：標題往上捲 */
       const pre = LOBBY.intel.pre;
-      X.save(); X.beginPath(); X.rect(428 + bx, 98 + by, 116, 142); X.clip(); X.textBaseline = 'top';
-      if (!pre.length) T('讀取中⋯', 434, 104, 7, '#e8f5ec');
+      X.save(); trap(424); X.textBaseline = 'top';
+      if (!pre.length) T('讀取中⋯', 442, 106, 7, '#e8f5ec');
       else {
         const lines = []; pre.forEach(x => { lines.push({t: '【' + x.cat + '】', c: '#ffd978'}); const t = x.t; for (let i = 0; i < t.length && i < 52; i += 13) lines.push({t: t.slice(i, i + 13), c: '#e8f5ec'}); lines.push({t: '', c: ''}); });
         const H = lines.length * 9, sc = (now / 120) % H;
-        for (let rep = 0; rep < 2; rep++) lines.forEach((l, i) => { const y = 100 + i * 9 - sc + rep * H; if (y > 90 && y < 242 && l.t) T(l.t, 431, y, 7, l.c); });
+        for (let rep = 0; rep < 2; rep++) lines.forEach((l, i) => { const y = 102 + i * 9 - sc + rep * H; if (y > 92 && y < 228 && l.t) T(l.t, 424 + 22 - (y - 100) * .07, y, 7, l.c); });
       }
       X.restore();
       [[200, 150], [360, 150]].forEach(k => { if (Math.floor(now / 500 + k[0]) % 2) R(k[0] - 7, k[1] - 28, 14, 1, '#bff4ff'); });
+      X.globalAlpha = .18 + .14 * Math.sin(now / 350); R(254, 134, 52, 30, '#8fd0ff'); X.globalAlpha = 1;
     } else if (b.id === 'west'){
       /* 名人堂：第一季前三名做成雕像，名牌用跟大家一樣的字牌（看得清楚、有轉數） */
       [[280, 150, 0], [170, 162, 1], [390, 170, 2]].forEach(q => {
