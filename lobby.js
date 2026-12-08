@@ -78,7 +78,6 @@ const LOBBY = {
     /* 廣場一開始只有一半高，線上人越多越往下長（最多 300） */
     {id: 'plaza', x: 0, y: 264, w: 560, h: 150, name: '旺來廣場'},
     {id: 'west', x: -560, y: 0, w: 560, h: 264, top: true, name: '第一季名人堂'},
-    {id: 'info', x: 560, y: 0, w: 280, h: 264, top: true, name: '旺來台股情報站', pad: [12, 132, 268, 260]},
     {id: 'h2', x: -560, y: 264, w: 560, h: 300, name: '第二看盤廳', need: 150, hall: true},
     {id: 'h3', x: 560, y: 264, w: 560, h: 300, name: '第三看盤廳', need: 350, hall: true},
     {id: 'h4', x: -560, y: 564, w: 560, h: 300, name: '第四看盤廳', need: 550, hall: true},
@@ -89,14 +88,14 @@ const LOBBY = {
   /* 鴿子：在廣場走來走去啄地，人靠近或被點就飛走，過一陣子再飛回來 */
   pigeonTick(b, now){
     const P = LOBBY.pigeons;
-    const spot = () => { const fy = b.fy || 87; for (let k = 0; k < 20; k++){ const x = 120 + Math.random() * 320, y = 26 + Math.random() * (b.h - 44); if (((x - 280) / 78) ** 2 + ((y - fy) / 34) ** 2 > 1) return [x, y]; } return [140, b.h - 20]; };
+    const spot = () => { const fy = b.fy || 87; for (let k = 0; k < 20; k++){ const x = 120 + Math.random() * 320, y = 26 + Math.random() * (b.h - 44); if (((x - 280) / 78) ** 2 + ((y - fy) / 34) ** 2 > 1 && !(x > 336 && y < 132)) return [x, y]; } return [140, b.h - 20]; };
     if (!P.length) for (let k = 0; k < 6; k++){ const sp = spot(); P.push({x: sp[0], y: sp[1], st: 'walk', t: now + Math.random() * 3000, d: Math.random() < .5 ? -1 : 1, f: 0}); }
     const me = LOBBY.me, mx = me ? LOBBY.wx(me.x) - b.x : -999, my = me ? LOBBY.wy(me.z) - b.y : -999;
     P.forEach(q => {
       if (q.st === 'walk'){
         if (Math.hypot(q.x - mx, q.y - my) < 22){ LOBBY.scare(q.x, q.y, 30); return; }
         if (now > q.t){ q.t = now + 600 + Math.random() * 2200; q.d = Math.random() < .5 ? -1 : 1; q.mv = Math.random() < .5 ? 0 : .12; }
-        if (q.mv){ const nx = Math.max(110, Math.min(450, q.x + q.d * q.mv)); if (((nx - 280) / 78) ** 2 + ((q.y - (b.fy || 87)) / 34) ** 2 > 1) q.x = nx; else q.d = -q.d; }
+        if (q.mv){ const nx = Math.max(110, Math.min(450, q.x + q.d * q.mv)); if (((nx - 280) / 78) ** 2 + ((q.y - (b.fy || 87)) / 34) ** 2 > 1 && !(nx > 336 && q.y < 132)) q.x = nx; else q.d = -q.d; }
         q.f = (now / 260 + q.x) % 6 < 1 ? 1 : 0;      // 偶爾低頭啄一下
       } else if (q.st === 'fly'){
         q.x += q.vx; q.y += q.vy; q.vy -= .02;
@@ -157,25 +156,76 @@ const LOBBY = {
       }
     });
   },
-  /* 箭頭引導：大廳右邊「營收陸續開獎中 →」，情報站裡營收佈告欄上面一個往下跳的箭頭 */
+  /* 公園裡的情報站：市場脈動六卡＋生命線、營收佈告欄（月增）、今日快訊 */
+  drawParkIntel(b, now, R, X, bx, by){
+    const M = LOBBY.intel.m, B = LOBBY.breadth, NW = LOBBY.intel.news, UP = '#d8433b', DN = '#1f9a5a', INK = '#1f2a20', DIM = '#6a6f62';
+    const T = (t, tx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; X.fillStyle = col; X.fillText(t, tx + bx, ty + by); };
+    const TR = (t, rx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; const w = X.measureText(t).width; X.fillStyle = col; X.fillText(t, rx - w + bx, ty + by); };
+    const nf = v => Math.round(v).toLocaleString('en-US'), sg = v => v > 0 ? '▲' : v < 0 ? '▼' : '', cc = v => v > 0 ? UP : v < 0 ? DN : DIM;
+    X.textBaseline = 'top';
+    /* 市場脈動看板 */
+    T('旺來台股情報站', 350, 6, 6, '#ffd978');
+    TR(M && M.label ? M.label + ' 收盤' : '讀取中⋯', 468, 7, 5, '#a39a84');
+    const cards = M ? [
+      ['加權', M.index && nf(M.index.close), M.index && M.index.pct, M.index && sg(M.index.pct) + Math.abs(M.index.pct).toFixed(2) + '%'],
+      ['成交值', M.index && nf(M.index.amt) + '億', M.index && M.index.amt_pct, M.index && sg(M.index.amt_pct) + Math.abs(M.index.amt_pct) + '%'],
+      ['融資餘額', M.margin && nf(M.margin.bal) + '億', M.margin && M.margin.chg, M.margin && sg(M.margin.chg) + Math.abs(M.margin.chg) + '億'],
+      ['費半', M.sox && nf(M.sox.close), M.sox && M.sox.pct, M.sox && sg(M.sox.pct) + Math.abs(M.sox.pct).toFixed(2) + '%'],
+      ['維持率', M.fin_keep && M.fin_keep.rate + '%', M.fin_keep && M.fin_keep.chg, M.fin_keep && sg(M.fin_keep.chg) + Math.abs(M.fin_keep.chg)],
+      ['風險戶', M.keep && M.keep.risk + '戶', M.keep && M.keep.risk_chg, M.keep && sg(M.keep.risk_chg) + Math.abs(M.keep.risk_chg)]
+    ] : [];
+    [[349, 17], [409, 17], [349, 41], [409, 41], [349, 65], [409, 65]].forEach((q, k) => {
+      const c = cards[k]; if (!c) return;
+      R(q[0], q[1], 1.5, 22, cc(c[2]));
+      T(c[0], q[0] + 4, q[1] + 2, 5, DIM); TR(c[3] || '', q[0] + 56, q[1] + 2, 5, cc(c[2]));
+      T(c[1] || '—', q[0] + 4, q[1] + 10, 8, INK);
+    });
+    const BR = M && M.breadth, p = BR ? BR.pct : B && B.ok ? B.pct : null, lt = BR ? BR.light : B && B.light, LC = lt === 'g' ? '#2aa66d' : lt === 'y' ? '#d9a21f' : '#d8433b';
+    R(349, 89, 1.5, 13, LC);
+    T('生命線失守 ' + (p != null ? p + '%' : '—'), 353, 92, 6, INK);
+    if (p != null){ R(420, 94, 44, 3, '#d8d2c0'); R(420, 94, Math.round(44 * p / 100), 3, LC); }
+    /* 營收佈告欄：最新公布的在上面，每 3 秒翻一格 */
+    const rv = LOBBY.intel.rev;
+    X.save(); X.beginPath(); X.rect(6 + bx, 20 + by, 78, 93); X.clip();
+    if (!rv) T('讀取中⋯', 10, 24, 6, DIM);
+    else {
+      T(rv.mon + '月已公布 ' + rv.n + ' 家', 8, 21, 5, DIM);
+      const off = Math.floor(now / 3000) % Math.max(1, Math.min(rv.rows.length, 60) - 9);
+      rv.rows.slice(off, off + 10).forEach((r, k) => {
+        const y = 29 + k * 8;
+        if (k % 2) R(7, y - .5, 76, 8, '#ebe6d8');
+        T(r.n.slice(0, 5), 8, y, 6, INK);
+        if (r.mom != null) TR((r.mom >= 0 ? '+' : '') + (Math.abs(r.mom) >= 1000 ? Math.round(r.mom) : r.mom.toFixed(1)) + '%', 82, y, 6, r.mom >= 0 ? UP : DN);
+      });
+    }
+    X.restore();
+    /* 今日快訊：一則兩行，慢慢往上捲 */
+    if (NW && NW.lab){ X.font = '4px ' + LOBBY.FONT; }
+    X.save(); X.beginPath(); X.rect(476 + bx, 20 + by, 78, 93); X.clip();
+    const src = NW ? NW.items.map(x => ({h: x.tm, t: x.t})) : (LOBBY.intel.pre || []).map(x => ({h: x.cat, t: x.t}));
+    if (!src.length) T('讀取中⋯', 480, 24, 6, DIM);
+    else {
+      const lines = []; src.forEach(x => { lines.push({t: x.h, c: '#c9962a'}); for (let i = 0; i < Math.min(x.t.length, 36); i += 12) lines.push({t: x.t.slice(i, i + 12), c: INK}); });
+      const H = lines.length * 7.5, sc = (now / 160) % H;
+      for (let rr = 0; rr < 2; rr++) lines.forEach((l, k) => { const y = 22 + k * 7.5 - sc + rr * H; if (y > 14 && y < 114) T(l.t, 478, y, 6, l.c); });
+    }
+    X.restore();
+    X.globalAlpha = .16 + .14 * Math.sin(now / 350); R(410, 106, 60, 24, '#8fd0ff'); X.globalAlpha = 1;
+  },
+  /* 箭頭引導：大廳左下「N 月營收陸續開獎中 ↓」，指到公園左邊的營收佈告欄 */
   drawGuide(now, ox, oy){
     const X = LOBBY.x, rv = LOBBY.intel && LOBBY.intel.rev, bob = Math.round(Math.sin(now / 180) * 3);
     const R = (a, b, w, h, c) => { X.fillStyle = c; X.fillRect(a - ox, b - oy, w, h); };
     const label = rv ? rv.mon + '月營收陸續開獎中' : '營收陸續開獎中';
-    /* 大廳：牌子＋往右的箭頭 */
     X.font = '7px ' + LOBBY.FONT; X.textBaseline = 'top';
-    const tw = Math.ceil(X.measureText(label).width) + 8, bx = 552 - tw, by = 108;
+    const tw = Math.ceil(X.measureText(label).width) + 8, bx = 6, by = 238;
     R(bx - 1, by - 1, tw + 2, 13, '#100c07'); R(bx, by, tw, 11, '#c8302a'); R(bx, by, tw, 1, '#ff6b5e');
     X.fillStyle = '#fff8e6'; X.fillText(label, bx + 4 - ox, by + 2 - oy);
-    const ax = 532 + bob, ay = by + 18;
-    R(ax - 12, ay + 2, 12, 4, '#100c07'); R(ax - 11, ay + 3, 11, 2, '#ffd978');
-    for (let k = 0; k < 6; k++){ R(ax + k, ay - 2 + k, 1.5, 12 - k * 2, '#100c07'); }
-    for (let k = 0; k < 5; k++){ R(ax + k, ay - 1 + k, 1, 10 - k * 2, '#ffd978'); }
-    /* 情報站：營收佈告欄上方往下的箭頭 */
-    const ix = 560 + 72, iy = 136 + bob;
-    R(ix - 2, iy - 10, 4, 8, '#100c07'); R(ix - 1, iy - 9, 2, 7, '#ffd978');
-    for (let k = 0; k < 6; k++){ R(ix - 6 + k, iy - 2 + k, 12 - k * 2, 1.5, '#100c07'); }
-    for (let k = 0; k < 5; k++){ R(ix - 5 + k, iy - 2 + k, 10 - k * 2, 1, '#ffd978'); }
+    /* 往下指到公園左邊的營收佈告欄 */
+    const ix = 45, iy = 256 + bob;
+    R(ix - 2, iy - 6, 4, 8, '#100c07'); R(ix - 1, iy - 5, 2, 7, '#ffd978');
+    for (let k = 0; k < 6; k++) R(ix - 6 + k, iy + 2 + k, 12 - k * 2, 1.5, '#100c07');
+    for (let k = 0; k < 5; k++) R(ix - 5 + k, iy + 2 + k, 10 - k * 2, 1, '#ffd978');
   },
   plazaH(){ return 150 + Math.min(150, Math.floor(Math.max(0, LOBBY.peak - 30) / 20) * 30); },
   growPlaza(){
@@ -495,9 +545,9 @@ const LOBBY = {
     if (LOBBY.stuck() && door === 1){ try { SCENE.open('loan'); } catch (_) {} return; }
     /* 情報站大螢幕：直接開情報站 */
     /* 只有牆上的大螢幕、地上那塊藍色地板會打開情報站；兩座斜面看板只給人看，點了照樣走過去 */
-    if ((p.x >= 568 && p.x <= 832 && p.y >= 2 && p.y <= 17) || (p.x >= 772 && p.x <= 834 && p.y >= 118 && p.y <= 148)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); try { META.unlock('h_info'); } catch (_) {} return; }
+    if ((p.x >= 346 && p.x <= 470 && p.y >= 268 && p.y <= 279) || (p.x >= 412 && p.x <= 468 && p.y >= 372 && p.y <= 392)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); try { META.unlock('h_info'); } catch (_) {} return; }
     /* 大廳右邊的「營收陸續開獎中」指示牌：點了直接走到情報站的營收佈告欄 */
-    if (p.x >= 470 && p.x <= 556 && p.y >= 104 && p.y <= 150){ m.tx = (632 - 280) / 16; m.tz = (206 - 160) / 12; m.door = ''; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+    if (p.x >= 4 && p.x <= 120 && p.y >= 236 && p.y <= 262){ m.tx = (45 - 280) / 16; m.tz = (264 + 130 - 160) / 12; m.door = ''; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     if (door >= 0){ const d = LOBBY.DOORS[door]; m.tx = d[0]; m.tz = d[1]; m.door = door ? 'loan' : 'casino'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     /* 廣場：鴿子、鳳梨雕像、許願池 */
     const PZ = LOBBY.BLOCKS[1], pl = {x: p.x - PZ.x, y: p.y - PZ.y}, fy = PZ.fy || 87, frx = PZ.h >= 240 ? 72 : 58, fry = PZ.h >= 240 ? 28 : 20;
@@ -993,9 +1043,9 @@ const LOBBY = {
       disc(280, fy + 3, rx + 2, ry + 2, 'rgba(0,0,0,.2)'); disc(280, fy, rx, ry, '#8f8576'); disc(280, fy - 1, rx - 2, ry - 1, '#b8ad9a'); disc(280, fy, rx - 8, ry - 5, '#2a6f9a'); disc(280, fy + 1, rx - 12, ry - 8, '#3a8ec0');
       disc(280, fy - 7, 14, 7, '#8f8576'); disc(280, fy - 8, 12, 6, '#c9bfa6'); R(276, fy - 29, 8, 22, '#a89d8b'); R(276, fy - 29, 2, 22, '#c9bfa6');
       x.drawImage(PX.pineArt(44, 60, false), 267, fy - 61, 26, 35);
-      [[110, 40], [450, 40], [110, h - 12], [450, h - 12]].forEach(p => lampPost(p[0], p[1]));
+      [[110, 40], [110, h - 12], [450, h - 12]].forEach(p => lampPost(p[0], p[1]));
       [[190, fy + ry + 14], [370, fy + ry + 14]].forEach(p => { if (p[1] < h - 4) bench(p[0], p[1]); });
-      const trees = [[30, 50], [60, 110], [520, 60], [500, 130]];
+      const trees = [[44, 138], [515, 140]];
       if (h >= 210) trees.push([30, h - 30], [530, h - 40]);
       trees.forEach((t, k) => tree(t[0], t[1], k % 2 ? '#3a8a50' : '#2f7a4a'));
       /* 攤販：廣場夠大才擺 */
@@ -1011,6 +1061,17 @@ const LOBBY = {
       R(102, 47, 8, 5, '#2a1210'); R(103, 48, 6, 3, '#100c07');
       disc(119, 49, 3.5, 3.5, '#100c07'); disc(119, 49, 3, 3, '#ffd978'); R(118, 48.5, 2, 1, '#c98a12');
       sign(280, Math.min(h - 16, fy + ry + 20), '旺來廣場', 52);
+      /* 公園裡的旺來台股情報站：左邊草地「營收佈告欄」、右邊草地「今日快訊」、噴水池右邊「市場脈動」看板、藍色地板（字每幀畫） */
+      const board = (x0, head) => { R(x0 - 1, 6, 84, 110, '#100c07'); R(x0, 7, 82, 108, '#5e4022'); R(x0 + 2, 9, 78, 104, '#f4f1ea'); R(x0 + 2, 9, 78, 11, head); R(x0 + 8, 116, 3, 9, '#3a2a14'); R(x0 + 71, 116, 3, 9, '#3a2a14'); R(x0 + 4, 124, 74, 2, 'rgba(0,0,0,.2)'); };
+      board(4, '#3a3124'); board(474, '#1f3a2c');
+      ctext('營收佈告欄（月增）', 45, 11, 5, '#ffd978'); ctext('今日快訊', 515, 11, 5, '#ffd978');
+      R(345, 3, 127, 102, '#100c07'); R(346, 4, 125, 100, '#3a3124'); R(346, 4, 125, 11, '#1f1a12');
+      [[349, 17], [409, 17], [349, 41], [409, 41], [349, 65], [409, 65]].forEach(q => { R(q[0] + 1, q[1] + 1, 58, 22, 'rgba(0,0,0,.35)'); R(q[0], q[1], 58, 22, '#f4f1ea'); });
+      R(349, 89, 118, 13, '#f4f1ea');
+      R(356, 104, 3, 8, '#3a2a14'); R(458, 104, 3, 8, '#3a2a14');
+      R(410, 106, 60, 24, '#0c2040'); R(412, 108, 56, 20, '#1d5aa8'); R(414, 110, 52, 16, '#2f7ad8');
+      for (let k = 0; k < 4; k++) R(416 + k * 13, 110, 1, 16, 'rgba(255,255,255,.12)');
+      ctext('情報站・點我打開', 440, 114, 5, '#ffffff', '#0c2040');
     } else if (b.id === 'west'){
       wall(b.w, false);
       checker(72, b.h, b.w, '#2a2a33', '#23232b', 12);
@@ -1063,16 +1124,26 @@ const LOBBY = {
       X.fillText(t, bx + b.w / 2 - t.length * 6, by + b.h / 2 - 30); X.fillStyle = '#c9bfa6'; X.fillText(t2, bx + b.w / 2 - t2.length * 6, by + b.h / 2 + 12);
       return;
     }
+    if (b.hall && LOBBY.open(b)){
+      /* 看盤廳也顯示線上人數 */
+      const t = '線上 ' + (LOBBY.boardN || NET.count || 1) + ' 人';
+      X.font = '7px ' + LOBBY.FONT; X.textBaseline = 'top';
+      const w = Math.ceil(X.measureText(t).width) + 8;
+      R(318, 1, w + 2, 12, '#100c07'); R(319, 2, w, 10, '#06070a');
+      X.fillStyle = '#f0b429'; X.fillText(t, 323 + bx, 3.5 + by);
+      if (Math.floor(now / 600) % 2) R(319 + w - 3, 3, 1.5, 1.5, '#5fd39a');
+    }
     if (b.id === 'plaza'){
       /* 噴泉：水波＋往上噴的水 */
       const fy = b.fy || 87, rr = b.h >= 240 ? 56 : 42;
       for (let k = 0; k < 10; k++){ const a = now / 1600 + k * .63, r = (now / 40 + k * 13) % rr; X.globalAlpha = .5 * (1 - r / rr); R(280 + Math.cos(a) * r - 1, fy + 1 + Math.sin(a) * r * .35, 2, .5, '#cfefff'); }
       X.globalAlpha = 1;
       for (let k = 0; k < 16; k++){ const t = (now / 900 + k / 16) % 1, dir = (k % 2 ? 1 : -1) * (6 + (k % 4) * 6); R(280 + dir * t, fy - 49 - Math.sin(t * Math.PI) * 18 + t * 40, 1, 1, '#e8f8ff'); }
-      [[110, 40], [450, 40], [110, b.h - 12], [450, b.h - 12]].forEach(p => { X.globalAlpha = .12 + .04 * Math.sin(now / 300 + p[0]); R(p[0] - 10, p[1] - 34, 20, 16, '#ffd978'); X.globalAlpha = 1; });
+      [[110, 40], [110, b.h - 12], [450, b.h - 12]].forEach(p => { X.globalAlpha = .12 + .04 * Math.sin(now / 300 + p[0]); R(p[0] - 10, p[1] - 34, 20, 16, '#ffd978'); X.globalAlpha = 1; });
       /* 扭蛋機的燈：今天還沒轉過的話一閃一閃 */
       if (typeof VEND !== 'undefined' && VEND.free() && Math.floor(now / 500) % 2){ R(96, 36, 32, 1, '#ffd978'); R(100, 5, 24, 1, '#ffd978'); }
       LOBBY.drawPlazaFx(b, now, R, X, bx, by);
+      LOBBY.drawParkIntel(b, now, R, X, bx, by);
     } else if (b.id === 'info'){
       const M = LOBBY.intel.m, B = LOBBY.breadth, NW = LOBBY.intel.news, UP = '#d8433b', DN = '#1f9a5a', INK = '#1f2a20', DIM = '#6a6f62';
       const T = (t, tx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; X.fillStyle = col; X.fillText(t, tx + bx, ty + by); };
