@@ -1199,7 +1199,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.23.1';
+const VER = '7.23.2';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -2694,32 +2694,31 @@ const ADM = {
       else toast('沒連上伺服器，消息沒放出去');
     } finally { ADM.sending = false; }
   },
-  /* 收到別人放的消息：排進「接下來兩檔」的待辦（自己放的不算） */
+  /* 收到消息（管理員放的或伺服器每 20～30 分鐘自動放的）：全服同一個時間發生。
+     正在交易的人，這一檔的下一根就開始反應；不在交易的人只看到快訊。晚到超過 30 秒的消息不算，也不會留到之後的關卡 */
   take(x){
     if (!x || !(x.i > 0) || (x.s !== 1 && x.s !== -1) || !(x.k >= 0 && x.k < 10)) return;
     const seen = store.get('news_seen', []);
     if (seen.indexOf(x.i) >= 0) return;
     seen.push(x.i); store.set('news_seen', seen.slice(-60));
-    /* 太舊的消息（例如剛上線才收到半小時前的）不算 */
-    if (Date.now() / 1000 - (x.ts || x.i / 1000) > 600) return;
-    const q = store.get('news_q', []); q.push({s: x.s, k: x.k, left: 2}); store.set('news_q', q.slice(-6));
-    toast(x.b === 'auto0000' ? '某些事件正在蠢蠢欲動⋯（接下來兩檔小心）' : x.b === LB.dev().slice(0, 8) ? '消息放出去了，你自己接下來兩檔也會遇到' : '某些事件正在蠢蠢欲動⋯（接下來兩檔小心）');
+    if (Date.now() / 1000 - (x.ts || x.i / 1000) > 30) return;
+    const side = x.s > 0 ? 'bull' : 'bear', nw = NEWS[side][x.k]; if (!nw) return;
+    const inGame = G && G.ep && !G.busy && !$('game').hidden;
+    if (inGame && G.i < G.ep.n - 3){
+      const i0 = G.i + 1;
+      if (ADM.shock(G.ep, i0, nw[1], nw[2])){ (G.ep.nw = G.ep.nw || []).push([i0, x.s, x.k]); G.ep.nwNow = true; }
+      ADM.banner(x.s, x.k); try { render(); } catch (_) {}
+    } else toast((x.s > 0 ? '利多快訊：' : '利空快訊：') + nw[0] + '（正在交易的人股價開始反應了）');
   },
-  /* 開新的一檔時，把待辦的消息埋進這一檔：回放第 4～24 根之間某一根爆出來 */
+  /* 開新的一檔：消息不再埋進之後的關卡（舊版的待辦清掉） */
   apply(ep){
-    const q = store.get('news_q', []).filter(o => o.left > 0), out = [];
-    q.forEach((o, n) => {
-      const i0 = Math.min(ep.n - 5, ep.lead + 4 + Math.floor(Math.random() * 20) + n * 6), nw = NEWS[o.s > 0 ? 'bull' : 'bear'][o.k];
-      if (nw && i0 > ep.lead && ADM.shock(ep, i0, nw[1], nw[2])) out.push([i0, o.s, o.k]);
-      o.left--;
-    });
-    store.set('news_q', q.filter(o => o.left > 0));
-    ep.nw = out.sort((a, b) => a[0] - b[0]);
+    store.set('news_q', []);
+    ep.nw = [];
     return ep.nw;
   },
   banner(s, k){
     const side = s > 0 ? 'bull' : 'bear', n = NEWS[side][k]; if (!n) return;
-    const bn = $('newsBan'); bn.className = 'newsban ' + side; bn.firstChild.textContent = s > 0 ? '利多快訊' : '利空快訊'; bn.lastChild.textContent = n[0]; bn.hidden = false;
+    const bn = $('newsBan'); bn.className = 'newsban ' + side; bn.firstChild.textContent = s > 0 ? '全服利多快訊' : '全服利空快訊'; bn.lastChild.textContent = n[0]; bn.hidden = false;
     clearTimeout(ADM.t); ADM.t = setTimeout(() => { bn.hidden = true; }, 6000);
     try { if (s > 0) SFX.win(4); else SFX.lose(); } catch (_) {}
     again($('cv').parentNode, 'shake');
