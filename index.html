@@ -2559,8 +2559,8 @@ async function top1Name(){ try { const j = await LB.call('/rank'); const r = (j.
 /* ---------------- 休息時間：這段時間打開遊戲只看到公告 ----------------
    時間和文字都可以從 version.json 的 close 改，不用重新上版 */
 const CLOSED = {
-  cfg: {from: '2026-12-08T01:15:00+08:00', to: '2026-12-08T22:00:00+08:00', top1: false,
-        lines: [{t: '小心不上頭', c: 'big'}, {t: '明天同一時間，又會有什麼新挑戰呢？', c: ''}, {t: '（資料不會刪檔，請放心）', c: ''}]},
+  cfg: {from: '2026-12-09T01:00:00+08:00', to: '2026-12-09T22:00:00+08:00', top1: false,
+        lines: [{t: '明天會是很精彩的大改版', c: 'big'}, {t: '敬請期待', c: ''}, {t: '（資料不會刪檔，請放心）', c: ''}]},
   on: false,
   now(){ if (CLOSED.pass()) return false; const a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), t = Date.now(); return t >= a && t < b; },
   /* 隱藏功能：休息畫面連點鳳梨 5 下就能進遊戲（這個分頁有效） */
