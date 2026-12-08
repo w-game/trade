@@ -211,6 +211,13 @@ table.lb{width:100%;border-collapse:collapse;font-size:16px}
 #vend .vd{width:min(560px,100%);max-height:100%;overflow-y:auto;padding:16px;background:#1a140c;box-shadow:0 -3px 0 0 #b0262a,0 3px 0 0 #b0262a,-3px 0 0 0 #b0262a,3px 0 0 0 #b0262a}
 #vend h3{font-family:var(--f-title);font-weight:400;font-size:28px;color:var(--gold2);margin:0}
 #vend .vd-sub{font-size:13px;color:var(--dim);margin-top:4px;line-height:1.6}
+#vend .vd-odds{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:13px;color:var(--dim)}
+#vend .vd-odds span{display:inline-flex;align-items:center;gap:4px}
+#vend .vd-odds canvas{width:20px;height:20px;image-rendering:pixelated}
+#vend .vd-res{display:flex;align-items:center;justify-content:center;gap:10px;min-height:72px;margin-top:14px;padding:10px;font-size:18px;color:var(--text);background:#120e08;text-align:center}
+#vend .vd-res canvas{width:48px;height:48px;image-rendering:pixelated}
+#vend .vd-res.win{color:var(--gold2);background:#2a2010}
+#vend .vd-spin{display:block;width:100%;height:52px;margin-top:12px;font-size:18px}
 #vend .vd-it{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:2px solid #2a2216}
 #vend .vd-it canvas{width:40px;height:40px;image-rendering:pixelated}
 #vend .vd-it b{display:block;font-size:16px;color:var(--text);font-weight:400}
@@ -405,6 +412,9 @@ table.lb{width:100%;border-collapse:collapse;font-size:16px}
 .ach b{font-size:16px;line-height:1.3}
 .ach span{font-size:12px;color:var(--dim);line-height:1.35}
 .ach.on{opacity:1;border-color:#5d4a17}
+.ach.hid{border-style:dashed;border-color:#5a3a7a}
+.ach.hid.on{border-style:solid;border-color:#8a5ac0}
+.ach.hid.on i{background:#8a5ac0;border-color:#c79bff;color:#fff}
 .ach.on i{background:var(--gold);color:#1a1405;border-color:var(--gold2)}
 #unlock{position:fixed;left:50%;top:-90px;transform:translateX(-50%);z-index:50;display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--gold);border-radius:14px;padding:10px 18px 10px 12px;transition:top .35s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:92vw}
 #unlock.on{top:14px}
@@ -1189,7 +1199,7 @@ button.look:hover{background:#3a3222}
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.22.6';
+const VER = '7.23.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1388,7 +1398,19 @@ function drawChart(cv, ep, o){
       x.fillRect(X(i) - 1, s > 0 ? Y(ep.l[i]) + 8 : Y(ep.h[i]) - 10, 3, 3); x.globalAlpha = 1;
     }
   }
-  /* 買賣記號：像素箭頭 */
+  /* 買賣記號：那一根整條淡淡打亮、成交價一小橫線、最近 8 筆加「買／賣＋價格」標籤，再加像素箭頭 */
+  const MK = (o.marks || []).filter(m => m.i >= from && m.i <= to), lastN = MK.length - 8;
+  MK.forEach((m, n) => {
+    const cx = X(m.i), buy = m.s > 0, col = buy ? COL.up : COL.down, py = Y(ep.c[m.i]);
+    x.globalAlpha = .16; x.fillStyle = col; x.fillRect(cx - ch - 2, pT, cw + 4, pH); x.globalAlpha = 1;
+    x.fillStyle = '#000'; x.fillRect(cx - 9, py - 1, 18, 3); x.fillStyle = '#fff'; x.fillRect(cx - 8, py, 16, 1);
+    if (n < lastN || bare) return;
+    const t = (buy ? '買 ' : '賣 ') + fmtP(ep.c[m.i]), tw = Math.ceil(x.measureText(t).width) + 8;
+    const ty = buy ? Y(ep.l[m.i]) + 13 : Y(ep.h[m.i]) - 13 - 16, tx = Math.min(W - axW - tw - 2, Math.max(2, cx - tw / 2));
+    x.fillStyle = '#000'; x.fillRect(tx - 1, ty - 1, tw + 2, 18); x.fillStyle = col; x.fillRect(tx, ty, tw, 16);
+    x.fillStyle = buy ? '#ffb0a6' : '#9ff0c4'; x.fillRect(tx, ty, tw, 1);
+    pxText(x, t, tx + 4, ty + 2, '#fff', 'rgba(0,0,0,.45)');
+  });
   (o.marks || []).forEach(m => {
     if (m.i < from || m.i > to) return;
     const cx = X(m.i), buy = m.s > 0, k = buy ? 1 : -1, y0 = buy ? Y(ep.l[m.i]) + 4 : Y(ep.h[m.i]) - 4;
@@ -2227,7 +2249,7 @@ const RUSH = {
     RUSH.go(String(x.n || '某人').slice(0, 12), +x.c || 50);
   },
   go(n, c){
-    RUSH.until = performance.now() + 3000;
+    RUSH.until = performance.now() + 3000; try { META.unlock('h_rush'); } catch (_) {}
     const d = document.createElement('div'); d.className = 'rushban';
     const b = document.createElement('b'); b.textContent = n + ' 交易 ' + c + ' 連勝！'; d.appendChild(b);
     const sp = document.createElement('span'); sp.textContent = '全服加速 3 秒'; d.appendChild(sp);
@@ -2239,46 +2261,51 @@ const RUSH = {
   },
   restore(){ if (G && G.ep && G.playing){ clearInterval(G.timer); G.timer = setInterval(tick, SPEEDS[G.speed][0]); } }
 };
-/* 廣場道具販賣機：口袋道具用身價換，越好的扣越多（扣的是現在身價的幾成） */
+/* 廣場旺來扭蛋機：每天第一轉免費，之後每轉扣身價 5%；轉出口袋道具或銘謝惠顧 */
 const VEND = {
-  PRICE: {gold: .9, dbl: .7, amp: .5, note: .4, glass: .3},
-  ORDER: ['gold', 'dbl', 'amp', 'note', 'glass'],
-  sure: '', t: 0,
-  open(){ VEND.sure = ''; VEND.paint(); $('vend').hidden = false; $('vdX').focus(); try { SFX.unlock(); } catch (_) {} },
+  COST: .05,
+  /* [道具, 機率]；剩下的是銘謝惠顧 */
+  POOL: [['gold', .01], ['dbl', .06], ['amp', .10], ['note', .15], ['glass', .20]],
+  JUNK: ['一張用過的衛生紙', '旺來的簽名照（假的）', '過期的鳳梨酥', '一顆空氣', '寫著「下次一定」的紙條', '韭菜一把', '一張壁紙級的股票', '鴿子的羽毛', '去年的發票（沒中）', '旺來的嘆氣聲'],
+  CAP: {gold: '#ffd978', dbl: '#7b7ff0', amp: '#d8433b', note: '#f4f1ea', glass: '#5fb8e0'},
+  day(){ return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); },
+  free(){ return store.get('gacha_day', '') !== VEND.day(); },
+  busy: false, last: null,
+  open(){ VEND.last = null; VEND.paint(); $('vend').hidden = false; $('vdX').focus(); try { SFX.unlock(); } catch (_) {} },
   close(){ $('vend').hidden = true; },
   paint(){
-    const nb = netBank();
-    $('vdSub').textContent = '你的身價 ' + money(nb) + '。道具用身價換，越好的扣越多，扣完不會退。' + (debt() > 0 ? '　欠錢莊的錢還沒還清，不能買。' : '');
+    const nb = netBank(), free = VEND.free(), cost = free ? 0 : Math.round(nb * VEND.COST), ok = free || (debt() <= 0 && nb - cost >= BUST_LINE);
+    $('vdT').textContent = '旺來扭蛋機';
+    $('vdSub').textContent = (free ? '今天第一轉免費！' : '每轉扣身價 5%（現在是 ' + money(cost) + '）。') + '　轉出口袋道具或銘謝惠顧，每天第一轉免費。';
     const box = $('vdList'); box.textContent = '';
-    VEND.ORDER.forEach(k => {
-      const pr = VEND.PRICE[k], cost = Math.round(nb * pr), left = nb - cost;
-      const ok = debt() <= 0 && nb > 0 && left >= BUST_LINE;
-      const d = document.createElement('div'); d.className = 'vd-it';
-      d.appendChild(itemCv(k));
-      const t = document.createElement('div');
-      const b = document.createElement('b'); b.textContent = ITEMS[k][0]; t.appendChild(b);
-      const own = document.createElement('small'); own.textContent = '口袋裡有 ' + (PROF.items[k] | 0) + ' 個'; t.appendChild(own);
-      const sm = document.createElement('small'); sm.textContent = ITEMS[k][1]; t.appendChild(sm);
-      const pc = document.createElement('small'); pc.innerHTML = ''; const em = document.createElement('em'); em.textContent = '扣身價 ' + Math.round(pr * 100) + '%'; pc.appendChild(em); pc.appendChild(document.createTextNode('（現在是 ' + money(cost) + '，買完剩 ' + money(left) + '）')); t.appendChild(pc);
-      d.appendChild(t);
-      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn-g' + (VEND.sure === k ? ' sure' : '');
-      bt.textContent = !ok ? (debt() > 0 ? '先還錢莊' : '錢不夠') : VEND.sure === k ? '確定扣 ' + Math.round(pr * 100) + '%' : '買';
-      bt.disabled = !ok; bt.onclick = () => VEND.buy(k); d.appendChild(bt);
-      box.appendChild(d);
-    });
+    const odds = document.createElement('div'); odds.className = 'vd-odds';
+    VEND.POOL.forEach(p => { const sp = document.createElement('span'); sp.appendChild(itemCv(p[0])); sp.appendChild(document.createTextNode(ITEMS[p[0]][0] + ' ' + Math.round(p[1] * 100) + '%')); odds.appendChild(sp); });
+    const js = document.createElement('span'); js.textContent = '銘謝惠顧 48%'; odds.appendChild(js);
+    box.appendChild(odds);
+    const res = document.createElement('div'); res.className = 'vd-res'; res.id = 'vdRes';
+    if (VEND.last){ const L = VEND.last; if (L.k){ res.appendChild(itemCv(L.k)); res.appendChild(document.createTextNode('轉到 ' + ITEMS[L.k][0] + '！')); res.classList.add('win'); } else res.textContent = '銘謝惠顧：' + L.junk; }
+    else res.textContent = '轉轉看？';
+    box.appendChild(res);
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn-g vd-spin'; bt.disabled = !ok || VEND.busy;
+    bt.textContent = VEND.busy ? '喀啦喀啦⋯' : !ok ? (debt() > 0 ? '先還錢莊' : '錢不夠') : free ? '免費轉一次' : '轉一次（扣 ' + money(cost) + '）';
+    bt.onclick = () => VEND.spin(); box.appendChild(bt);
   },
-  buy(k){
-    /* 第一次按只是確認，3 秒內再按一次才真的扣 */
-    if (VEND.sure !== k){ VEND.sure = k; clearTimeout(VEND.t); VEND.t = setTimeout(() => { VEND.sure = ''; if (!$('vend').hidden) VEND.paint(); }, 3000); VEND.paint(); return; }
-    VEND.sure = ''; clearTimeout(VEND.t);
-    const nb = netBank(), pr = VEND.PRICE[k], cost = Math.round(nb * pr);
-    if (debt() > 0 || nb - cost < BUST_LINE) return VEND.paint();
-    PROF.bank = Math.round(PROF.bank - cost); PROF.items[k] = Math.min(99, (PROF.items[k] | 0) + 1);
-    PROF.odd.vend = (PROF.odd.vend | 0) + 1; saveProf();
-    try { SFX.coin(); buzz(30); } catch (_) {}
-    toast('買到 ' + ITEMS[k][0] + '，身價扣了 ' + money(cost));
-    try { paintMine(); LB.push(); } catch (_) {}
-    VEND.paint();
+  spin(){
+    if (VEND.busy) return;
+    const nb = netBank(), free = VEND.free(), cost = free ? 0 : Math.round(nb * VEND.COST);
+    if (!free && (debt() > 0 || nb - cost < BUST_LINE)) return VEND.paint();
+    if (free) store.set('gacha_day', VEND.day()); else PROF.bank = Math.round(PROF.bank - cost);
+    let r = Math.random(), k = null; for (const p of VEND.POOL){ if (r < p[1]){ k = p[0]; break; } r -= p[1]; }
+    VEND.busy = true; VEND.last = null; VEND.paint();
+    try { SFX.arp([392, 440, 392, 440, 523], 0, .12, 'square', .04); buzz([20, 60, 20, 60, 20]); } catch (_) {}
+    setTimeout(() => {
+      VEND.busy = false;
+      if (k){ PROF.items[k] = Math.min(99, (PROF.items[k] | 0) + 1); PROF.odd.miss = 0; if (k === 'gold') META.unlock('h_lucky'); try { k === 'gold' ? SFX.fanfare() : SFX.coin(); } catch (_) {} }
+      else { PROF.odd.miss = (PROF.odd.miss | 0) + 1; if (PROF.odd.miss >= 5) META.unlock('h_africa'); try { SFX.lose(); } catch (_) {} }
+      VEND.last = {k, junk: VEND.JUNK[Math.floor(Math.random() * VEND.JUNK.length)]};
+      saveProf(); try { paintMine(); LB.push(); } catch (_) {}
+      if (!$('vend').hidden) VEND.paint();
+    }, 1300);
   }
 };
 $('vdX').addEventListener('click', () => VEND.close());
@@ -2581,6 +2608,7 @@ const CDBAR = {
     const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60000), sec = Math.floor(ms % 60000 / 1000);
     el.textContent = hhmm + ' 休息　倒數 ' + (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
     el.classList.toggle('hot', ms < 5 * 60e3); el.hidden = false;
+    if (ms < 60e3 && G && G.ep && !$('game').hidden) try { META.unlock('h_last'); } catch (_) {}
   }
 };
 setInterval(CDBAR.tick, 1000); CDBAR.tick();
@@ -2672,8 +2700,10 @@ const ADM = {
     const seen = store.get('news_seen', []);
     if (seen.indexOf(x.i) >= 0) return;
     seen.push(x.i); store.set('news_seen', seen.slice(-60));
-    if (x.b === LB.dev().slice(0, 8)) return;
+    /* 太舊的消息（例如剛上線才收到半小時前的）不算 */
+    if (Date.now() / 1000 - (x.ts || x.i / 1000) > 600) return;
     const q = store.get('news_q', []); q.push({s: x.s, k: x.k, left: 2}); store.set('news_q', q.slice(-6));
+    toast(x.b === 'auto0000' ? '某些事件正在蠢蠢欲動⋯（接下來兩檔小心）' : x.b === LB.dev().slice(0, 8) ? '消息放出去了，你自己接下來兩檔也會遇到' : '某些事件正在蠢蠢欲動⋯（接下來兩檔小心）');
   },
   /* 開新的一檔時，把待辦的消息埋進這一檔：回放第 4～24 根之間某一根爆出來 */
   apply(ep){
@@ -2693,6 +2723,7 @@ const ADM = {
     clearTimeout(ADM.t); ADM.t = setTimeout(() => { bn.hidden = true; }, 6000);
     try { if (s > 0) SFX.win(4); else SFX.lose(); } catch (_) {}
     again($('cv').parentNode, 'shake');
+    try { if (G && G.pos > 0) META.unlock(s > 0 ? 'h_ride' : 'h_victim'); } catch (_) {}
   },
   /* 從第 i0 根開始，價格在 d 根內往 a 的方向多走（前快後慢），之後就停在新的價位 */
   shock(ep, i0, a, d){

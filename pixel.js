@@ -181,7 +181,25 @@ const PX = (() => {
     const sh = d.shirt, shD = tone(sh, -.28), shL = tone(sh, .25), skin = d.skin, skinD = tone(skin, -.18);
 
     /* 翅膀（最後面） */
-    if (d.wings){
+    if (d.wings === 'swan'){
+      /* 黑天鵝：黑色天使翅膀。從肩膀往上張開、高過頭，一層一層的羽毛，下緣是一根一根分開的長羽 */
+      const up = pose.wing ? -2 : 0, sp = pose.wing ? 1 : 0;
+      const rows = [[-3, -9, -8], [-2, -10, -6], [-1, -11, -4], [0, -12, -3], [1, -12, -1], [2, -12, 0], [3, -12, 1], [4, -12, 2], [5, -11, 2], [6, -11, 2],
+                    [7, -11, 2], [8, -10, 2], [9, -10, 2], [10, -10, 1], [11, -9, 1], [12, -9, 0], [13, -9, 0], [14, -9, -1], [15, -8, -2], [16, -8, -3], [17, -7, -4], [18, -7, -5]];
+      const K = '#121016', M = '#211d29', L = '#36303f', H = '#5a5068';
+      rows.forEach((r, ri) => {
+        const y = r[0] + up + (ri > 12 ? -up >> 1 : 0), x0 = Math.max(-12, r[1] - sp);
+        for (let x = x0; x <= r[2]; x++){
+          if (ri >= 14 && (x - x0) % 2 === 1) continue;               // 下緣長羽一根一根分開
+          let c = M;
+          if (x === x0 || ri <= 1) c = H;                              // 外緣、最上面有一點光
+          else if (ri <= 6 && x >= r[2] - 2) c = L;                    // 靠肩膀的小覆羽亮一點
+          else if (ri >= 8 && (x - x0) % 2 === 0) c = K;               // 下半部的羽毛紋
+          if (ri >= 14) c = (ri % 2) ? K : M;
+          P(x, y, c); P(15 - x, y, c);
+        }
+      });
+    } else if (d.wings){
       const WC = {gold: ['#ffd978', '#d9a21f'], crystal: ['#dff7ff', '#5fb8e0'], white: ['#f4f1ea', '#c3bcab'], swan: ['#26232e', '#0b0a0e']}[d.wings] || ['#f4f1ea', '#c3bcab'];
       let wc = WC[0], wd = WC[1];
       const up = pose.wing ? -1 : 0, sp = pose.wing ? 1 : 0;

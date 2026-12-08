@@ -189,6 +189,19 @@ const ACHS = [
   ['flip',   '巴', '雙巴達人', '一關裡進出 10 次以上'],
   ['onelot', '一', '一張就好', '一場三關，每一筆都只下 1 張'],
   ['night',  '夜', '夜貓子', '半夜 12 點以後還在打'],
+  /* 隱藏成就：第五欄 'h'，解開之前成就牆只看到「隱藏成就 ？？？」 */
+  ['h_pine',    '鳳', '鳳梨信徒',     '點廣場的鳳梨雕像 10 次', 'h'],
+  ['h_pigeon',  '鴿', '鴿子剋星',     '總共嚇飛 30 隻鴿子', 'h'],
+  ['h_wish',    '願', '許願池常客',   '在許願池許願 7 天', 'h'],
+  ['h_daikichi','吉', '大吉大利',     '許願池抽到大吉', 'h'],
+  ['h_daikyo',  '凶', '大凶也要玩',   '許願池抽到大凶', 'h'],
+  ['h_ride',    '乘', '搭上順風車',   '利多快訊爆出來時，手上剛好有多單', 'h'],
+  ['h_victim',  '雷', '踩到地雷',     '利空快訊爆出來時，手上剛好有多單', 'h'],
+  ['h_rush',    '速', '時間加速者',   '遇到一次全服加速', 'h'],
+  ['h_last',    '鐘', '最後一分鐘',   '休息前最後一分鐘還在交易', 'h'],
+  ['h_lucky',   '皇', '歐皇降臨',     '扭蛋轉出免死金牌', 'h'],
+  ['h_africa',  '酋', '非洲酋長',     '扭蛋連續 5 次銘謝惠顧', 'h'],
+  ['h_info',    '報', '情報控',       '從遊戲裡打開旺來台股情報站', 'h'],
   ['emote',  '嗨', '社交達人', '在大廳比過 10 次表情'],
   ['watch',  '觀', '看盤仔', '看過別人交易']
 ];
@@ -298,11 +311,11 @@ function openAchWall(){
   const ov = document.getElementById('achOv'), grid = document.getElementById('achGrid'); grid.textContent = '';
   let got = 0;
   ACHS.forEach(a => {
-    const real = !!PROF.ach[a[0]], on = real || PROF.vip; if (real) got++;
-    const d = document.createElement('div'); d.className = 'ach' + (on ? ' on' : '');
+    const real = !!PROF.ach[a[0]], on = real || PROF.vip, hid = a[4] === 'h' && !on; if (real) got++;
+    const d = document.createElement('div'); d.className = 'ach' + (on ? ' on' : '') + (a[4] === 'h' ? ' hid' : '');
     const g = document.createElement('i'); g.textContent = on ? a[1] : '？';
-    const n = document.createElement('b'); n.textContent = a[2];
-    const s = document.createElement('span'); s.textContent = a[3];
+    const n = document.createElement('b'); n.textContent = hid ? '隱藏成就' : a[2];
+    const s = document.createElement('span'); s.textContent = hid ? '？？？' : a[3];
     d.appendChild(g); d.appendChild(n); d.appendChild(s); grid.appendChild(d);
   });
   const p = LV.prog(PROF.xp), L = lookOf(p.lv, netBank(), PROF.av, -1, 0, PROF.rb, PROF.sw), W = myWear(), rbT = (PROF.rb | 0) + (PROF.sw | 0);
