@@ -78,10 +78,10 @@ const LOBBY = {
     /* 廣場一開始只有一半高，線上人越多越往下長（最多 300） */
     {id: 'plaza', x: 0, y: 264, w: 560, h: 150, name: '旺來廣場'},
     {id: 'west', x: -560, y: 0, w: 560, h: 264, top: true, name: '第一季名人堂'},
-    {id: 'h2', x: -560, y: 264, w: 560, h: 300, name: '第二看盤廳', need: 150, hall: true},
-    {id: 'h3', x: 560, y: 264, w: 560, h: 300, name: '第三看盤廳', need: 350, hall: true},
-    {id: 'h4', x: -560, y: 564, w: 560, h: 300, name: '第四看盤廳', need: 550, hall: true},
-    {id: 'h5', x: 560, y: 564, w: 560, h: 300, name: '第五看盤廳', need: 750, hall: true}
+    {id: 'h2', x: -560, y: 264, w: 560, h: 300, name: '第二看盤廳', need: 60, hall: true},
+    {id: 'h3', x: 560, y: 264, w: 560, h: 300, name: '第三看盤廳', need: 150, hall: true},
+    {id: 'h4', x: -560, y: 564, w: 560, h: 300, name: '第四看盤廳', need: 300, hall: true},
+    {id: 'h5', x: 560, y: 564, w: 560, h: 300, name: '第五看盤廳', need: 500, hall: true}
   ],
   /* ---------- 廣場可以玩的東西 ---------- */
   pigeons: [], fxs: [],
@@ -1120,7 +1120,7 @@ const LOBBY = {
       X.globalAlpha = .82; R(0, 0, b.w, b.h, '#0d0b07'); X.globalAlpha = 1;
       for (let k = 0; k < b.w; k += 20) R(k, b.h / 2 - 3, 10, 6, '#f0b429');
       X.font = '12px ' + LOBBY.FONT; X.textBaseline = 'top'; X.fillStyle = '#f4ecd9';
-      const t = b.name + '　施工中', t2 = '線上 ' + b.need + ' 人開放（現在 ' + (NET.count || 1) + ' 人）';
+      const t = b.name + '　還沒開放', t2 = '線上滿 ' + b.need + ' 人就開（現在 ' + (NET.count || 1) + ' 人）';
       X.fillText(t, bx + b.w / 2 - t.length * 6, by + b.h / 2 - 30); X.fillStyle = '#c9bfa6'; X.fillText(t2, bx + b.w / 2 - t2.length * 6, by + b.h / 2 + 12);
       return;
     }
