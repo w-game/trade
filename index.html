@@ -694,9 +694,13 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #closed .cl-t i:nth-child(3){animation-delay:.6s}
 @keyframes cldot{0%,100%{opacity:.15}50%{opacity:1}}
 #closed .cl-lab{margin-top:18px;font-size:15px;color:var(--dim)}
-#closed .cl-big{margin-top:2px;font-family:var(--f-title);font-size:clamp(52px,17vw,104px);line-height:1.05;color:var(--gold2);text-shadow:0 4px 0 #3a2a08,0 0 28px rgba(240,180,41,.25);white-space:nowrap}
-#closed .cl-big small{font-size:.42em;color:var(--text);margin:0 .12em 0 .04em}
-#closed .cl-big em{display:block;font-style:normal;font-size:.26em;color:var(--dim);text-shadow:none;margin-top:4px}
+#closed .cl-big{margin-top:2px;font-family:var(--f-title);font-size:clamp(46px,15vw,104px);line-height:1.05;color:var(--gold2);text-shadow:0 4px 0 #3a2a08,0 0 28px rgba(240,180,41,.25);white-space:nowrap}
+#closed .cl-big{display:flex;justify-content:center;align-items:baseline;gap:.1em}
+#closed .cl-big .g{display:inline-flex;align-items:baseline}
+#closed .cl-big i{display:inline-block;width:.6em;font-style:normal;text-align:center}
+#closed .cl-big small{font-size:.4em;color:var(--text);margin-left:.06em}
+#closed .cl-big .g.s{font-size:.5em;color:var(--gold)}
+#closed .cl-big .g.s small{font-size:.8em}
 #closed .cl-hours{margin-top:8px;font-size:13px;color:var(--dim)}
 #closed .lines1{font-size:15px;line-height:1.7;color:var(--text);margin-top:10px}
 #closed .lines1 .big{font-size:18px;color:var(--gold2)}
@@ -2926,13 +2930,22 @@ const CLOSED = {
     const n = CLOSED.cfg.top1 === false ? '' : await top1Name();
     if (n){ const sp = document.createElement('span'); sp.className = 'top1'; sp.textContent = '然後身價榜第一名的「' + n + '」，私訊旺來一下'; sp.style.animationDelay = (arr.length * .5) + 's'; $('clLines').appendChild(sp); }
   },
+  /* 大字倒數：時、分、秒排在同一行、同一條基線。每個數字佔固定寬度，跳秒的時候整排不會左右晃 */
   cd(){
     const ms = CLOSED.msToOpen(), el = $('clBig'); if (!(ms > 0)) return;
-    const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), sec = Math.floor(ms % 60000 / 1000), key = h + ':' + m + ':' + sec;
-    if (el._k === key) return; el._k = key; el.textContent = '';
-    const put = (n, u) => { el.appendChild(document.createTextNode(String(n))); const sm = document.createElement('small'); sm.textContent = u; el.appendChild(sm); };
-    if (h){ put(h, '時'); put(m, '分'); } else { put(m, '分'); put(String(sec).padStart(2, '0'), '秒'); }
-    if (h){ const em = document.createElement('em'); em.textContent = String(sec).padStart(2, '0') + ' 秒'; el.appendChild(em); }
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), sec = Math.floor(ms % 60000 / 1000), p2 = n => String(n).padStart(2, '0');
+    const parts = h ? [[String(h), '時', ''], [p2(m), '分', ''], [p2(sec), '秒', 's']] : [[p2(m), '分', ''], [p2(sec), '秒', '']];
+    const key = parts.map(q => q[0].length + q[1] + q[2]).join('|');
+    if (el._k !== key){
+      el._k = key; el.textContent = ''; el._d = [];
+      parts.forEach(q => {
+        const g = document.createElement('span'); g.className = 'g' + (q[2] ? ' ' + q[2] : '');
+        q[0].split('').forEach(() => { const d = document.createElement('i'); g.appendChild(d); el._d.push(d); });
+        const u = document.createElement('small'); u.textContent = q[1]; g.appendChild(u); el.appendChild(g);
+      });
+    }
+    parts.map(q => q[0]).join('').split('').forEach((ch, k) => { const d = el._d[k]; if (d && d.textContent !== ch) d.textContent = ch; });
+    el.setAttribute('aria-label', parts.map(q => +q[0] + ' ' + q[1]).join(' '));
   }
 };
 /* 開盤（或偷偷進來）之後：第一季的人先看黑天鵝，其他人看第三季的改版畫面 */
