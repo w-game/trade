@@ -899,7 +899,7 @@ window.addEventListener('resize', () => { ARENA.lastDraw = 0; });
 const HEROPAD = {
   step(){
     try { if (RB.can()){ RB.open(); return; } } catch (_) {}
-    toast('你的錢還不夠多...（身價十兆才能昇華）');
+    SPOP.open('英雄昇華', '你沒資格啊....你沒資格\n\n（身價十兆才能昇華）'); S3$('spP').style.whiteSpace = 'pre-line';
   }
 };
 /* 花圃裡的鳳梨頭：摸了會動，一直摸會講話，摸到最後講真話 */
