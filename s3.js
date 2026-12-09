@@ -36,7 +36,7 @@ S3$('s3Pop').addEventListener('click', e => { if (e.target.id === 's3Pop') S3$('
 const S3 = {
   LIST: [
     ['股感對決', '二轉以上可以互下戰帖。同一檔、同一時間、不能暫停，比誰的報酬率高，贏的拿走對方 10% 身價'],
-    ['擂台', '廣場整個改建成擂台，對決全服都看得到。場外可以押身價的 5%，押中拿回兩倍'],
+    ['擂台', '擂台搬到交易所上面：左邊冰、右邊火，在中間交會。對決全服都看得到，場外可以押身價的 5%，押中拿回兩倍'],
     ['觀戰', '看別人的盤變即時了，一根一根跟著跑，出手有特效'],
     ['題庫', '多了空方盤，還有一口氣噴出去的大爆發走勢'],
     ['英雄昇華', '名人堂左邊的地板，身價到了踩上去就轉生'],
@@ -748,16 +748,21 @@ const DUEL = {
   /* ---- 全服橫幅＋每 250 毫秒的小時鐘（倒數、準時開打） ---- */
   ui(){
     const el = S3$('duelBan'), d = DUEL.cur;
+    /* 有人要對決了：每一場對全服喊一次（正在打自己那一關的人也看得到），叫大家去擂台看高手 */
+    if (d && d.st === 'pre' && DUEL.ann !== d.id){
+      DUEL.ann = d.id;
+      if (!DUEL.side(d) && S3$('closed').hidden && S3$('arena').hidden){ try { toast('高手要對決了：' + DUEL.name(d.a) + ' vs ' + DUEL.name(d.b) + '　快去擂台看'); clearTimeout(toast.t); toast.t = setTimeout(() => S3$('toast').classList.remove('on'), 4500); SFX.arp([523, 659, 784, 1047, 1319], 0, .08, 'square', .05); buzz(30); } catch (_) {} }
+    }
     const hide = !d || DUEL.side(d) || G || S3$('lobby').hidden || !S3$('arena').hidden || !S3$('closed').hidden || !S3$('s3').hidden || !S3$('watch').hidden;
     if (hide){ if (!el.hidden) el.hidden = true; }
     else {
       const t = S3$('dbT'), A = DUEL.name(d.a), B = DUEL.name(d.b), r = d.res || {}; let key, parts;
-      if (d.st === 'pre'){ const s = Math.ceil(DUEL.left(d) / 1000); key = 'p' + s; parts = ['股感對決　', [A], ' vs ', [B], '　' + s + ' 秒後開打']; }
+      if (d.st === 'pre'){ const s = Math.ceil(DUEL.left(d) / 1000); key = 'p' + s; parts = ['高手對決　', [A], ' vs ', [B], '　' + s + ' 秒後開打，快去看']; }
       else if (d.st === 'live'){ key = 'l' + d.a.roi + '|' + d.b.roi; parts = ['對決中　', [A], ' ' + sgn(+d.a.roi || 0, 1) + '%　', [B], ' ' + sgn(+d.b.roi || 0, 1) + '%']; }
       else if (d.st === 'wait'){ key = 'w'; parts = ['對決結束，裁判計分中']; }
       else { key = 'd'; parts = r.w ? [[DUEL.name(d[r.w])], ' 贏了，拿走 ', [DUEL.name(d[r.w === 'a' ? 'b' : 'a'])], ' 的 ' + money(r.amt)] : [r.why === 'void' ? '對決流局' : '對決平手']; }
       if (t._k !== d.id + key){ t._k = d.id + key; t.textContent = ''; parts.forEach(p => { if (Array.isArray(p)){ const b = document.createElement('b'); b.textContent = p[0]; t.appendChild(b); } else t.appendChild(document.createTextNode(p)); }); }
-      S3$('dbGo').textContent = d.st === 'pre' ? '去押注' : d.st === 'done' ? '看結果' : '觀戰';
+      S3$('dbGo').textContent = d.st === 'pre' ? '去看高手' : d.st === 'done' ? '看結果' : '觀戰';
       el.classList.toggle('live', d.st === 'live'); el.hidden = false;
     }
     /* 準備畫面的倒數；時間到就開打 */
@@ -776,10 +781,10 @@ S3$('dbGo').onclick = () => ARENA.open();
 
 /* =====================================================================
    擂台：場外觀戰＋押注。兩個人打的是同一檔，所以畫在同一張圖上，
-   A 的出手用金色、B 的用藍色。K 棒照伺服器時間自己走，不用等連線，所以是即時的。
+   A（左邊、冰）的出手用冰藍色、B（右邊、火）的用橘紅色。K 棒照伺服器時間自己走，不用等連線，所以是即時的。
    ===================================================================== */
 const ARENA = {
-  ep: null, epId: '', loading: '', raf: 0, did: 0, mk: {a: 0, b: 0}, lead: '', geo: null, lastDraw: 0, roi: {a: 0, b: 0}, COL: {a: '#f0b429', b: '#5ad1ff'}, TAG: {a: 'A', b: 'B'},
+  ep: null, epId: '', loading: '', raf: 0, did: 0, mk: {a: 0, b: 0}, lead: '', geo: null, lastDraw: 0, roi: {a: 0, b: 0}, COL: {a: '#5ad1ff', b: '#ff8a3c'}, TAG: {a: 'A', b: 'B'},
   open(){
     if (G){ toast('先把這場打完'); return; }
     if (S3$('lobby').hidden){ toast('先進大廳'); return; }
@@ -911,7 +916,7 @@ const LEAF = {
     if (s){ toast('🍍 ' + s[1]); return; }
     if (LEAF.n >= LEAF.END){
       LEAF.n = LEAF.END - 10; saveProf(); try { META.unlock('h_leaf'); } catch (_) {}
-      SPOP.open('🍍', '如果你真的很閒，要不是掌握技巧了，就是遇到困難。\n\n台股生命線的課程你可以參考看看，這其實是為了讓學員練習用的遊戲。\n\n回放影片即將下架', [COURSE_URL, COURSE_SHORT]);
+      SPOP.open('🍍', '如果你真的很閒，要不是掌握技巧了，就是遇到困難。\n\n你的勝率還可以再更加提升。\n\n台股生命線的課程你可以參考看看，這其實是為了讓學員練習用的遊戲。\n\n回放影片即將下架', [COURSE_URL, COURSE_SHORT]);
       S3$('spP').style.whiteSpace = 'pre-line';
     }
   }

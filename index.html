@@ -928,8 +928,8 @@ button.look:hover{background:#3a3222}
 #arena .bar{grid-column:auto}
 #arena .ar-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:8px 10px 4px}
 #arena .ar-p{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 8px;min-width:0;padding:4px 6px;background:var(--panel)}
-#arena .ar-p.a{box-shadow:inset 3px 0 0 0 #f0b429}
-#arena .ar-p.b{box-shadow:inset -3px 0 0 0 #5ad1ff;grid-template-columns:1fr auto;text-align:right}
+#arena .ar-p.a{box-shadow:inset 3px 0 0 0 #5ad1ff}
+#arena .ar-p.b{box-shadow:inset -3px 0 0 0 #ff8a3c;grid-template-columns:1fr auto;text-align:right}
 #arena .ar-p.b canvas{order:2}
 #arena .ar-p canvas{grid-row:1/4}
 #arena .ar-p b{font-weight:400;font-size:15px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -941,8 +941,8 @@ button.look:hover{background:#3a3222}
 @keyframes dhit2{0%{transform:scale(1.4)}100%{transform:scale(1)}}
 #arena .up{color:var(--up)} #arena .down{color:var(--down)}
 #arena .ar-mid{text-align:center;font-family:var(--f-title);font-size:20px;color:#ff8a7a;min-width:64px;white-space:pre-line;line-height:1.2}
-#arena .ar-tug{position:relative;height:10px;margin:0 10px 6px;background:#16506e}
-#arena .ar-tug i{position:absolute;left:0;top:0;bottom:0;width:50%;background:#f0b429;transition:width .5s steps(10)}
+#arena .ar-tug{position:relative;height:10px;margin:0 10px 6px;background:#b8531b}
+#arena .ar-tug i{position:absolute;left:0;top:0;bottom:0;width:50%;background:#5ad1ff;transition:width .5s steps(10)}
 #arena .ar-tug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;transform:translateX(-1px)}
 #arCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ar-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
@@ -953,8 +953,8 @@ button.look:hover{background:#3a3222}
 #arena .ar-bet{display:grid;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:2px solid #000;background:var(--panel);font-size:14px;color:var(--dim);text-align:center;min-height:48px}
 #arena .ar-bet .row{display:flex;gap:10px}
 #arena .ar-bet button{flex:1;height:50px;font-size:16px}
-#arena .ar-bet button.ba{background:#f0b429;color:#1a1405}
-#arena .ar-bet button.bb{background:#5ad1ff;color:#06202c}
+#arena .ar-bet button.ba{background:#5ad1ff;color:#06202c}
+#arena .ar-bet button.bb{background:#ff8a3c;color:#2a0f04}
 #arena .ar-bet b{font-weight:400;color:var(--gold2)}
 /* 小彈窗（小機器、鳳梨葉子、英雄昇華） */
 #s3Pop{position:fixed;inset:0;z-index:47;display:grid;place-items:center;padding:16px;background:rgba(6,4,3,.8)}
@@ -965,6 +965,17 @@ button.look:hover{background:#3a3222}
 #peerCard .pc-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-top:8px}
 #peerCard .pc-st div{display:block;margin:0;padding:5px 2px;background:#120e08;font-size:11px;color:var(--dim);text-align:center}
 #peerCard .pc-st div b{display:block;font-size:17px;color:var(--text)}
+#peerCard .pc-st div.big{grid-column:1/-1;display:flex;align-items:baseline;justify-content:center;gap:10px;padding:8px 4px;font-size:13px}
+#peerCard .pc-st div.big b{display:inline;font-size:30px;line-height:1}
+#peerCard .pc-st div.hot{background:#2a1f08;box-shadow:inset 0 0 0 2px var(--gold)}
+#peerCard .pc-st div.hot b{color:var(--gold2)}
+#peerCard .pc-st div.pk{background:#2a0f10;box-shadow:inset 0 0 0 2px #ff6b6b}
+#peerCard .pc-st div.pk b{color:#ff9a8a}
+#peerCard .pc-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;margin-top:6px}
+#peerCard .pc-tags:empty{display:none}
+#peerCard .pc-tags span{margin:0;padding:3px 10px;font-size:13px;line-height:1.4;color:#1a1405;background:var(--gold)}
+#peerCard .pc-tags span.pk{color:#fff;background:#b82c33}
+#peerCard .pc-tags span.ice{color:#06202c;background:#5ad1ff}
 #peerCard .pc-btns{flex-wrap:wrap}
 #peerCard #pcDuel{background:#b0262a;color:#fff}
 #peerCard #pcDuel:disabled{background:#3a2a2a;color:#8a7a7a;box-shadow:none}
@@ -1233,7 +1244,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
     <div class="sc-top"><span>現金 <b id="loanBank"></b></span><span>欠錢莊 <b id="loanDebt"></b></span><span class="sp"></span><button type="button" class="btn-o" id="loanBack">回大廳</button></div>
     <div class="sc-msg" id="loanMsg" aria-live="polite"></div>
     <div class="limbs" id="limbs"></div>
-    <div class="sc-note">押手：借你自己身價的一倍（借來的錢不算），之後買進、賣出要隔 2 秒才能再按（兩隻手都押就隔 4 秒）。押腳：借半倍，大廳走路變慢（一隻剩七成、兩隻剩四成）。沒有利息，錢還清就把手腳還你。自己的錢賠光、只剩借來的，錢莊就上門收人：身價、轉數全部歸零。</div>
+    <div class="sc-note">押手：借你自己身價的一倍（借來的錢不算），之後買進、賣出要隔 2 秒才能再按（兩隻手都押就隔 4 秒）。押腳：借半倍，押一隻，大廳走路剩七成速度；兩隻都押就完全走不動，只能坐在錢莊門口，哪裡都去不了（要贖回才能走）。沒有利息，錢還清就把手腳還你。自己的錢賠光、只剩借來的，錢莊就上門收人：身價、轉數全部歸零。</div>
   </div>
 </div>
 
@@ -1392,7 +1403,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
     </div>
     <div class="lf-tip">點地板走過去。點自己或左上角的名字看自己的戰績，點別人看他的；二轉以上可以下戰帖，廣場的擂台能觀戰、押注</div>
   </footer>
-  <div id="peerCard" hidden><div id="pcAv"></div><b id="pcName"></b><span id="pcInfo"></span><span id="pcState"></span><div class="pc-st" id="pcStats"></div><div class="pc-btns"><button type="button" class="btn-g" id="pcWatch">看他的盤</button><button type="button" id="pcDuel">下戰帖</button><button type="button" class="btn-o" id="pcClose">關閉</button></div><span class="pc-why" id="pcWhy"></span></div>
+  <div id="peerCard" hidden><div id="pcAv"></div><b id="pcName"></b><span id="pcInfo"></span><span id="pcState"></span><div class="pc-tags" id="pcTags"></div><div class="pc-st" id="pcStats"></div><div class="pc-btns"><button type="button" class="btn-g" id="pcWatch">看他的盤</button><button type="button" id="pcDuel">下戰帖</button><button type="button" class="btn-o" id="pcClose">關閉</button></div><span class="pc-why" id="pcWhy"></span></div>
 </div>
 
 <!-- ================= 觀戰 ================= -->
@@ -1493,10 +1504,10 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.25.0"></script>
-<script src="meta.js?v=7.25.1"></script>
-<script src="lobby.js?v=7.25.1"></script>
-<script src="s3.js?v=7.25.1"></script>
+<script src="pixel.js?v=7.26.0"></script>
+<script src="meta.js?v=7.26.0"></script>
+<script src="lobby.js?v=7.26.0"></script>
+<script src="s3.js?v=7.26.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1504,7 +1515,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.25.1';
+const VER = '7.26.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
