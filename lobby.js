@@ -157,7 +157,7 @@ const LOBBY = {
       }
     });
   },
-  /* 擂台：聚光燈、台上的兩個人、前面的柱子和繩子、火盆的火、柱子上的三角旗；花圃裡的鳳梨葉子 */
+  /* 擂台：聚光燈、台上的兩個人、前面的柱子和繩子、火盆的火、柱子上的三角旗；左下角的藍色旗子 */
   duelSpr: {},
   drawS3(b, now, R, X, bx, by){
     const h = b.h, G = b.geo || LOBBY.plazaGeo(h), cx = G.rx + G.rw / 2;
@@ -189,11 +189,19 @@ const LOBBY = {
     [G.rx, G.rx + G.rw - 1].forEach(px2 => { [0, 1, 2].forEach(k => { X.globalAlpha = .7; R(px2, G.ry - 11 + k * 3, .5, G.rh, ['#f4f1ea', '#ec5148', '#5aa9e6'][k]); X.globalAlpha = 1; }); });
     /* 火盆的火：有人在打的時候燒得比較旺 */
     [G.rx - 7, G.rx + G.rw + 7].forEach((tx, k) => { const ty = G.ry + G.rh + 14 - 5, big = live ? 1.5 : 1; for (let i = 0; i < 7; i++){ const t = ((now / 380) + i * .37 + k * .5) % 1, fx2 = tx + Math.sin(now / 90 + i * 2 + k) * 1.6 * (1 - t), fy2 = ty - t * 9 * big; X.globalAlpha = 1 - t; R(fx2 - 1.5 * (1 - t), fy2 - 2, 3 * (1 - t) + 1, 2, t < .35 ? '#fff1b8' : t < .7 ? '#ffb347' : '#ec5148'); } X.globalAlpha = .1 + .04 * Math.sin(now / 120 + k); R(tx - 9, ty - 12, 18, 16, '#ffb347'); X.globalAlpha = 1; });
-    /* 鳳梨葉子：混在花圃的小草裡，摸了會晃 */
-    let wig = 0; try { const dt = now - LEAF.wig; if (dt < 600) wig = Math.sin(dt / 40) * 2.5 * (1 - dt / 600); } catch (_) {}
-    const lx = 73.5, ly = h - 8;
-    [[-3, 5, '#3d7330'], [-1.5, 8, '#62a34c'], [0, 10, '#4c8a3a'], [1.5, 7, '#62a34c'], [3, 5, '#3d7330']].forEach((q, k) => { for (let yy = 0; yy < q[1]; yy++){ const sway = wig * (yy / q[1]) + q[0] * (yy / q[1]) * .5; R(lx + q[0] * .5 + sway, ly - yy, 1, 1, yy > q[1] - 2 ? '#7ab860' : q[2]); } });
-    if (wig) R(lx - 2, ly, 5, 1, '#c98a12');
+    /* 左下角的藍色旗子：平常輕輕飄，點了會用力飄一下（點很多下會講話） */
+    let gust = 0; try { const dt = now - LEAF.wig; if (dt < 1100) gust = 1 - dt / 1100; } catch (_) {}
+    const px0 = 46, py0 = h - 3, top = py0 - 36, amp = .7 + gust * 2.6, spd = gust ? 70 : 260;
+    X.globalAlpha = .25; R(px0 - 4, py0 - 1, 9, 2, '#000'); X.globalAlpha = 1;
+    R(px0 - 1, top - 1, 3, 38, '#100c07'); R(px0 - .5, top, 2, 36, '#8a8f98'); R(px0 - .5, top, .7, 36, '#d7dbe2');
+    R(px0 - 1.5, top - 3, 4, 3, '#100c07'); R(px0 - 1, top - 2.5, 3, 2, '#ffd978');
+    for (let i = 0; i < 22; i++){
+      const k = i / 21, dy = Math.sin(now / spd - i * .6) * amp * k, sh = Math.cos(now / spd - i * .6), xx = px0 + 1.5 + i, yy = top + 1 + dy;
+      R(xx, yy - .5, 1, 14, '#100c07');
+      R(xx, yy, 1, 13, sh > .35 ? '#5aa9e6' : sh < -.35 ? '#1f4f8a' : '#2f6fd0');
+      R(xx, yy, 1, 1, '#9fd0ff'); R(xx, yy + 12, 1, 1, '#153a66');
+      if (i >= 6 && i <= 15) R(xx, yy + 4 + [3, 4, 5, 3, 2, 2, 3, 5, 4, 3][i - 6] - 1, 1, 2, '#ffd978');
+    }
   },
   /* 公園裡的情報站：市場脈動六卡＋生命線、營收佈告欄（月增）、今日快訊 */
   drawParkIntel(b, now, R, X, bx, by){
@@ -604,8 +612,8 @@ const LOBBY = {
     }
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
     if (p.x >= -560 + 66 && p.x <= -560 + 134 && p.y >= 192 && p.y <= 236){ m.tx = (-560 + 100 - 280) / 16; m.tz = (216 - 160) / 12; m.door = 'rb'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
-    /* 左邊露台花圃裡的鳳梨葉子 */
-    { const PH = LOBBY.BLOCKS[1].h; if (p.x >= 64 && p.x <= 82 && p.y >= 264 + PH - 22 && p.y <= 264 + PH - 2){ try { LEAF.touch(); } catch (_) {} return; } }
+    /* 廣場左下角的藍色旗子 */
+    { const PH = LOBBY.BLOCKS[1].h; if (p.x >= 38 && p.x <= 74 && p.y >= 264 + PH - 44 && p.y <= 264 + PH){ try { LEAF.touch(); } catch (_) {} return; } }
     /* 廣場的道具販賣機：走到前面就打開 */
     if (p.x >= 94 && p.x <= 130 && p.y >= 270 && p.y <= 318){ m.tx = (112 - 280) / 16; m.tz = (324 - 160) / 12; m.door = 'vend'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     m.door = '';
@@ -1131,7 +1139,7 @@ const LOBBY = {
       disc(FX, fy - 4, 9, 4.5, '#8f8576'); disc(FX, fy - 5, 8, 4, '#c9bfa6'); R(FX - 3, fy - 21, 6, 16, '#a89d8b'); R(FX - 3, fy - 21, 1.5, 16, '#c9bfa6');
       x.drawImage(PX.pineArt(44, 60, false), FX - 10, fy - 47, 20, 27);
       [[110, 40], [110, h - 12], [450, h - 12]].forEach(p => lampPost(p[0], p[1]));
-      /* 兩側露台：直幅旗子、花圃（左邊那個花圃裡有一撮特別的葉子） */
+      /* 兩側露台：直幅旗子、花圃 */
       const banner = (bx2, by2, col, t) => { R(bx2 - 5, by2 - 1, 10, 2, 'rgba(0,0,0,.25)'); R(bx2 - .5, by2 - 34, 1.5, 34, '#3a2a14'); R(bx2 - 6, by2 - 34, 12, 1.5, '#3a2a14'); R(bx2 - 5, by2 - 32, 10, 22, '#100c07'); R(bx2 - 4.5, by2 - 31.5, 9, 21, col); R(bx2 - 4.5, by2 - 31.5, 9, 1, 'rgba(255,255,255,.25)'); R(bx2 - 4.5, by2 - 12, 9, 1.5, '#c9962a'); ctext(t, bx2, by2 - 28, 6, '#ffd978', '#000'); };
       const planter = (px, py, w) => { R(px - 1, py - 7, w + 2, 9, '#100c07'); R(px, py - 6, w, 7, '#7a4f2c'); R(px, py - 6, w, 1, '#b07a48'); R(px + 1, py - 5, w - 2, 2, '#3a2a14'); for (let k = 0; k * 4 < w - 4; k++){ const gx = px + 2 + k * 4; R(gx, py - 8 - (k % 2), 1, 3 + (k % 2), k % 3 ? '#62a34c' : '#3d7330'); if (k % 3 === 1) R(gx - .5, py - 9.5, 2, 2, ['#ffd978', '#ff8ab0', '#ffffff'][k % 3]); } };
       banner(44, h >= 210 ? 150 : 140, '#8a1f24', '戰'); banner(515, h >= 210 ? 150 : 140, '#1f4f8a', '勝');
