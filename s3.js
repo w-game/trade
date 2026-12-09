@@ -58,6 +58,7 @@ const S3 = {
     S3$('s3Go').textContent = S3.preview ? '知道了，開盤見' : '知道了，開打';
     S3.t0 = performance.now(); S3.shown = false; S3.beep = {};
     S3$('s3Box').hidden = true; S3$('s3Skip').hidden = false; S3$('s3').hidden = false;
+    try { if (REDUCE) S3.t0 -= (S3.T2 + 3.4) * 1000; } catch (_) {}
     cancelAnimationFrame(S3.raf); S3.raf = requestAnimationFrame(S3.frame);
   },
   box(){
@@ -71,133 +72,221 @@ const S3 = {
     cancelAnimationFrame(S3.raf); S3$('s3').hidden = true; if (!S3.preview) store.set('s3_seen', 1);
   },
   /* 背影：專門為這個畫面畫的大人像（不是把小角色放大）。
-     從背後看，頭微微轉向 dir 那一側，露出一點側臉和一隻眼睛；背後是一整面發光的 K 線牆，所以輪廓有一圈光。
-     kind 'c'＝挑戰者（亂髮、連帽衣）  'k'＝王者（皇冠、立領西裝）。座標單位 u，原點在頭頂正中間。 */
-  person(x, cx, top, u, dir, kind, rim, glow){
+     從背後看：一開始整個背對鏡頭（turn 0），頭慢慢轉向 dir 那一側（turn 1），露出側臉和一隻眼睛。
+     會呼吸（肩膀起伏）、頭髮和披風會晃、身體有明暗和衣服的線條。背後是發光的 K 線牆，所以輪廓有一圈光。
+     kind 'c'＝挑戰者（亂髮、連帽衣）  'k'＝王者（皇冠、立領、披風）。座標單位 u，原點在頭頂正中間。
+     o: {turn 0~1, eye 眼睛亮不亮, t 秒, aura 0~1 鬥氣} */
+  person(x, cx, top, u, dir, kind, rim, o){
+    o = o || {};
+    const turn = o.turn == null ? 1 : Math.max(0, Math.min(1, o.turn)), tt = o.t || 0, K = kind === 'k';
     const cell = Math.max(1, Math.round(u)), sn = v => Math.round(v / cell) * cell;
+    const by = Math.sin(tt * 2.2) * .9, hy = by * .5, hx = (turn - 1) * 1.2;
     const R = (a, b, w, h, c) => { x.fillStyle = c; const X0 = dir > 0 ? cx + a * u : cx - (a + w) * u; x.fillRect(sn(X0), sn(top + b * u), Math.max(cell, sn(w * u)), Math.max(cell, sn(h * u))); };
     const E = (ex, ey, rx, ry, c) => { const st = cell / u; for (let yy = -ry; yy < ry; yy += st){ const w = rx * Math.sqrt(Math.max(0, 1 - (yy + st / 2) * (yy + st / 2) / (ry * ry))); if (w > .3) R(ex - w, ey + yy, w * 2, st, c); } };
-    const shape = (g, cb, ch) => {
-      /* 身體：肩膀一路到畫面外 */
-      if (kind === 'k'){ E(0, 54, 39 + g, 10 + g, cb); R(-39 - g, 54, 78 + g * 2, 600, cb); R(-15 - g, 33 - g, 11 + g, 22, cb); R(4, 33 - g, 11 + g, 22, cb); }
-      else { E(0, 58, 35 + g, 18 + g, cb); R(-35 - g, 58, 70 + g * 2, 600, cb); E(0, 43, 20 + g, 10 + g, cb); }
-      R(-7 - g, 26, 14 + g * 2, 16, cb);
-      /* 頭 */
-      E(0, 16, 14.5 + g, 16.5 + g, ch); R(13, 15 - g, 3.5 + g, 5 + g * 2, ch);
-      if (kind === 'k'){ R(-11 - g, -3 - g, 22 + g * 2, 5 + g, ch); [[-11, -9, 4, 7], [-2, -13, 4, 11], [7, -9, 4, 7]].forEach(q => R(q[0] - g, q[1] - g, q[2] + g * 2, q[3] + g, ch)); }
-      else [[-13, -3, 5, 7], [-6, -7, 5, 9], [1, -5, 5, 8], [8, -2, 4, 6], [-17, 6, 4, 8], [-16, 16, 3, 7]].forEach(q => R(q[0] - g, q[1] - g, q[2] + g * 2, q[3] + g, ch));
+    const HW = K ? 39 : 35, SY = (K ? 54 : 58) + by;
+    const body = (g, c) => {
+      E(0, SY, HW + g, (K ? 10 : 18) + g, c); R(-HW - g, SY, (HW + g) * 2, 30, c);
+      R(-HW + 11 - g, SY + 28, (HW - 11 + g) * 2, 700, c); R(-HW - g, SY + 28, 8.5 + g, 700, c); R(HW - 8.5, SY + 28, 8.5 + g, 700, c);
+      if (K){ R(-15 - g, 33 - g + by, 11 + g, 24, c); R(4, 33 - g + by, 11 + g, 24, c); R(-HW - 3 - g, SY - 5 - g, 13 + g, 6 + g, c); R(HW - 10, SY - 5 - g, 13 + g, 6 + g, c); }
+      else { E(0, 44 + by, 20 + g, 10 + g, c); E(-HW + 3, SY + 8, 7 + g, 11 + g, c); E(HW - 3, SY + 8, 7 + g, 11 + g, c); }
+      R(-7 - g, 26 + hy, 14 + g * 2, 18, c);
     };
-    /* 輪廓光（比本體大一圈）→ 本體 */
-    x.globalAlpha = .9; shape(1.4, rim, rim); x.globalAlpha = 1;
-    const body = kind === 'k' ? '#0d1122' : '#17130c', hair = kind === 'k' ? '#0a0c18' : '#0e0b07';
-    shape(0, body, hair);
-    /* 側臉：一點點皮膚、耳朵、鼻子；上面被頭髮蓋住 */
-    const skin = kind === 'k' ? '#3d4a66' : '#6b4f34', skinD = kind === 'k' ? '#2a3550' : '#4a3622';
-    E(7.5, 18.5, 7, 10.5, skin); R(13, 16, 3, 4, skin); R(-1, 1, 16, 9.5, hair); R(1.5, 16, 3, 6, skinD); R(2.5, 17.5, 1, 3, skin);
-    R(8, 26, 6, 1.5, skinD);
-    if (kind === 'k'){ R(-11, -3, 22, 5, '#3a2f10'); [[-11, -9, 4, 7], [-2, -13, 4, 11], [7, -9, 4, 7]].forEach(q => R(q[0], q[1], q[2], q[3], '#3a2f10')); R(-11, 0, 22, 1.5, '#6a5418'); [[-9.5, -9], [-.5, -13], [8.5, -9]].forEach(q => R(q[0], q[1], 1.5, 1.5, '#8a7020')); }
-    /* 眼睛 */
-    R(9, 15, 3.5, 2, glow ? '#ffffff' : '#05060a');
-    /* 衣服的線條：手臂、領子、帽子，讓人看得出是背影 */
-    const ln = kind === 'k' ? 'rgba(120,150,220,.22)' : 'rgba(230,180,90,.2)';
-    R(kind === 'k' ? -27 : -24, 70, 1.5, 600, ln); R(kind === 'k' ? 25.5 : 22.5, 70, 1.5, 600, ln); R(-.75, 52, 1.5, 600, 'rgba(0,0,0,.35)');
-    if (kind === 'k'){ R(-15, 33, 1.5, 22, ln); R(13.5, 33, 1.5, 22, ln); R(-37, 55, 74, 1.5, ln); }
-    else { for (let k = 0; k < 9; k++) R(-18 + k * 4, 49 + Math.abs(k - 4) * .9, 3, 1.5, ln); R(-33, 62, 66, 1.5, 'rgba(0,0,0,.3)'); }
-    /* 朝光那一側的亮邊 */
-    R(15.5, 12, 1.5, 9, rim); R(kind === 'k' ? 38 : 34, 62, 2, 600, rim);
-    return {gx: cx + dir * 10.75 * u, gy: top + 16 * u};
-  },
-  /* 背景：一整面發光的 K 線牆 */
-  wall(x, W, VH, now, col, fx, fy){
-    const g = x.createRadialGradient(fx, fy, 4, fx, fy, Math.max(W, VH) * .75);
-    g.addColorStop(0, col[0]); g.addColorStop(.45, col[1]); g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = '#04050a'; x.fillRect(-6, -6, W + 12, VH + 12); x.fillStyle = g; x.fillRect(-6, -6, W + 12, VH + 12);
-    let p = VH * .42, seed = 7; const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647, sh = Math.floor(now / 500);
-    for (let k = 0; k < 30; k++){
-      const o = p, d = (rnd() - .47) * VH * .07; p = Math.max(VH * .14, Math.min(VH * .62, p + d));
-      const up = p < o, hi = Math.min(o, p) - rnd() * 10, lo = Math.max(o, p) + rnd() * 10, cxk = 6 + k * 10.6;
-      x.globalAlpha = k === (sh % 30) ? .5 : .2; x.fillStyle = up ? '#ec5148' : '#2aa66d';
-      x.fillRect(Math.round(cxk + 3), Math.round(hi), 1, Math.round(lo - hi)); x.fillRect(Math.round(cxk), Math.round(Math.min(o, p)), 7, Math.max(2, Math.round(Math.abs(p - o))));
+    const SP = K ? [[-11, -9, 4, 7], [-2, -13, 4, 11], [7, -9, 4, 7]] : [[-13, -3, 5, 7], [-6, -7, 5, 9], [1, -5, 5, 8], [8, -2, 4, 6], [-17, 6, 4, 8], [-16, 16, 3, 7]];
+    const head = (g, c) => {
+      E(hx, 16 + hy, 14.5 + g, 16.5 + g, c);
+      if (turn > .55) R(13 + hx, 15 - g + hy, 3.5 * (turn - .55) / .45 + g, 5 + g * 2, c);
+      if (K) R(-11 - g + hx, -3 - g + hy, 22 + g * 2, 5 + g, c);
+      SP.forEach((q, k) => R(q[0] - g + hx + (K ? 0 : Math.sin(tt * 1.7 + k) * .5), q[1] - g + hy, q[2] + g * 2, q[3] + g, c));
+    };
+    /* 鬥氣（第三幕）→ 輪廓光（比本體大一圈）→ 本體 */
+    if (o.aura){ x.globalAlpha = .16 * o.aura * (.7 + .3 * Math.sin(tt * 9)); body(5, rim); head(5, rim); x.globalAlpha = .3 * o.aura; body(3, rim); head(3, rim); }
+    x.globalAlpha = .92; body(1.4, rim); head(1.4, rim); x.globalAlpha = 1;
+    const cb = K ? '#0e1326' : '#1a150d', hair = K ? '#0a0c18' : '#0e0b07';
+    body(0, cb); head(0, hair);
+    /* 身體的明暗：背光那一側更暗，靠光那一側有一條亮帶 */
+    R(-HW + 11, SY + 28, (HW - 11) * .7, 700, 'rgba(0,0,0,.3)'); R(-HW, SY + 6, HW * .7, 22, 'rgba(0,0,0,.3)'); R(-HW, SY + 28, 8.5, 700, 'rgba(0,0,0,.3)');
+    x.globalAlpha = .2; R(HW - 6, SY + 28, 4, 700, rim); R(HW - 20, SY + 28, 5, 700, rim); x.globalAlpha = 1;
+    const ln = K ? 'rgba(130,160,230,.26)' : 'rgba(230,180,90,.22)', dk = 'rgba(0,0,0,.4)';
+    if (K){
+      /* 披風：一道一道的皺褶，會輕輕擺；肩章、立領、領口的金扣 */
+      for (let k = -2; k <= 2; k++){ const fx = k * 10.5 + Math.sin(tt * 1.3 + k * 1.1) * .9; R(fx, SY + 4 + Math.abs(k) * 1.5, 1.5, 700, k % 2 ? dk : ln); }
+      R(-HW + 2, SY + 1, HW * 2 - 4, 1.5, ln);
+      [[-HW - 3, 1], [HW - 10, 1]].forEach(q => { R(q[0], SY - 5, 13, 2, '#6a5418'); for (let k = 0; k < 4; k++) R(q[0] + 1 + k * 3, SY - 3, 1.5, 4, '#4a3a10'); });
+      R(-15, 33 + by, 1.5, 24, ln); R(13.5, 33 + by, 1.5, 24, ln); R(-15, 33 + by, 30, 1.5, ln); R(-1.5, 50 + by, 3, 3, '#8a7020');
+    } else {
+      /* 連帽衣：帽子攤在背上、帽繩、車線、袖子 */
+      E(0, 45.5 + by, 15, 6.5, 'rgba(0,0,0,.42)'); for (let k = 0; k < 9; k++) R(-18 + k * 4, 50 + by + Math.abs(k - 4) * .9, 3, 1.5, ln);
+      R(-HW + 3, SY + 6, HW * 2 - 6, 1.5, dk); R(-.75, SY - 2, 1.5, 700, dk);
+      R(-HW + 1, SY + 20, 7, 1.5, dk); R(HW - 8, SY + 20, 7, 1.5, dk);
+      R(-6 + Math.sin(tt * 1.9) * .6, 54 + by, 1.5, 9, ln); R(4.5 + Math.sin(tt * 1.9 + 1) * .6, 54 + by, 1.5, 9, ln);
     }
-    x.globalAlpha = .07; x.fillStyle = '#fff'; for (let y = 0; y < VH; y += 3) x.fillRect(0, y, W, 1);
+    /* 脖子的陰影 */
+    R(-7, 30 + hy, 14, 3, 'rgba(0,0,0,.45)');
+    /* 側臉：頭轉過來才看得到。皮膚、耳朵、鼻子、嘴角；上面被頭髮蓋住 */
+    const skin = K ? '#4a5878' : '#7a5a3a', skinD = K ? '#2f3b58' : '#523c26';
+    if (turn > .04){
+      const fw = 7 * turn, fcx = 14.5 - fw + hx;
+      E(fcx, 18.5 + hy, fw, 10.5, skin); E(fcx - fw * .35, 21 + hy, fw * .6, 8, skinD);
+      if (turn > .55){ R(13 + hx, 16 + hy, 3 * (turn - .55) / .45, 4, skin); R(8 + hx, 25.5 + hy, 5 * turn, 1.5, skinD); }
+      R(-1 + hx, 1 + hy, 16, 9.5, hair); if (!K) R(9 + hx, 9 + hy, 4, 3, hair);
+    }
+    const ex = 1.5 + (1 - turn) * 9 + hx; R(ex, 16 + hy, 3, 6, skinD); R(ex + 1, 17.5 + hy, 1, 3, skin);
+    if (K){ R(-11 + hx, -3 + hy, 22, 5, '#3a2f10'); SP.forEach(q => R(q[0] + hx, q[1] + hy, q[2], q[3], '#3a2f10')); R(-11 + hx, 0 + hy, 22, 1.5, '#7a6220'); [[-9.5, -9], [-.5, -13], [8.5, -9]].forEach(q => R(q[0] + hx, q[1] + hy, 1.5, 1.5, '#b89a30')); x.globalAlpha = .5; R(9 + hx, -8 + hy, 1.5, 9, rim); x.globalAlpha = 1; }
+    /* 眼睛 */
+    if (turn > .7){ R(9 + hx, 15 + hy, 3.5, 2, o.eye ? '#ffffff' : '#05060a'); if (o.eye){ x.globalAlpha = .5; R(8 + hx, 14 + hy, 5.5, 4, rim); x.globalAlpha = 1; R(9 + hx, 15 + hy, 3.5, 2, '#ffffff'); } }
+    /* 朝光那一側的亮邊 */
+    R(15.5 + hx, 11 + hy, 1.5, 10, rim); R(HW - 1, SY + 6, 2, 700, rim); R(HW - 12.5, SY + 28, 1.5, 700, rim);
+    return {gx: cx + dir * (10.75 + hx) * u, gy: top + (16 + hy) * u};
+  },
+  /* 背景：一整面螢幕牆，K 線一直往左捲，最新那一根最亮；螢幕之間有邊框，空氣裡有灰塵在飄 */
+  px(i){ return Math.sin(i * .19) * .5 + Math.sin(i * .47 + 1.3) * .3 + Math.sin(i * 1.31 + .4) * .2; },
+  wall(x, W, VH, now, col, fx, fy, tint){
+    x.fillStyle = '#04050a'; x.fillRect(-8, -8, W + 16, VH + 16);
+    const fl = .9 + .1 * Math.sin(now / 130) * Math.sin(now / 47);
+    const g = x.createRadialGradient(fx, fy, 4, fx, fy, Math.max(W, VH) * .78);
+    g.addColorStop(0, col[0]); g.addColorStop(.45, col[1]); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalAlpha = fl; x.fillStyle = g; x.fillRect(-8, -8, W + 16, VH + 16); x.globalAlpha = 1;
+    const y0 = VH * .1, y1 = VH * .66, mid = (y0 + y1) / 2, amp = (y1 - y0) * .36, step = 9, sc = now / 55, i0 = Math.floor(sc / step), off = sc % step, n = Math.ceil(W / step) + 2;
+    for (let k = 0; k < n; k++){
+      const i = i0 + k, o = mid - S3.px(i - 1) * amp, c = mid - S3.px(i) * amp, up = c < o, wk = 3 + ((i * 7919) % 9), X0 = Math.round(k * step - off), last = k >= n - 3;
+      x.globalAlpha = last ? .75 : .16 + .14 * (k / n); x.fillStyle = up ? '#ec5148' : '#2aa66d';
+      x.fillRect(X0 + 3, Math.round(Math.min(o, c) - wk), 1, Math.round(Math.abs(c - o) + wk * 2)); x.fillRect(X0, Math.round(Math.min(o, c)), 7, Math.max(2, Math.round(Math.abs(c - o))));
+    }
+    /* 成交量 */
+    for (let k = 0; k < n; k++){ const i = i0 + k, v = 6 + ((i * 2654435761) >>> 0) % 22, X0 = Math.round(k * step - off); x.globalAlpha = .1; x.fillStyle = S3.px(i) > S3.px(i - 1) ? '#ec5148' : '#2aa66d'; x.fillRect(X0, Math.round(VH * .74 - v), 7, v); }
     x.globalAlpha = 1;
+    /* 螢幕邊框（三欄兩列）＋掃描線 */
+    x.fillStyle = 'rgba(0,0,0,.55)'; [W / 3, W * 2 / 3].forEach(vx => x.fillRect(Math.round(vx) - 2, 0, 4, Math.round(VH * .78))); [VH * .08, VH * .42, VH * .78].forEach(hy2 => x.fillRect(0, Math.round(hy2) - 2, W, 4));
+    x.globalAlpha = .08; x.fillStyle = '#fff'; for (let y = 0; y < VH; y += 3) x.fillRect(0, y, W, 1);
+    /* 灰塵 */
+    for (let k = 0; k < 26; k++){ const dx = ((k * 97.3 + now * .006 * (1 + k % 3)) % (W + 20)) - 10, dy = VH - ((k * 61.7 + now * .012 * (1 + k % 4)) % VH); x.globalAlpha = .12 + .2 * Math.abs(Math.sin(now / 700 + k)); x.fillStyle = tint; x.fillRect(Math.round(dx), Math.round(dy), k % 5 ? 1 : 2, k % 5 ? 1 : 2); }
+    /* 四周壓暗 */
+    x.globalAlpha = 1; const vg = x.createRadialGradient(W / 2, VH * .45, Math.min(W, VH) * .35, W / 2, VH * .45, Math.max(W, VH) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); x.fillStyle = vg; x.fillRect(-8, -8, W + 16, VH + 16);
   },
   once(k, fn){ if (!S3.beep[k]){ S3.beep[k] = 1; try { fn(); } catch (_) {} } },
+  CAP: ['有人，從公園一路爬上來', '有人，一直站在最上面'],
+  T1: 3.5, T2: 7,
   frame(now){
     if (S3$('s3').hidden) return;
     S3.raf = requestAnimationFrame(S3.frame);
     const cv = S3$('s3Cv'), cw = cv.clientWidth || 320, ch = cv.clientHeight || 180, W = 320, VH = Math.max(180, Math.min(760, Math.round(W * ch / cw)));
     if (cv.width !== W * 2 || cv.height !== VH * 2){ cv.width = W * 2; cv.height = VH * 2; }
     const x = cv.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false;
-    const t = (now - S3.t0) / 1000, ph = t < 3.1 ? 0 : t < 6.2 ? 1 : 2, lt = t - [0, 3.1, 6.2][ph];
+    const t = (now - S3.t0) / 1000, ph = t < S3.T1 ? 0 : t < S3.T2 ? 1 : 2, lt = t - [0, S3.T1, S3.T2][ph], ts = t;
     const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); };
-    const shake = ph === 2 && lt > .45 && lt < 1.2 ? 3 * (1 - (lt - .45) / .75) : 0;
-    x.save(); if (shake) x.translate(Math.round((Math.random() - .5) * 2 * shake), Math.round((Math.random() - .5) * 2 * shake));
-    /* 眼睛的精光：十字星芒＋一道橫掃的光 */
-    const glint = (gx, gy, k, col) => {
-      if (k <= 0 || k >= 1) return;
-      const a = Math.sin(k * Math.PI), len = 10 + 120 * a; gx = Math.round(gx); gy = Math.round(gy);
-      x.globalAlpha = a * .18; x.fillStyle = col; x.fillRect(0, 0, W, VH);
-      x.globalAlpha = a * .45; x.fillRect(Math.round(gx - len), gy - 3, Math.round(len * 2), 7); x.fillRect(gx - 3, Math.round(gy - len * .5), 7, Math.round(len));
+    const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+    /* 眼睛的精光：先一個小亮點，然後十字星芒炸開、一道橫掃的光，最後留一點餘光 */
+    const glint = (gx, gy, k, col, size) => {
+      if (k <= 0 || k >= 1) return; size = size || 1;
+      const a = k < .18 ? k / .18 : Math.pow(1 - (k - .18) / .82, 1.6), len = (8 + 130 * a) * size; gx = Math.round(gx); gy = Math.round(gy);
+      x.globalAlpha = a * .2; x.fillStyle = col; x.fillRect(0, 0, W, VH);
+      x.globalAlpha = a * .3; x.fillRect(Math.round(gx - len * 1.3), gy - 5, Math.round(len * 2.6), 11);
+      x.globalAlpha = a * .5; x.fillRect(Math.round(gx - len), gy - 3, Math.round(len * 2), 7); x.fillRect(gx - 3, Math.round(gy - len * .5), 7, Math.round(len));
       x.globalAlpha = a; x.fillRect(Math.round(gx - len), gy - 1, Math.round(len * 2), 3); x.fillRect(gx - 1, Math.round(gy - len * .5), 3, Math.round(len));
       x.fillStyle = '#fff'; x.fillRect(Math.round(gx - len * .6), gy, Math.round(len * 1.2), 1); x.fillRect(gx, Math.round(gy - len * .3), 1, Math.round(len * .6));
-      for (let q = 1; q < 9; q++){ const o = Math.round(q * (1 + a * 2)); x.fillRect(gx + o, gy + o, 2, 2); x.fillRect(gx - o, gy - o, 2, 2); x.fillRect(gx + o, gy - o, 2, 2); x.fillRect(gx - o, gy + o, 2, 2); }
+      const rot = k * 1.2; for (let q = 1; q < 10; q++){ const o = q * (1 + a * 2.4) * size; [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(d => x.fillRect(Math.round(gx + d[0] * o * Math.cos(rot) * 1.1), Math.round(gy + d[1] * o), 2, 2)); }
       x.fillRect(gx - 5, gy - 5, 11, 11); x.globalAlpha = a * .6; x.fillStyle = col; x.fillRect(gx - 9, gy - 9, 19, 19);
+      /* 鏡頭光斑：沿著橫線排幾顆 */
+      [[-.55, 5], [.4, 3], [.8, 7], [-.9, 2]].forEach(f => { x.globalAlpha = a * .35; x.fillRect(Math.round(gx + f[0] * len) - f[1], gy - f[1], f[1] * 2, f[1] * 2); });
       x.globalAlpha = 1;
+    };
+    /* 字幕：一個字一個字打出來 */
+    const caption = (txt, k) => {
+      const nCh = Math.max(0, Math.min(txt.length, Math.floor(k * 13))); if (!nCh) return;
+      const s2 = txt.slice(0, nCh), y = Math.round(VH * .93 - 22);
+      x.font = '12px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#000'; [[1, 1], [-1, 0], [1, 0], [0, -1]].forEach(o => x.fillText(s2, W / 2 + o[0], y + o[1])); x.fillStyle = '#f4ecd9'; x.fillText(s2, W / 2, y);
+      x.textAlign = 'left';
     };
     /* 人像大小：肩膀大概佔畫面寬度的六成；橫式螢幕就看高度 */
     const u = Math.max(1, Math.min(W * .62 / 76, VH * .62 / 60)), top = Math.round(VH * .34);
-    const GOLD = ['rgba(240,180,41,.42)', 'rgba(120,80,20,.2)'], BLUE = ['rgba(90,170,255,.42)', 'rgba(30,60,130,.22)'];
-    if (ph === 0){
-      const cx = W * .4 + lt * 3, on = lt > 1.15 && lt < 2.6;
-      S3.wall(x, W, VH, now, GOLD, cx + 30 * u, top + 10 * u);
-      const g = S3.person(x, cx, top, u, 1, 'c', '#e9b23a', on);
-      glint(g.gx, g.gy, (lt - 1.15) / .85, '#ffd978');
-      if (lt > 1.15) S3.once('g0', () => { SFX.tone(1568, 0, .5, 'sine', .05, 3136); SFX.tone(2093, .05, .4, 'square', .012); });
-    } else if (ph === 1){
-      const cx = W * .6 - lt * 3, on = lt > 1.15 && lt < 2.6;
-      S3.wall(x, W, VH, now, BLUE, cx - 30 * u, top + 10 * u);
-      const g = S3.person(x, cx, top, u, -1, 'k', '#5aa9ff', on);
-      glint(g.gx, g.gy, (lt - 1.15) / .85, '#7fe0ff');
-      if (lt < .1){ x.globalAlpha = 1 - lt / .1; R(0, 0, W, VH, '#fff'); x.globalAlpha = 1; }
-      if (lt > 1.15) S3.once('g1', () => { SFX.tone(1319, 0, .5, 'sine', .05, 2637); SFX.tone(1760, .05, .4, 'square', .012); });
+    const GOLD = ['rgba(240,180,41,.45)', 'rgba(120,80,20,.2)'], BLUE = ['rgba(90,170,255,.45)', 'rgba(30,60,130,.22)'];
+    x.save();
+    if (ph < 2){
+      /* 第一、二幕：背對鏡頭 → 頭轉過來 → 眼睛閃一下。鏡頭慢慢推近；換幕是一個快速橫搖 */
+      const L = ph === 0, dir = L ? 1 : -1, dur = (L ? S3.T1 : S3.T2 - S3.T1), out = ease((lt - (dur - .28)) / .28), inn = L ? 0 : 1 - ease(lt / .28);
+      const pan = (L ? -out : inn * 1 - out * 0) * W * 1.1 * (L ? 1 : 1), camX = L ? pan : inn * W * 1.1 - 0;
+      const shift = L ? -out * W * 1.1 : inn * W * 1.1;
+      x.translate(Math.round(shift), 0);
+      const cx = W * (L ? .4 : .6) + dir * lt * 2.5, z = 1 + .07 * ease(lt / dur);
+      S3.wall(x, W, VH, now + (L ? 0 : 40000), L ? GOLD : BLUE, cx + dir * 30 * u, top + 10 * u, L ? '#ffd978' : '#9fd0ff');
+      const turn = ease((lt - .9) / .7), gk = (lt - 1.75) / 1.0;
+      x.save(); x.translate(cx, top + 16 * u); x.scale(z, z); x.translate(-cx, -(top + 16 * u));
+      const g = S3.person(x, cx, top, u, dir, L ? 'c' : 'k', L ? '#e9b23a' : '#5aa9ff', {turn, eye: lt > 1.75, t: ts});
+      x.restore();
+      glint(g.gx, g.gy, gk, L ? '#ffd978' : '#7fe0ff');
+      caption(S3.CAP[ph], lt - .35);
+      /* 橫搖的速度線 */
+      const wv = L ? out : inn; if (wv > 0 && wv < 1){ x.globalAlpha = .5 * Math.sin(wv * Math.PI); for (let k = 0; k < 22; k++){ const yy = (k * 53) % VH; R(-shift + ((k * 91) % W) - 60, yy, 120, 1 + k % 2, k % 3 ? '#fff' : (L ? '#ffd978' : '#7fe0ff')); } x.globalAlpha = 1; }
+      if (L && lt < .45){ x.globalAlpha = 1 - lt / .45; R(-W, 0, W * 3, VH, '#000'); x.globalAlpha = 1; }
+      S3.once('dr' + ph, () => { SFX.tone(L ? 55 : 49, 0, dur, 'sine', .05); SFX.tone(L ? 82 : 73, .1, dur - .2, 'triangle', .02); });
+      if (lt > .9) S3.once('tn' + ph, () => SFX.noise(0, .5, .02, 300, 900, 1));
+      if (lt > 1.75) S3.once('g' + ph, () => { SFX.tone(L ? 1568 : 1319, 0, .7, 'sine', .06, L ? 3136 : 2637); SFX.tone(L ? 2093 : 1760, .04, .5, 'square', .012); SFX.noise(0, .25, .03, 6000, 2000, 2); try { if (navigator.vibrate) navigator.vibrate(30); } catch (_) {} });
+      if (lt > dur - .28) S3.once('wp' + ph, () => SFX.noise(0, .35, .06, 500, 3200, 1));
     } else {
-      const u2 = u * .6, in0 = Math.min(1, lt / .4), e = 1 - Math.pow(1 - in0, 3), t2 = Math.round(VH * .52);
-      S3.wall(x, W, VH, now, ['rgba(236,81,72,.34)', 'rgba(90,20,24,.22)'], W / 2, VH * .4);
-      S3.person(x, -70 + e * (70 + W * .22), t2, u2, 1, 'c', '#e9b23a', lt > .4);
-      S3.person(x, W + 70 - e * (70 + W * .22), t2, u2, -1, 'k', '#5aa9ff', lt > .4);
-      /* 中間一道閃電 */
-      if (lt > .4){
-        let px = W / 2, py = 0; x.globalAlpha = lt < 1.4 ? 1 : .35 + .25 * Math.sin(now / 60);
-        for (let k = 0; py < VH; k++){ const nx = W / 2 + (((k * 37 + Math.floor(now / 90) * 13) % 17) - 8) * 1.6, ny = py + 9; R(Math.min(px, nx) - 1, py, Math.abs(nx - px) + 3, 2, '#fff1b8'); R(nx - 1, py, 3, 9, k % 2 ? '#ffd978' : '#fff'); px = nx; py = ny; }
-        x.globalAlpha = 1;
+      /* 第三幕：畫面斜切成兩半，兩個人各站一邊對望，兩隻眼睛同時亮，中間劈下一道閃電，大字砸下來 */
+      const shake = lt > .62 && lt < 1.5 ? 4 * (1 - (lt - .62) / .88) : 0;
+      if (shake) x.translate(Math.round((Math.random() - .5) * 2 * shake), Math.round((Math.random() - .5) * 2 * shake));
+      const e = ease(lt / .5), u2 = u * .62, t2 = Math.round(VH * .5), zx = 1 + .05 * ease((lt - .62) / 4);
+      const xt = W * .58, xb = W * .42;
+      x.save(); x.beginPath(); x.moveTo(-8, -8); x.lineTo(xt, -8); x.lineTo(xb, VH + 8); x.lineTo(-8, VH + 8); x.closePath(); x.clip();
+      S3.wall(x, W, VH, now, GOLD, W * .2, VH * .45, '#ffd978'); x.restore();
+      x.save(); x.beginPath(); x.moveTo(xt, -8); x.lineTo(W + 8, -8); x.lineTo(W + 8, VH + 8); x.lineTo(xb, VH + 8); x.closePath(); x.clip();
+      S3.wall(x, W, VH, now + 40000, BLUE, W * .8, VH * .45, '#9fd0ff'); x.restore();
+      /* 往中間衝的速度線 */
+      if (lt > .5){ for (let k = 0; k < 26; k++){ const yy = (k * 71 + 13) % VH, sp = ((now * (.5 + (k % 5) * .12) + k * 133) % (W * .5)), left = k % 2 === 0; x.globalAlpha = .1 + .12 * (k % 3); R(left ? sp - 30 : W - sp, yy, 30, 1, left ? '#ffd978' : '#9fd0ff'); } x.globalAlpha = 1; }
+      const aura = ease((lt - .5) / .6);
+      x.save(); x.translate(W / 2, VH * .6); x.scale(zx, zx); x.translate(-W / 2, -VH * .6);
+      const gA = S3.person(x, -90 + e * (90 + W * .2), t2, u2, 1, 'c', '#e9b23a', {turn: 1, eye: lt > .5, t: ts, aura});
+      const gB = S3.person(x, W + 90 - e * (90 + W * .2), t2, u2, -1, 'k', '#5aa9ff', {turn: 1, eye: lt > .5, t: ts, aura});
+      x.restore();
+      glint(gA.gx, gA.gy, (lt - .5) / .7, '#ffd978', .45); glint(gB.gx, gB.gy, (lt - .5) / .7, '#7fe0ff', .45);
+      /* 閃電：沿著斜切線劈下來，每隔一下換一條，還會分岔 */
+      if (lt > .62){
+        let seed = 1 + Math.floor(now / 70) * 7; const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
+        const strong = lt < 1.6, al = strong ? 1 : .3 + .3 * Math.abs(Math.sin(now / 90));
+        const bolt = (x0, y0, x1, y1, w, depth) => {
+          const n = Math.max(4, Math.round(Math.abs(y1 - y0) / 11)); let px = x0, py = y0;
+          for (let k = 1; k <= n; k++){
+            const tx = x0 + (x1 - x0) * k / n + (k < n ? (rnd() - .5) * 20 : 0), ty = y0 + (y1 - y0) * k / n, steps = Math.max(1, Math.round(Math.abs(ty - py) / 2));
+            for (let q = 0; q <= steps; q++){ const ix = px + (tx - px) * q / steps, iy = py + (ty - py) * q / steps; x.globalAlpha = al * .3; R(ix - w * 2, iy, w * 4 + 1, 2, '#ffd978'); x.globalAlpha = al; R(ix - w / 2, iy, w, 2, '#fff'); }
+            if (depth && rnd() < .3) bolt(tx, ty, tx + (rnd() - .5) * 90, ty + 30 + rnd() * 50, 1, 0);
+            px = tx; py = ty;
+          }
+        };
+        bolt(xt, 0, xb, VH, 3, 1); x.globalAlpha = 1;
       }
-      if (lt > .4 && lt < .55){ x.globalAlpha = 1 - (lt - .4) / .15; R(0, 0, W, VH, '#fff'); x.globalAlpha = 1; }
-      if (lt > .4) S3.once('boom', () => { SFX.noise(0, .5, .12, 2400, 120, 1); SFX.tone(98, 0, .6, 'sawtooth', .08, 49); try { if (navigator.vibrate) navigator.vibrate([40, 40, 120]); } catch (_) {} });
-      /* 大字：戰鬥一觸即發 */
-      if (lt > .5){
-        const k = Math.min(1, (lt - .5) / .16), sc = 3 - 2 * k, T = '戰鬥一觸即發', ty = Math.round(VH * .3);
+      if (lt > .62 && lt < .8){ x.globalAlpha = 1 - (lt - .62) / .18; R(-8, -8, W + 16, VH + 16, '#fff'); x.globalAlpha = 1; }
+      if (lt > .25) S3.once('rise', () => SFX.tone(110, 0, .4, 'sawtooth', .03, 880));
+      if (lt > .5) S3.once('g2', () => { SFX.tone(1568, 0, .5, 'sine', .04, 3136); SFX.tone(1319, 0, .5, 'sine', .04, 2637); });
+      if (lt > .62) S3.once('boom', () => { SFX.noise(0, .7, .14, 2400, 90, 1); SFX.tone(98, 0, .8, 'sawtooth', .09, 41); SFX.tone(49, 0, 1.2, 'sine', .08); try { if (navigator.vibrate) navigator.vibrate([40, 40, 160]); } catch (_) {} });
+      /* 大字：戰鬥一觸即發（砸下來的那一下有紅藍錯位，外面一圈震波） */
+      const ty = Math.round(VH * .27);
+      if (lt > .72){
+        const k = Math.min(1, (lt - .72) / .16), sc = 3.2 - 2.2 * k, T = '戰鬥一觸即發', ab = lt < 1.05 ? 3 * (1 - (lt - .72) / .33) : 0;
+        if (lt < 1.4){ const rk = (lt - .88) / .5; if (rk > 0 && rk < 1){ x.globalAlpha = (1 - rk) * .8; const rr = 20 + rk * 170; for (let q = 0; q < 64; q++){ const a2 = q / 64 * Math.PI * 2; R(W / 2 + Math.cos(a2) * rr, ty + Math.sin(a2) * rr * .45, 2, 2, q % 2 ? '#fff1b8' : '#ffd978'); } x.globalAlpha = 1; } }
         x.save(); x.translate(W / 2, ty); x.scale(sc, sc);
         x.font = '32px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = k;
-        x.fillStyle = '#000'; [[-2, 0], [2, 0], [0, -2], [0, 2], [2, 3]].forEach(o => x.fillText(T, o[0], o[1]));
+        x.fillStyle = '#000'; [[-2, 0], [2, 0], [0, -2], [0, 2], [2, 3], [-2, 3]].forEach(o => x.fillText(T, o[0], o[1]));
+        if (ab > .3){ x.globalAlpha = k * .7; x.fillStyle = '#ff3b30'; x.fillText(T, -ab, 0); x.fillStyle = '#3aa0ff'; x.fillText(T, ab, 0); x.globalAlpha = k; }
         x.fillStyle = '#7a1014'; x.fillText(T, 0, 2); x.fillStyle = Math.floor(now / 120) % 2 ? '#ffd978' : '#fff1b8'; x.fillText(T, 0, 0);
         x.restore(); x.globalAlpha = 1;
-        const sub = '第三季　股感對決'; x.font = '12px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
-        if (lt > 1.1){ x.globalAlpha = Math.min(1, (lt - 1.1) / .4); x.fillStyle = '#000'; x.fillText(sub, W / 2 + 1, ty + 31); x.fillStyle = '#f4ecd9'; x.fillText(sub, W / 2, ty + 30); x.globalAlpha = 1; }
+        if (lt > 1.3){ const sub = '第三季　股感對決', a3 = Math.min(1, (lt - 1.3) / .4), tw = 58 * a3; x.globalAlpha = a3; R(W / 2 - tw, ty + 20, tw * 2, 1, '#ffd978'); x.font = '12px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(sub, W / 2 + 1, ty + 33); x.fillStyle = '#f4ecd9'; x.fillText(sub, W / 2, ty + 32); x.textAlign = 'left'; x.globalAlpha = 1; }
       }
-      /* 火花 */
-      if (lt > .45) for (let k = 0; k < 18; k++){ const a = k * 2.39 + Math.floor(lt * 6) * .7, r = ((lt * 140 + k * 23) % 150), sx = W / 2 + Math.cos(a) * r, sy = VH * .45 + Math.sin(a) * r * .8; R(sx, sy, k % 3 ? 1 : 2, k % 3 ? 1 : 2, k % 2 ? '#ffd978' : '#ff8a7a'); }
-      if (lt > 2.8) S3.box();
+      /* 火花：從中間往外噴，會往下掉 */
+      if (lt > .62) for (let k = 0; k < 28; k++){ const age = ((lt - .62) * (1 + (k % 4) * .3) + k * .13) % 1.4, a = k * 2.39, v = 60 + (k * 37) % 110, sx = W / 2 + Math.cos(a) * v * age, sy = VH * .45 + Math.sin(a) * v * age * .7 + 60 * age * age; x.globalAlpha = Math.max(0, 1 - age / 1.4); R(sx, sy, k % 3 ? 1 : 2, k % 3 ? 1 : 2, k % 2 ? '#ffd978' : '#ff8a7a'); }
+      x.globalAlpha = 1;
+      if (lt > 3.3) S3.box();
     }
     x.restore();
     /* 電影黑邊 */
     const bar = Math.round(VH * .07); R(0, 0, W, bar, '#000'); R(0, VH - bar, W, bar, '#000');
-    if (S3.shown){ x.globalAlpha = .66; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
+    if (S3.shown){ x.globalAlpha = .68; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
   }
 };
 S3$('s3Skip').onclick = () => S3.box();
 S3$('s3Go').onclick = () => S3.close();
-S3$('s3Cv').addEventListener('click', () => { if (!S3.shown && performance.now() - S3.t0 > 600) S3.t0 -= 900; });
+S3$('s3Cv').addEventListener('click', () => { if (S3.shown) return; const t = (performance.now() - S3.t0) / 1000, nx = t < S3.T1 - .3 ? S3.T1 - .3 : t < S3.T2 - .3 ? S3.T2 - .3 : t < S3.T2 + 3.3 ? S3.T2 + 3.3 : t; S3.t0 -= (nx - t) * 1000; });
 
 /* =====================================================================
    股感對決

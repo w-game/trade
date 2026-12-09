@@ -707,6 +707,13 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #closed .lines1 .top1{color:#ffd978}
 #closed .cl-btns{display:grid;gap:10px;margin:18px auto 0;width:min(340px,100%)}
 #closed .cl-btns button{height:52px;font-size:17px}
+#closed #clHype{position:relative;color:#fff;background:linear-gradient(180deg,#c8302a 0 50%,#a3232a 50% 100%);box-shadow:var(--btn);text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#closed #clHype.bump{animation:clhype .18s steps(3)}
+@keyframes clhype{0%{transform:scale(1)}50%{transform:scale(1.07) rotate(-1.5deg)}100%{transform:scale(1)}}
+#closed #clHype i{position:absolute;left:50%;top:0;font-style:normal;font-size:16px;color:var(--gold2);pointer-events:none;animation:clplus .7s forwards}
+@keyframes clplus{0%{opacity:1;transform:translate(var(--dx,0),-6px)}100%{opacity:0;transform:translate(var(--dx,0),-46px)}}
+#closed .cl-hype{margin-top:8px;min-height:18px;font-size:13px;color:var(--dim)}
+#closed .cl-hype b{font-weight:400;color:var(--gold2)}
 #closed .cl-th{display:inline-block;margin-top:16px;font-size:13px;color:var(--dim);text-decoration:underline}
 #closed .cl-pop{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(5,4,3,.84)}
 #closed .cl-card{width:min(420px,100%);padding:22px 18px 18px;background:#1a140c;--fc:var(--gold);box-shadow:var(--frame)}
@@ -1236,7 +1243,9 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
     <div class="cl-btns">
       <button type="button" class="btn-g" id="clItch">我現在手很癢怎麼辦</button>
       <button type="button" class="btn-o" id="clWhy">為什麼限制開盤時間？</button>
+      <button type="button" id="clHype">快點我要玩🥺</button>
     </div>
+    <div class="cl-hype" id="clHypeN" aria-live="off"></div>
     <a class="cl-th" href="https://www.threads.net/@wowwow31001" target="_blank" rel="noopener">旺來的 Threads</a>
   </div>
   <div class="cl-pop" id="clPop" hidden><div class="cl-card" role="dialog" aria-modal="true"><p id="clPopT"></p><div class="row" id="clPopRow"></div></div></div>
@@ -1442,7 +1451,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
   <canvas id="s3Cv" aria-hidden="true"></canvas>
   <div class="s3-box" id="s3Box" hidden role="dialog" aria-modal="true" aria-labelledby="s3T">
     <h3 id="s3T">第三季　股感對決</h3>
-    <div class="s3-sub">身價、轉數、道具都留著，這次是加新東西</div>
+    <div class="s3-sub">靠....改版速度會不會太緊繃了（對，越多人期待越快）</div>
     <ul id="s3List"></ul>
     <div class="row"><button type="button" class="btn-g" id="s3Go">知道了，開打</button></div>
   </div>
@@ -1475,7 +1484,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <script src="pixel.js?v=7.24.0"></script>
 <script src="meta.js?v=7.24.0"></script>
 <script src="lobby.js?v=7.24.0"></script>
-<script src="s3.js?v=7.24.0c"></script>
+<script src="s3.js?v=7.24.0d"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -2926,7 +2935,7 @@ const CLOSED = {
     const arr = L.map(t => t && typeof t === 'object' ? {t: String(t.t || ''), c: String(t.c || '')} : {t: String(t), c: ''});
     lines1($('clLines'), arr, .5);
     const h = CLOSED.cfg.hours; $('clHours').textContent = h && h.open && h.close ? '開盤時間：每天 ' + h.open + ' ～ ' + h.close : '';
-    $('clPop').hidden = true; $('closed').hidden = false; CLOSED.cd();
+    $('clPop').hidden = true; $('closed').hidden = false; CLOSED.cd(); HYPE.paint(); HYPE.sync();
     clearInterval(CLOSED.timer); CLOSED.timer = setInterval(() => { if (CLOSED.on) CLOSED.check(); }, 1000);
     const n = CLOSED.cfg.top1 === false ? '' : await top1Name();
     if (n){ const sp = document.createElement('span'); sp.className = 'top1'; sp.textContent = '然後身價榜第一名的「' + n + '」，私訊旺來一下'; sp.style.animationDelay = (arr.length * .5) + 's'; $('clLines').appendChild(sp); }
@@ -2949,6 +2958,31 @@ const CLOSED = {
     el.setAttribute('aria-label', parts.map(q => +q[0] + ' ' + q[1]).join(' '));
   }
 };
+/* 等待頁的「快點我要玩」：按一下算一下，全服一起累計（每 1.5 秒把這段時間按的次數送出去）。自己每按滿 100 下跳一句話 */
+const HYPE = {
+  mine: store.get('hype_n', 0) | 0, total: -1, pend: 0, busy: false, at: 0,
+  paint(){
+    const e = $('clHypeN'); e.textContent = '';
+    const put = (t, n) => { e.appendChild(document.createTextNode(t)); const b = document.createElement('b'); b.textContent = fmtInt(n); e.appendChild(b); e.appendChild(document.createTextNode(' 下')); };
+    if (HYPE.total >= 0){ put('全服已經催了 ', HYPE.total + HYPE.pend); e.appendChild(document.createTextNode('　')); }
+    put('你催了 ', HYPE.mine);
+  },
+  tap(){
+    HYPE.mine++; HYPE.pend++; store.set('hype_n', HYPE.mine);
+    const b = $('clHype'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+    const p = document.createElement('i'); p.textContent = '+1'; p.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px'); b.appendChild(p); setTimeout(() => p.remove(), 720);
+    try { SFX.ping(1 + HYPE.mine % 8); } catch (_) {}
+    HYPE.paint();
+    if (HYPE.mine % 100 === 0) CLOSED.pop('現實無法四倍速', [['好啦', 'btn-g']]);
+  },
+  async sync(){
+    if (HYPE.busy) return; HYPE.busy = true; HYPE.at = Date.now();
+    const n = Math.min(40, HYPE.pend);
+    try { const j = await LB.call('/hype', {id: LB.dev(), n}); HYPE.pend = Math.max(0, HYPE.pend - n); if (typeof j.total === 'number') HYPE.total = j.total; } catch (_) {}
+    HYPE.busy = false; HYPE.paint();
+  }
+};
+setInterval(() => { if (CLOSED.on && !document.hidden && (HYPE.pend > 0 || Date.now() - HYPE.at > 12000)) HYPE.sync(); }, 1500);
 /* 開盤（或偷偷進來）之後：第一季的人先看黑天鵝，其他人看第三季的改版畫面 */
 function seasonGo(){ let sw = false; try { sw = S2go(); } catch (_) {} if (!sw) try { S3.maybe(); } catch (_) {} return sw; }
 const CDBAR = {
@@ -2967,6 +3001,7 @@ setInterval(CDBAR.tick, 1000); CDBAR.tick();
 $('clPine').addEventListener('click', () => CLOSED.tap());
 $('clItch').onclick = () => CLOSED.pop('那你先看個新聞冷靜一下', [['好，去看新聞', 'btn-g', () => { try { window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); } catch (_) {} }],
   [Date.now() < Date.parse('2026-12-09T22:00:00+08:00') ? '看大更新的預告' : '再看一次改版畫面', 'btn-g', () => { try { S3.play(true); } catch (_) {} }], ['我再忍一下', 'btn-o']]);
+$('clHype').onclick = () => HYPE.tap();
 $('clWhy').onclick = () => CLOSED.pop('因為玩久真的會上頭。\n\n變成億萬富翁入睡，不好嗎？', [['好吧', 'btn-g']]);
 $('closed').addEventListener('pointerdown', e => { CLOSED.pts = e.target.closest('button,a,.cl-pop,.clpine') ? null : [[e.clientX, e.clientY]]; });
 $('closed').addEventListener('pointermove', e => { if (CLOSED.pts && CLOSED.pts.length < 600) CLOSED.pts.push([e.clientX, e.clientY]); });
