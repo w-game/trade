@@ -52,7 +52,10 @@ const S3 = {
     }
     S3.play(); return true;
   },
-  play(){
+  /* preview＝還沒開盤時從等待頁點「看大更新的預告」：蓋在等待頁上面播，看完不算看過，開盤那一次照樣會播 */
+  play(preview){
+    S3.preview = !!preview; S3$('s3').classList.toggle('pre', S3.preview);
+    S3$('s3Go').textContent = S3.preview ? '知道了，開盤見' : '知道了，開打';
     S3.t0 = performance.now(); S3.shown = false; S3.beep = {};
     S3$('s3Box').hidden = true; S3$('s3Skip').hidden = false; S3$('s3').hidden = false;
     cancelAnimationFrame(S3.raf); S3.raf = requestAnimationFrame(S3.frame);
@@ -65,7 +68,7 @@ const S3 = {
     try { SFX.fanfare(); } catch (_) {}
   },
   close(){
-    cancelAnimationFrame(S3.raf); S3$('s3').hidden = true; store.set('s3_seen', 1);
+    cancelAnimationFrame(S3.raf); S3$('s3').hidden = true; if (!S3.preview) store.set('s3_seen', 1);
   },
   /* 背影剪影：角色的背面圖塗黑，邊緣留一圈冷色的光 */
   figure(k, d){

@@ -711,8 +711,8 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #closed .cl-pop{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(5,4,3,.84)}
 #closed .cl-card{width:min(420px,100%);padding:22px 18px 18px;background:#1a140c;--fc:var(--gold);box-shadow:var(--frame)}
 #closed .cl-card p{margin:0;font-size:20px;line-height:1.7;color:var(--text);white-space:pre-line}
-#closed .cl-card .row{display:flex;justify-content:center;gap:10px;margin-top:18px}
-#closed .cl-card .row button{height:48px;padding:0 20px;font-size:16px}
+#closed .cl-card .row{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+#closed .cl-card .row button{height:48px;padding:0 20px;font-size:16px;width:100%}
 /* 旺來對大家說話 */
 .say{position:fixed;left:50%;top:14%;z-index:45;transform:translateX(-50%);max-width:min(92vw,640px);padding:14px 20px 14px 16px;display:flex;gap:12px;align-items:center;background:#120f09;box-shadow:0 -3px 0 0 var(--gold),0 3px 0 0 var(--gold),-3px 0 0 0 var(--gold),3px 0 0 0 var(--gold);animation:pop .3s;pointer-events:none}
 .say b{flex:none;font-size:12px;color:#1a1405;background:var(--gold);padding:2px 8px}
@@ -860,6 +860,7 @@ button.look:hover{background:#3a3222}
 
 /* ---------- 第三季：改版畫面 ---------- */
 #s3{position:fixed;inset:0;z-index:58;background:#04050a}
+#s3.pre{z-index:62}
 #s3Cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #s3 .s3-skip{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));height:40px;padding:0 16px;font-size:14px;opacity:.75}
 #s3 .s3-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 28px));max-height:calc(100% - 28px);overflow-y:auto;padding:18px 16px 16px;background:rgba(18,14,9,.96);--fc:var(--gold);box-shadow:var(--frame);animation:s3in .35s steps(6)}
@@ -1474,7 +1475,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <script src="pixel.js?v=7.24.0"></script>
 <script src="meta.js?v=7.24.0"></script>
 <script src="lobby.js?v=7.24.0"></script>
-<script src="s3.js?v=7.24.0"></script>
+<script src="s3.js?v=7.24.0b"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -2964,7 +2965,8 @@ const CDBAR = {
 };
 setInterval(CDBAR.tick, 1000); CDBAR.tick();
 $('clPine').addEventListener('click', () => CLOSED.tap());
-$('clItch').onclick = () => CLOSED.pop('那你先看個新聞冷靜一下', [['好，去看新聞', 'btn-g', () => { try { window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); } catch (_) {} }], ['我再忍一下', 'btn-o']]);
+$('clItch').onclick = () => CLOSED.pop('那你先看個新聞冷靜一下', [['好，去看新聞', 'btn-g', () => { try { window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); } catch (_) {} }],
+  [Date.now() < Date.parse('2026-12-09T22:00:00+08:00') ? '看大更新的預告' : '再看一次改版畫面', 'btn-g', () => { try { S3.play(true); } catch (_) {} }], ['我再忍一下', 'btn-o']]);
 $('clWhy').onclick = () => CLOSED.pop('因為玩久真的會上頭。\n\n變成億萬富翁入睡，不好嗎？', [['好吧', 'btn-g']]);
 $('closed').addEventListener('pointerdown', e => { CLOSED.pts = e.target.closest('button,a,.cl-pop,.clpine') ? null : [[e.clientX, e.clientY]]; });
 $('closed').addEventListener('pointermove', e => { if (CLOSED.pts && CLOSED.pts.length < 600) CLOSED.pts.push([e.clientX, e.clientY]); });
