@@ -52,24 +52,54 @@ const S3 = {
     }
     S3.play(); return true;
   },
-  /* preview＝還沒開盤時從等待頁點「看大更新的預告」：蓋在等待頁上面播，看完不算看過，開盤那一次照樣會播 */
+  /* preview＝還沒開盤時從等待頁點「看大更新的預告」：蓋在等待頁上面播，看完不算看過，開盤那一次照樣會播。
+     整支預告 30 秒，照配樂（s3.m4a）的拍點剪：畫面的時間跟著音樂走，音樂放不出來（瀏覽器擋自動播放、音效關掉）就照時鐘走 */
+  au: null, auOk: false, mute: false, fixed: null,
   play(preview){
     S3.preview = !!preview; S3$('s3').classList.toggle('pre', S3.preview);
     S3$('s3Go').textContent = S3.preview ? '知道了，開盤見' : '知道了，開打';
-    S3.t0 = performance.now(); S3.shown = false; S3.beep = {};
+    S3.t0 = performance.now(); S3.shown = false; S3.beep = {}; S3.auOk = false; S3.mute = false; S3.seek = null;
     S3$('s3Box').hidden = true; S3$('s3Skip').hidden = false; S3$('s3').hidden = false;
-    try { if (REDUCE) S3.t0 -= (S3.T2 + 3.4) * 1000; } catch (_) {}
+    let red = false; try { red = REDUCE; } catch (_) {}
+    if (red) S3.t0 -= S3.END * 1000;
+    else S3.sound(0);
     cancelAnimationFrame(S3.raf); S3.raf = requestAnimationFrame(S3.frame);
+  },
+  /* 從第 at 秒開始放配樂。被瀏覽器擋住的話，等使用者點一下畫面再放 */
+  sound(at){
+    try {
+      if (S3.fixed != null || !SFX.on) return;
+      try { MUSIC.set(''); } catch (_) {}
+      if (!S3.au){ S3.au = new Audio('s3.m4a?v=1'); S3.au.preload = 'auto'; }
+      S3.au.volume = .85; S3.au.currentTime = Math.max(0, Math.min(S3.END - .1, at)); S3.mute = true;
+      const pr = S3.au.play();
+      if (pr && pr.then) pr.then(() => { S3.auOk = true; }).catch(() => { S3.auOk = false; S3.mute = false; });
+      else S3.auOk = true;
+    } catch (_) { S3.auOk = false; S3.mute = false; }
+  },
+  quiet(){ try { if (S3.au){ S3.au.pause(); } } catch (_) {} S3.auOk = false; },
+  now(){ return S3.fixed != null ? S3.fixed : (S3.auOk && !S3.seek && S3.au && !S3.au.paused) ? S3.au.currentTime : (performance.now() - S3.t0) / 1000; },
+  /* 點畫面：跳到下一段 */
+  skip(){
+    if (S3.shown) return;
+    const t = S3.now(), cuts = [S3.T1, S3.T2, S3.TF]; for (let k = 1; k <= 6; k++) cuts.push(S3.TF + k * S3.FD); cuts.push(S3.TL, S3.END);
+    const nx = cuts.find(c => c > t + .25); if (nx == null || nx >= S3.END){ S3.box(); return; }
+    S3.t0 = performance.now() - nx * 1000;
+    /* 音樂跳到同一個位置。跳的那半秒先照時鐘走；半秒後檢查，音樂沒跳成功（有些伺服器不給跳）就關掉音樂、畫面照走 */
+    if (S3.auOk && S3.au){ try { S3.au.currentTime = nx; } catch (_) {} S3.seek = {to: nx, at: performance.now()}; }
+    else if (!S3.mute) S3.sound(nx);
   },
   box(){
     if (S3.shown) return; S3.shown = true;
     const ul = S3$('s3List'); ul.textContent = '';
     S3.LIST.forEach((r, i) => { const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = r[0]; sp.textContent = r[1]; li.appendChild(b); li.appendChild(sp); li.style.animationDelay = (.15 + i * .22) + 's'; ul.appendChild(li); });
     S3$('s3Skip').hidden = true; S3$('s3Box').hidden = false;
-    try { SFX.fanfare(); } catch (_) {}
+    /* 還沒播完就按跳過：音樂淡掉 */
+    try { const au = S3.au; if (au && !au.paused && au.currentTime < S3.END - 1){ let v = au.volume; const iv = setInterval(() => { v -= .08; if (v <= 0){ clearInterval(iv); au.pause(); } else au.volume = v; }, 60); } } catch (_) {}
   },
   close(){
     cancelAnimationFrame(S3.raf); S3$('s3').hidden = true; if (!S3.preview) store.set('s3_seen', 1);
+    S3.quiet(); try { MUSIC.set(G ? 'game' : 'lobby'); } catch (_) {}
   },
   /* 背影：專門為這個畫面畫的大人像（不是把小角色放大）。
      從背後看：一開始整個背對鏡頭（turn 0），頭慢慢轉向 dir 那一側（turn 1），露出側臉和一隻眼睛。
@@ -163,16 +193,37 @@ const S3 = {
     /* 四周壓暗 */
     x.globalAlpha = 1; const vg = x.createRadialGradient(W / 2, VH * .45, Math.min(W, VH) * .35, W / 2, VH * .45, Math.max(W, VH) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); x.fillStyle = vg; x.fillRect(-8, -8, W + 16, VH + 16);
   },
-  once(k, fn){ if (!S3.beep[k]){ S3.beep[k] = 1; try { fn(); } catch (_) {} } },
+  once(k, fn){ if (!S3.beep[k]){ S3.beep[k] = 1; if (S3.mute || S3.fixed != null) return; try { fn(); } catch (_) {} } },
   CAP: ['有人，從公園一路爬上來', '有人，一直站在最上面'],
-  T1: 3.5, T2: 7,
+  /* 六條更新，各用一小段動畫說明：[標題, 第一行, 第二行] */
+  FEAT: [
+    ['股感對決', '二轉以上互下戰帖，同一檔比 60 秒', '贏的拿走對方 10% 身價'],
+    ['擂台開張', '對決全服都看得到', '場外押身價 5%，押中拿回兩倍'],
+    ['觀戰變即時', '一根一根跟著跑', '對方一出手，畫面就跳出來'],
+    ['題庫加料', '空方盤 ＋40 題、大爆發 ＋15 題', '波段場 600 → 655 題'],
+    ['英雄昇華', '名人堂左邊的地板', '身價到了，踩上去就轉生'],
+    ['開盤時間', '每天 22:00 ～ 01:00', '其他時間，好好睡覺']
+  ],
+  /* 時間軸（秒），對著配樂的重拍：3.81 第一下重拍換幕、5.67 王者眼睛亮、7.52 閃電劈下來、
+     9.80 起每 5 拍（2.32 秒）一條更新、26.0 最後一下重拍出標題、29.88 結束 */
+  T1: 3.81, T2: 6.9, TF: 9.8, FD: 2.32, TE: 23.72, TL: 26, END: 29.88, BEAT: .4644,
+  tonight: () => Date.now() < Date.parse('2026-12-09T22:00:00+08:00'),
+  spr: {},
   frame(now){
     if (S3$('s3').hidden) return;
     S3.raf = requestAnimationFrame(S3.frame);
+    if (S3.seek && performance.now() - S3.seek.at > 500){ const want = S3.seek.to + (performance.now() - S3.seek.at) / 1000; let ok = false; try { ok = Math.abs(S3.au.currentTime - want) < 1.2; } catch (_) {} S3.seek = null; if (!ok) S3.quiet(); }
+    let t = S3.now();
+    if (S3.auOk && !S3.seek && S3.au && !S3.au.paused) S3.t0 = now - t * 1000;      /* 音樂在放：時鐘跟著音樂對齊 */
+    if (t >= S3.END - .03 && !S3.shown) S3.box();
+    S3.draw(Math.max(0, Math.min(S3.END, t)), now);
+  },
+  draw(t, now){
+    if (S3.fixed != null) now = 5000 + t * 1000;
     const cv = S3$('s3Cv'), cw = cv.clientWidth || 320, ch = cv.clientHeight || 180, W = 320, VH = Math.max(180, Math.min(760, Math.round(W * ch / cw)));
     if (cv.width !== W * 2 || cv.height !== VH * 2){ cv.width = W * 2; cv.height = VH * 2; }
     const x = cv.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false;
-    const t = (now - S3.t0) / 1000, ph = t < S3.T1 ? 0 : t < S3.T2 ? 1 : 2, lt = t - [0, S3.T1, S3.T2][ph], ts = t;
+    const ph = t < S3.T1 ? 0 : t < S3.T2 ? 1 : t < S3.TF ? 2 : t < S3.TE ? 3 : 4, lt = t - [0, S3.T1, S3.T2, S3.TF, S3.TE][ph], ts = t;
     const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); };
     const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
     /* 眼睛的精光：先一個小亮點，然後十字星芒炸開、一道橫掃的光，最後留一點餘光 */
@@ -210,9 +261,9 @@ const S3 = {
       x.translate(Math.round(shift), 0);
       const cx = W * (L ? .4 : .6) + dir * lt * 2.5, z = 1 + .07 * ease(lt / dur);
       S3.wall(x, W, VH, now + (L ? 0 : 40000), L ? GOLD : BLUE, cx + dir * 30 * u, top + 10 * u, L ? '#ffd978' : '#9fd0ff');
-      const turn = ease((lt - .9) / .7), gk = (lt - 1.75) / 1.0;
+      const tA = L ? 1.0 : .55, gA = L ? 2.3 : 1.86, turn = ease((lt - tA) / .7), gk = (lt - gA) / 1.0;
       x.save(); x.translate(cx, top + 16 * u); x.scale(z, z); x.translate(-cx, -(top + 16 * u));
-      const g = S3.person(x, cx, top, u, dir, L ? 'c' : 'k', L ? '#e9b23a' : '#5aa9ff', {turn, eye: lt > 1.75, t: ts});
+      const g = S3.person(x, cx, top, u, dir, L ? 'c' : 'k', L ? '#e9b23a' : '#5aa9ff', {turn, eye: lt > gA, t: ts});
       x.restore();
       glint(g.gx, g.gy, gk, L ? '#ffd978' : '#7fe0ff');
       caption(S3.CAP[ph], lt - .35);
@@ -220,10 +271,10 @@ const S3 = {
       const wv = L ? out : inn; if (wv > 0 && wv < 1){ x.globalAlpha = .5 * Math.sin(wv * Math.PI); for (let k = 0; k < 22; k++){ const yy = (k * 53) % VH; R(-shift + ((k * 91) % W) - 60, yy, 120, 1 + k % 2, k % 3 ? '#fff' : (L ? '#ffd978' : '#7fe0ff')); } x.globalAlpha = 1; }
       if (L && lt < .45){ x.globalAlpha = 1 - lt / .45; R(-W, 0, W * 3, VH, '#000'); x.globalAlpha = 1; }
       S3.once('dr' + ph, () => { SFX.tone(L ? 55 : 49, 0, dur, 'sine', .05); SFX.tone(L ? 82 : 73, .1, dur - .2, 'triangle', .02); });
-      if (lt > .9) S3.once('tn' + ph, () => SFX.noise(0, .5, .02, 300, 900, 1));
-      if (lt > 1.75) S3.once('g' + ph, () => { SFX.tone(L ? 1568 : 1319, 0, .7, 'sine', .06, L ? 3136 : 2637); SFX.tone(L ? 2093 : 1760, .04, .5, 'square', .012); SFX.noise(0, .25, .03, 6000, 2000, 2); try { if (navigator.vibrate) navigator.vibrate(30); } catch (_) {} });
+      if (lt > tA) S3.once('tn' + ph, () => SFX.noise(0, .5, .02, 300, 900, 1));
+      if (lt > gA) S3.once('g' + ph, () => { SFX.tone(L ? 1568 : 1319, 0, .7, 'sine', .06, L ? 3136 : 2637); SFX.tone(L ? 2093 : 1760, .04, .5, 'square', .012); SFX.noise(0, .25, .03, 6000, 2000, 2); try { if (navigator.vibrate) navigator.vibrate(30); } catch (_) {} });
       if (lt > dur - .28) S3.once('wp' + ph, () => SFX.noise(0, .35, .06, 500, 3200, 1));
-    } else {
+    } else if (ph === 2){
       /* 第三幕：畫面斜切成兩半，兩個人各站一邊對望，兩隻眼睛同時亮，中間劈下一道閃電，大字砸下來 */
       const shake = lt > .62 && lt < 1.5 ? 4 * (1 - (lt - .62) / .88) : 0;
       if (shake) x.translate(Math.round((Math.random() - .5) * 2 * shake), Math.round((Math.random() - .5) * 2 * shake));
@@ -276,17 +327,142 @@ const S3 = {
       /* 火花：從中間往外噴，會往下掉 */
       if (lt > .62) for (let k = 0; k < 28; k++){ const age = ((lt - .62) * (1 + (k % 4) * .3) + k * .13) % 1.4, a = k * 2.39, v = 60 + (k * 37) % 110, sx = W / 2 + Math.cos(a) * v * age, sy = VH * .45 + Math.sin(a) * v * age * .7 + 60 * age * age; x.globalAlpha = Math.max(0, 1 - age / 1.4); R(sx, sy, k % 3 ? 1 : 2, k % 3 ? 1 : 2, k % 2 ? '#ffd978' : '#ff8a7a'); }
       x.globalAlpha = 1;
-      if (lt > 3.3) S3.box();
+    }
+    else if (ph === 3){
+      /* ---------- 六條更新，逐條用動畫說明 ---------- */
+      const idx = Math.min(5, Math.floor(lt / S3.FD)), ft = lt - idx * S3.FD, k = Math.min(1, ft / S3.FD), F = S3.FEAT[idx], gold = idx % 2 === 0, col = gold ? '#ffd978' : '#9fd0ff';
+      S3.wall(x, W, VH, now + idx * 9000, gold ? GOLD : BLUE, W / 2, VH * .45, col);
+      x.globalAlpha = .6; R(0, 0, W, VH, '#05060c'); x.globalAlpha = 1;
+      const txt = (s2, cx2, y, size, c, al) => { x.font = size + 'px ' + S3_FONT; x.textAlign = al || 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; [[1, 1], [-1, 0], [1, 0], [0, -1], [0, 2]].forEach(o => x.fillText(s2, Math.round(cx2) + o[0], Math.round(y) + o[1])); x.fillStyle = c; x.fillText(s2, Math.round(cx2), Math.round(y)); x.textAlign = 'left'; };
+      const av = (key, mk, cx2, feet, size, flip, alpha) => { let c = S3.spr[key]; if (!c){ try { c = S3.spr[key] = mk(); } catch (_) { return; } } x.save(); if (alpha != null) x.globalAlpha = alpha; if (flip){ x.translate(Math.round(cx2), 0); x.scale(-1, 1); x.translate(-Math.round(cx2), 0); } x.drawImage(c, Math.round(cx2 - size / 2), Math.round(feet - size * .96), size, size); x.restore(); };
+      const barH = Math.round(VH * .07), land = VH < 320;
+      const titleY = barH + (land ? 25 : VH * .1), bh = Math.round(land ? VH * .44 : Math.min(VH * .47, 330)), bw = Math.round(Math.min(W - 20, land ? 250 : 296)), bx = Math.round(W / 2 - bw / 2), by = Math.round(land ? titleY + 15 : VH * .245), subY = by + bh + (land ? 11 : 30), ts2 = land ? 10 : 15, ct = land ? 20 : 32, cb = land ? 8 : 36;
+      for (let q = 0; q < 6; q++) R(W / 2 - 35 + q * 12, barH + (land ? 3 : 6), 9, 2, q === idx ? col : q < idx ? '#8a6a20' : '#3a3326');
+      const sl = 1 - ease(ft / .2);
+      txt(F[0], W / 2 - sl * W * .8, titleY, land ? 20 : 34, col); R(W / 2 - 52 * (1 - sl), titleY + (land ? 12 : 23), 104 * (1 - sl), 1, col);
+      /* 圖框 */
+      R(bx - 2, by - 2, bw + 4, bh + 4, '#000'); R(bx - 1, by - 1, bw + 2, bh + 2, gold ? '#8a6a20' : '#3f6fa8'); R(bx, by, bw, bh, '#0a0c14');
+      x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip();
+      for (let gy = by + 8; gy < by + bh; gy += 12) for (let gx = bx + 6; gx < bx + bw; gx += 12) R(gx, gy, 1, 1, '#161a26');
+      const cxm = bx + bw / 2, RED = '#ec5148', GRN = '#2aa66d';
+      /* 一小段 K 線：f(i) 給收盤（0~1，越大越高），畫前 upto 根 */
+      const chart = (x0, y0, w, h, n, upto, f) => { const st = w / n, cw = Math.max(2, Math.floor(st * .62)); for (let i = 0; i < Math.min(n, upto); i++){ const o = f(i - 1), c = f(i), up = c >= o, Y = v => y0 + h - Math.max(0, Math.min(1, v)) * h, wk = h * .04 * (1 + (i * 7) % 3); x.fillStyle = up ? RED : GRN; x.fillRect(Math.round(x0 + i * st + cw / 2), Math.round(Y(Math.max(o, c)) - wk), 1, Math.round(Math.abs(Y(o) - Y(c)) + wk * 2)); x.fillRect(Math.round(x0 + i * st), Math.round(Y(Math.max(o, c))), cw, Math.max(1, Math.round(Math.abs(Y(o) - Y(c))))); } return i => ({x: x0 + i * st + cw / 2, y: y0 + h - Math.max(0, Math.min(1, f(i))) * h}); };
+      const tag = (s2, cx2, y, c, big) => { x.font = (big ? 16 : 11) + 'px ' + S3_FONT; const w = Math.ceil(x.measureText(s2).width) + 8, hh = big ? 20 : 14; R(cx2 - w / 2 - 1, y - hh / 2 - 1, w + 2, hh + 2, '#000'); R(cx2 - w / 2, y - hh / 2, w, hh, c); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s2, Math.round(cx2), Math.round(y) + 1); x.textAlign = 'left'; };
+      const sgn2 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+      if (idx === 0){
+        /* 股感對決：兩個人打同一檔，K 線跑、報酬率跳，最後錢飛到贏的那邊 */
+        const sz = Math.min(bh * .62, 84), fy = by + bh - 6, lx = bx + sz * .5, rx = bx + bw - sz * .5;
+        av('dA', () => PX.avatar(PX.dress(24, 0, 3, 0, 1), {face: 'happy', arm: k > .8 ? 'up' : 'n'}), lx, fy - (k > .8 ? Math.abs(Math.sin(ts * 12)) * 3 : 0), sz, false);
+        av('dB', () => PX.avatar(PX.dress(33, 2, 7, 0, 0), {face: 'n'}), rx, fy, sz, true, k > .8 ? .6 : 1);
+        const f = i => .3 + i * .028 + S3.px(i * 1.7 + 3) * .16, cx0 = bx + sz * .95, cw0 = bw - sz * 1.9;
+        chart(cx0, by + ct, cw0, bh - ct - cb, 20, Math.floor(k * 1.25 * 20) + 1, f);
+        txt('剩 ' + Math.max(0, Math.round(60 * (1 - Math.min(1, k * 1.25)))) + ' 秒', cxm, by + 14, 11, '#f4ecd9');
+        const ra = 18.6 * Math.min(1, k * 1.25), rb = -6.2 * Math.min(1, k * 1.25);
+        txt(sgn2(ra), lx, fy - sz - 2, 13, '#ff8a7a'); txt(sgn2(rb), rx, fy - sz - 2, 13, '#7fe0a8');
+        if (k > .8){ for (let q = 0; q < 7; q++){ const p = ((k - .8) / .2 * 1.3 - q * .08); if (p > 0 && p < 1){ const px2 = rx + (lx - rx) * p, py2 = fy - sz * .5 - Math.sin(p * Math.PI) * bh * .22; R(px2 - 2, py2 - 2, 5, 5, '#000'); R(px2 - 1, py2 - 1, 3, 3, '#ffd978'); } } tag('拿走 10%', cxm, by + bh * .5, '#c8302a', true); }
+      } else if (idx === 1){
+        /* 擂台：聚光燈掃、台下觀眾跳、籌碼一顆一顆飛去押 A 或 B */
+        const ry = by + bh * .56, rw = Math.min(bw * .66, 190), sz = Math.min(bh * .5, 76);
+        for (let q = 0; q < 2; q++){ const sx = q ? bx + bw - 14 : bx + 14, tx = cxm + (q ? 1 : -1) * rw * .25 + Math.sin(ts * 2.2 + q * 2) * rw * .25; x.globalAlpha = .13; x.fillStyle = q ? '#7fe0ff' : '#ffd978'; x.beginPath(); x.moveTo(sx, by); x.lineTo(tx - 22, ry + 6); x.lineTo(tx + 22, ry + 6); x.closePath(); x.fill(); x.globalAlpha = 1; }
+        R(cxm - rw / 2 - 1, ry - 1, rw + 2, bh * .17 + 2, '#000'); R(cxm - rw / 2, ry, rw, bh * .1, '#b82c33'); R(cxm - rw / 2, ry, rw, 1, '#e9685e'); R(cxm - rw / 2, ry + bh * .1, rw, bh * .07, '#5a1418');
+        [cxm - rw / 2, cxm + rw / 2 - 2].forEach(px2 => { R(px2, ry - 16, 2, 16, '#c9962a'); }); [ry - 14, ry - 10, ry - 6].forEach((yy, q) => R(cxm - rw / 2 + 2, yy, rw - 4, 1, ['#f4f1ea', '#ec5148', '#5aa9e6'][q]));
+        av('aA', () => PX.avatar(PX.dress(24, 0, 3, 0, 1), {face: 'happy', arm: 'up'}), cxm - rw * .22, ry + 5 - (Math.floor(ts * 5) % 2), sz, false);
+        av('aB', () => PX.avatar(PX.dress(33, 2, 7, 0, 0), {face: 'happy', arm: 'up'}), cxm + rw * .22, ry + 5 - (Math.floor(ts * 5 + 1) % 2), sz, true);
+        let na = 0, nb = 0;
+        for (let q = 0; q < 10; q++){ const toA = q % 3 !== 1, p = (k - .12 - q * .07) / .16, hx2 = bx + 16 + q * (bw - 32) / 9, hy2 = by + bh - 9 - (Math.floor(ts * 6 + q) % 2) * 2, gx = toA ? bx + 30 : bx + bw - 30, gy2 = by + 34; if (p >= 1){ if (toA) na++; else nb++; } else if (p > 0){ const px2 = hx2 + (gx - hx2) * p, py2 = hy2 + (gy2 - hy2) * p - Math.sin(p * Math.PI) * 18; R(px2 - 2, py2 - 2, 5, 5, '#000'); R(px2 - 1, py2 - 1, 3, 3, toA ? '#f0b429' : '#5ad1ff'); } R(hx2 - 4, hy2 - 3, 8, 12, '#000'); R(hx2 - 3, hy2 - 2, 6, 6, ['#f6d2a8', '#d9a77a', '#e8c29a'][q % 3]); R(hx2 - 4, hy2 + 4, 8, 6, ['#3a5a8a', '#6b4527', '#4a4a52', '#7a2f2f'][q % 4]); }
+        tag('押 A　' + na + ' 人', bx + 40, by + 14, '#a8791a'); tag('押 B　' + nb + ' 人', bx + bw - 40, by + 14, '#1f6f9a');
+        if (k > .86) tag('押中 ×2', cxm, by + bh * .3, '#c8302a', true);
+      } else if (idx === 2){
+        /* 觀戰變即時：K 線一根一根跑，對方一出手就跳字 */
+        const n = 30, upto = Math.floor(k * 1.15 * n) + 1, f = i => .32 + S3.px(i * 1.3 + 11) * .2 + (i > 8 ? (Math.min(i, 21) - 8) * .033 : 0) - (i > 21 ? (i - 21) * .02 : 0);
+        const P = chart(bx + 10, by + ct, bw - 20, bh - ct - cb + 10, n, upto, f);
+        if (Math.floor(ts * 3) % 2) R(bx + 9, by + 8, 5, 5, '#ec5148'); txt('觀戰中', bx + 18, by + 11, 11, '#f4ecd9', 'left');
+        if (upto > 8){ const q = P(8), nw = upto - 8 < 4; R(q.x - 1, by + ct - 4, 3, bh - ct - 6, 'rgba(236,81,72,.25)'); tag('買！', q.x, q.y + 16, RED, nw); }
+        if (upto > 21){ const q = P(21), nw = upto - 21 < 4; R(q.x - 1, by + ct - 4, 3, bh - ct - 6, 'rgba(42,166,109,.25)'); tag('賣！', q.x, q.y - 16, GRN, nw); }
+        if (upto > 8){ const roi = (f(Math.min(upto - 1, 21)) - f(8)) * 62; txt('這筆 ' + sgn2(roi), bx + bw - 10, by + 11, 12, roi >= 0 ? '#ff8a7a' : '#7fe0a8', 'right'); }
+        const cur = P(Math.min(n - 1, upto - 1)); if (upto <= n && Math.floor(ts * 8) % 2) R(cur.x + 5, cur.y - 1, 3, 3, '#fff');
+      } else if (idx === 3){
+        /* 題庫加料：左邊一路往下崩的空方盤，右邊一口氣噴出去的大爆發 */
+        const hw = bw / 2 - 8, n = 14, upto = Math.floor(k * 1.3 * n) + 1;
+        chart(bx + 6, by + ct, hw, bh - ct - cb, n, upto, i => .88 - i * .055 + S3.px(i * 2.1) * .07);
+        chart(cxm + 2, by + ct, hw, bh - ct - cb, n, upto, i => .12 + (i < 5 ? i * .012 : (i - 5) * (i - 5) * .011 + .06) + S3.px(i * 2.3 + 5) * .03);
+        R(cxm - 1, by + 6, 1, bh - 12, '#2a3044');
+        txt('空方盤', bx + 6 + hw / 2, by + 14, 13, '#7fe0a8'); txt('大爆發', cxm + 2 + hw / 2, by + 14, 13, '#ff8a7a');
+        const c1 = Math.round(40 * ease(k * 1.3)), c2 = Math.round(15 * ease(k * 1.3));
+        txt('＋' + c1 + ' 題', bx + 6 + hw / 2, by + bh - (land ? 8 : 16), land ? 11 : 16, '#f4ecd9'); txt('＋' + c2 + ' 題', cxm + 2 + hw / 2, by + bh - (land ? 8 : 16), land ? 11 : 16, '#f4ecd9');
+        if (k > .55) for (let q = 0; q < 8; q++){ const a2 = q * .8 + ts * 3, r2 = 6 + ((ts * 40 + q * 9) % 22); R(bx + bw - 26 + Math.cos(a2) * r2, by + 44 + Math.sin(a2) * r2, 2, 2, q % 2 ? '#ffd978' : '#ff8a7a'); }
+      } else if (idx === 4){
+        /* 英雄昇華：走上地板 → 光柱 → 整個人浮起來、換成金裝、轉數 +1 */
+        const py2 = by + bh - 12, sz = Math.min(bh * .56, 68), walk = ease(k / .3), up = ease((k - .38) / .35), goldOn = k > .58;
+        R(cxm - 47, py2 - 13, 94, 22, '#000'); R(cxm - 46, py2 - 12, 92, 20, '#1a1630'); R(cxm - 46, py2 - 12, 92, 1, '#c9962a'); R(cxm - 46, py2 + 7, 92, 1, '#c9962a'); R(cxm - 43, py2 - 9, 86, 14, goldOn ? '#5a4a18' : '#231d44');
+        txt('英雄昇華', cxm, py2 - 2, 10, '#ffd978');
+        if (k > .34){ const bwid = 10 + 34 * up; x.globalAlpha = .35 + .15 * Math.sin(ts * 14); R(cxm - bwid / 2, by, bwid, py2 - 12 - by, goldOn ? '#ffd978' : '#c9bfff'); x.globalAlpha = .7; R(cxm - bwid / 6, by, bwid / 3, py2 - 12 - by, '#fff'); x.globalAlpha = 1; for (let q = 0; q < 12; q++){ const pt = ((ts * .9 + q * .13) % 1); R(cxm - bwid / 2 + ((q * 37) % Math.max(4, bwid)), py2 - 14 - pt * (bh - 30), 2, 2, q % 2 ? '#fff1b8' : '#ffd978'); } }
+        const ax = bx + 26 + (cxm - bx - 26) * walk, ay = py2 - 8 - up * bh * .2;
+        if (goldOn) av('hG', () => PX.avatar(PX.dress(33, 3, 3, 0, 0), {face: 'happy', arm: 'up'}), ax, ay, sz, false);
+        else av('hP' + (Math.floor(ts * 8) % 2), () => PX.avatar(PX.dress(4, 0, 3, 0, 0), {face: 'n', f: Math.floor(ts * 8) % 2 ? 1 : 3}), ax, ay - (walk < 1 ? Math.floor(ts * 8) % 2 : 0), sz, false);
+        if (k > .58 && k < .7){ x.globalAlpha = 1 - (k - .58) / .12; R(bx, by, bw, bh, '#fff'); x.globalAlpha = 1; }
+        tag(goldOn ? '二轉' : '一轉', ax, ay - sz - 4, goldOn ? '#7a4fd0' : '#2f7fa8', goldOn && k < .78);
+        if (goldOn) for (let q = 0; q < 14; q++){ const a2 = q / 14 * Math.PI * 2 + ts * 2, r2 = 26 + 10 * Math.sin(ts * 5 + q); R(ax + Math.cos(a2) * r2, ay - sz * .45 + Math.sin(a2) * r2 * .45, 2, 2, q % 2 ? '#ffd978' : '#fff'); }
+      } else {
+        /* 開盤時間：時鐘的針快轉到晚上十點，數字亮起來 */
+        const land2 = bw > bh * 1.5, r2 = Math.min(bh * (land2 ? .36 : .27), 46), ccx = land2 ? bx + bw * .27 : cxm, ccy = land2 ? by + bh * .5 : by + r2 + 14, e2 = ease(k / .55), hrs = 14 + 8 * e2;
+        for (let q = 0; q < 72; q++){ const a2 = q / 72 * Math.PI * 2; R(ccx + Math.cos(a2) * r2 - 1, ccy + Math.sin(a2) * r2 - 1, 3, 3, '#c9962a'); }
+        for (let q = 0; q < 12; q++){ const a2 = q / 12 * Math.PI * 2; R(ccx + Math.sin(a2) * (r2 - 6) - 1, ccy - Math.cos(a2) * (r2 - 6) - 1, 2, 2, q % 3 ? '#6a6456' : '#f4ecd9'); }
+        const hand = (a2, len, c, w) => { for (let q = 0; q <= len; q += 1) R(ccx + Math.sin(a2) * q - w / 2, ccy - Math.cos(a2) * q - w / 2, w, w, c); };
+        hand((hrs % 12) / 12 * Math.PI * 2, r2 * .5, '#f4ecd9', 3); hand((hrs % 1) * Math.PI * 2, r2 * .78, '#ffd978', 2); R(ccx - 2, ccy - 2, 4, 4, '#ec5148');
+        const on = k > .55, dcx = land2 ? bx + bw * .68 : cxm, dy = land2 ? by + bh * .42 : ccy + r2 + (bh - (r2 * 2 + 14)) * .36;
+        txt('22' + (Math.floor(ts * 2.2) % 2 || !on ? ':' : ' ') + '00', dcx, dy, land2 ? 26 : 30, on ? '#ffd978' : '#3a3326');
+        txt('～ 01:00', dcx, dy + (land2 ? 22 : 28), land2 ? 13 : 15, on ? '#f4ecd9' : '#3a3326');
+        if (on){ const mx = bx + bw - 26, my = by + 22; for (let yy = -8; yy <= 8; yy++){ const w2 = Math.round(Math.sqrt(64 - yy * yy)); R(mx - w2, my + yy, w2 * 2, 1, '#fff1b8'); R(mx - w2 + 5, my + yy - 3, w2 * 2 - 3, 1, '#0a0c14'); } for (let q = 0; q < 5; q++) if (Math.floor(ts * 3 + q) % 3) R(bx + 14 + q * 23 % (bw - 60), by + 12 + (q * 17) % 26, 1, 1, '#fff'); if (k > .78) txt('Z z z', bx + 30, by + bh - 14, 11, '#9fd0ff'); }
+        if (k > .55 && k < .64){ x.globalAlpha = (1 - (k - .55) / .09) * .5; R(bx, by, bw, bh, '#ffd978'); x.globalAlpha = 1; }
+      }
+      x.restore();
+      /* 說明兩行 */
+      const a1 = ease((ft - .22) / .25), a2 = ease((ft - .5) / .25);
+      x.globalAlpha = a1; txt(F[1], W / 2, subY + (1 - a1) * 6, ts2, '#f4ecd9'); x.globalAlpha = a2; txt(F[2], W / 2, subY + (land ? 13 : 24) + (1 - a2) * 6, ts2 + (land ? 0 : 1), col); x.globalAlpha = 1;
+      /* 換卡：閃一下 */
+      if (ft < .12){ x.globalAlpha = (1 - ft / .12) * .55; R(0, 0, W, VH, '#fff'); x.globalAlpha = 1; }
+    } else if (ph === 4){
+      /* ---------- 收尾：幾點開盤 → 最後一下重拍出標題 ---------- */
+      const txt = (s2, cx2, y, size, c) => { x.font = size + 'px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; [[2, 2], [-1, 0], [1, 0], [0, -1], [0, 3]].forEach(o => x.fillText(s2, Math.round(cx2) + o[0], Math.round(y) + o[1])); x.fillStyle = c; x.fillText(s2, Math.round(cx2), Math.round(y)); x.textAlign = 'left'; };
+      const logo = t >= S3.TL, l2 = t - S3.TL, land = VH < 320, bt = ((t - S3.TF) % S3.BEAT) / S3.BEAT, pulse = 1 + .07 * Math.max(0, 1 - bt / .35);
+      const sh = logo && l2 < .6 ? 4 * (1 - l2 / .6) : 0; if (sh) x.translate(Math.round((Math.random() - .5) * 2 * sh), Math.round((Math.random() - .5) * 2 * sh));
+      S3.wall(x, W, VH, now, ['rgba(236,81,72,.34)', 'rgba(90,20,24,.2)'], W / 2, VH * .42, '#ffb0a6');
+      x.globalAlpha = logo ? .5 : .42; R(-8, -8, W + 16, VH + 16, '#05060c'); x.globalAlpha = 1;
+      const u3 = u * (land ? .42 : .5), t3 = Math.round(VH * (land ? .5 : .62));
+      S3.person(x, W * .17, t3, u3, 1, 'c', '#e9b23a', {turn: 1, eye: true, t: ts, aura: 1});
+      S3.person(x, W * .83, t3, u3, -1, 'k', '#5aa9ff', {turn: 1, eye: true, t: ts, aura: 1});
+      if (!logo){
+        const e3 = ease(lt / .3), cy3 = VH * (land ? .34 : .3);
+        x.globalAlpha = e3; txt(S3.tonight() ? '今晚' : '每天', W / 2, cy3 - (land ? 26 : 44), land ? 16 : 22, '#f4ecd9');
+        x.save(); x.translate(W / 2, cy3); x.scale(pulse, pulse); txt('22:00', 0, 0, land ? 40 : 60, '#ffd978'); x.restore();
+        txt(S3.tonight() ? '開　打' : '開　盤', W / 2, cy3 + (land ? 30 : 50), land ? 18 : 26, '#ff8a7a'); x.globalAlpha = 1;
+        if (lt < .12){ x.globalAlpha = (1 - lt / .12) * .55; R(0, 0, W, VH, '#fff'); x.globalAlpha = 1; }
+      } else {
+        const kk = Math.min(1, l2 / .16), sc = 3 - 2 * kk, cy3 = VH * (land ? .32 : .28);
+        if (l2 < .7){ const rk = l2 / .7; x.globalAlpha = (1 - rk) * .8; const rr = 20 + rk * 190; for (let q = 0; q < 72; q++){ const a2 = q / 72 * Math.PI * 2; R(W / 2 + Math.cos(a2) * rr, cy3 + Math.sin(a2) * rr * .5, 2, 2, q % 2 ? '#fff1b8' : '#ffd978'); } x.globalAlpha = 1; }
+        if (!land) try { let pc = S3.spr.pine; if (!pc) pc = S3.spr.pine = PX.pineArt(40, 56, true); const ps = land ? 30 : 44, bob = Math.round(Math.sin(ts * 3) * 2); x.globalAlpha = kk; x.drawImage(pc, Math.round(W / 2 - ps / 2), Math.round(cy3 - (land ? 46 : 78) + bob - ps * .7), ps, Math.round(ps * 1.4)); x.globalAlpha = 1; } catch (_) {}
+        x.save(); x.translate(W / 2, cy3); x.scale(sc, sc); x.globalAlpha = kk; txt('台股倖存者', 0, 0, land ? 34 : 46, Math.floor(now / 140) % 2 ? '#ffd978' : '#fff1b8'); x.restore(); x.globalAlpha = 1;
+        const a3 = ease((l2 - .35) / .35); x.globalAlpha = a3; R(W / 2 - 70 * a3, cy3 + (land ? 22 : 32), 140 * a3, 1, '#ffd978');
+        txt('第三季　股感對決', W / 2, cy3 + (land ? 36 : 50), land ? 14 : 18, '#f4ecd9');
+        const a4 = ease((l2 - .8) / .4); x.globalAlpha = a4; txt((S3.tonight() ? '今晚' : '每天') + ' 22:00 ' + (S3.tonight() ? '開打' : '開盤'), W / 2, cy3 + (land ? 54 : 78), land ? 12 : 14, '#ff8a7a');
+        txt('w-game.github.io/trade', W / 2, cy3 + (land ? 70 : 104), land ? 10 : 13, '#c9bfa6'); x.globalAlpha = 1;
+        if (l2 < .16){ x.globalAlpha = 1 - l2 / .16; R(-8, -8, W + 16, VH + 16, '#fff'); x.globalAlpha = 1; }
+        for (let q = 0; q < 26; q++){ const age = (l2 * (1 + (q % 4) * .3) + q * .13) % 1.6, a2 = q * 2.39, v = 60 + (q * 37) % 120, sx = W / 2 + Math.cos(a2) * v * age, sy = cy3 + Math.sin(a2) * v * age * .7 + 50 * age * age; x.globalAlpha = Math.max(0, 1 - age / 1.6) * (l2 < 2.4 ? 1 : 0); R(sx, sy, q % 3 ? 1 : 2, q % 3 ? 1 : 2, q % 2 ? '#ffd978' : '#ff8a7a'); }
+        x.globalAlpha = 1;
+      }
     }
     x.restore();
     /* 電影黑邊 */
     const bar = Math.round(VH * .07); R(0, 0, W, bar, '#000'); R(0, VH - bar, W, bar, '#000');
+    /* 最後淡出 */
+    if (t > 28.6){ x.globalAlpha = Math.min(1, (t - 28.6) / 1.2); R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
     if (S3.shown){ x.globalAlpha = .68; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
   }
 };
 S3$('s3Skip').onclick = () => S3.box();
 S3$('s3Go').onclick = () => S3.close();
-S3$('s3Cv').addEventListener('click', () => { if (S3.shown) return; const t = (performance.now() - S3.t0) / 1000, nx = t < S3.T1 - .3 ? S3.T1 - .3 : t < S3.T2 - .3 ? S3.T2 - .3 : t < S3.T2 + 3.3 ? S3.T2 + 3.3 : t; S3.t0 -= (nx - t) * 1000; });
+S3$('s3Cv').addEventListener('click', () => S3.skip());
 
 /* =====================================================================
    股感對決
