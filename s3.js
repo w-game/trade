@@ -42,7 +42,7 @@ const S3 = {
     ['英雄昇華', '名人堂左邊的地板，身價到了踩上去就轉生'],
     ['開盤時間', '每天 22:00～01:00，其他時間休息']
   ],
-  raf: 0, t0: 0, sil: {}, shown: false, beep: {},
+  raf: 0, t0: 0, shown: false, beep: {},
   /* 開盤後第一次進來播一次；新玩家先看開場動畫，不用看改版畫面 */
   maybe(force){
     if (!force){
@@ -70,42 +70,74 @@ const S3 = {
   close(){
     cancelAnimationFrame(S3.raf); S3$('s3').hidden = true; if (!S3.preview) store.set('s3_seen', 1);
   },
-  /* 背影剪影：角色的背面圖塗黑，邊緣留一圈冷色的光 */
-  figure(k, d){
-    if (S3.sil[k]) return S3.sil[k];
-    const src = PX.avatar(d, {back: true}), mk = col => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; };
-    return (S3.sil[k] = {dark: mk('#07080f'), rim: mk(k === 'L' ? '#c9962a' : '#3f7fd0')});
+  /* 背影：專門為這個畫面畫的大人像（不是把小角色放大）。
+     從背後看，頭微微轉向 dir 那一側，露出一點側臉和一隻眼睛；背後是一整面發光的 K 線牆，所以輪廓有一圈光。
+     kind 'c'＝挑戰者（亂髮、連帽衣）  'k'＝王者（皇冠、立領西裝）。座標單位 u，原點在頭頂正中間。 */
+  person(x, cx, top, u, dir, kind, rim, glow){
+    const cell = Math.max(1, Math.round(u)), sn = v => Math.round(v / cell) * cell;
+    const R = (a, b, w, h, c) => { x.fillStyle = c; const X0 = dir > 0 ? cx + a * u : cx - (a + w) * u; x.fillRect(sn(X0), sn(top + b * u), Math.max(cell, sn(w * u)), Math.max(cell, sn(h * u))); };
+    const E = (ex, ey, rx, ry, c) => { const st = cell / u; for (let yy = -ry; yy < ry; yy += st){ const w = rx * Math.sqrt(Math.max(0, 1 - (yy + st / 2) * (yy + st / 2) / (ry * ry))); if (w > .3) R(ex - w, ey + yy, w * 2, st, c); } };
+    const shape = (g, cb, ch) => {
+      /* 身體：肩膀一路到畫面外 */
+      if (kind === 'k'){ E(0, 54, 39 + g, 10 + g, cb); R(-39 - g, 54, 78 + g * 2, 600, cb); R(-15 - g, 33 - g, 11 + g, 22, cb); R(4, 33 - g, 11 + g, 22, cb); }
+      else { E(0, 58, 35 + g, 18 + g, cb); R(-35 - g, 58, 70 + g * 2, 600, cb); E(0, 43, 20 + g, 10 + g, cb); }
+      R(-7 - g, 26, 14 + g * 2, 16, cb);
+      /* 頭 */
+      E(0, 16, 14.5 + g, 16.5 + g, ch); R(13, 15 - g, 3.5 + g, 5 + g * 2, ch);
+      if (kind === 'k'){ R(-11 - g, -3 - g, 22 + g * 2, 5 + g, ch); [[-11, -9, 4, 7], [-2, -13, 4, 11], [7, -9, 4, 7]].forEach(q => R(q[0] - g, q[1] - g, q[2] + g * 2, q[3] + g, ch)); }
+      else [[-13, -3, 5, 7], [-6, -7, 5, 9], [1, -5, 5, 8], [8, -2, 4, 6], [-17, 6, 4, 8], [-16, 16, 3, 7]].forEach(q => R(q[0] - g, q[1] - g, q[2] + g * 2, q[3] + g, ch));
+    };
+    /* 輪廓光（比本體大一圈）→ 本體 */
+    x.globalAlpha = .9; shape(1.4, rim, rim); x.globalAlpha = 1;
+    const body = kind === 'k' ? '#0d1122' : '#17130c', hair = kind === 'k' ? '#0a0c18' : '#0e0b07';
+    shape(0, body, hair);
+    /* 側臉：一點點皮膚、耳朵、鼻子；上面被頭髮蓋住 */
+    const skin = kind === 'k' ? '#3d4a66' : '#6b4f34', skinD = kind === 'k' ? '#2a3550' : '#4a3622';
+    E(7.5, 18.5, 7, 10.5, skin); R(13, 16, 3, 4, skin); R(-1, 1, 16, 9.5, hair); R(1.5, 16, 3, 6, skinD); R(2.5, 17.5, 1, 3, skin);
+    R(8, 26, 6, 1.5, skinD);
+    if (kind === 'k'){ R(-11, -3, 22, 5, '#3a2f10'); [[-11, -9, 4, 7], [-2, -13, 4, 11], [7, -9, 4, 7]].forEach(q => R(q[0], q[1], q[2], q[3], '#3a2f10')); R(-11, 0, 22, 1.5, '#6a5418'); [[-9.5, -9], [-.5, -13], [8.5, -9]].forEach(q => R(q[0], q[1], 1.5, 1.5, '#8a7020')); }
+    /* 眼睛 */
+    R(9, 15, 3.5, 2, glow ? '#ffffff' : '#05060a');
+    /* 衣服的線條：手臂、領子、帽子，讓人看得出是背影 */
+    const ln = kind === 'k' ? 'rgba(120,150,220,.22)' : 'rgba(230,180,90,.2)';
+    R(kind === 'k' ? -27 : -24, 70, 1.5, 600, ln); R(kind === 'k' ? 25.5 : 22.5, 70, 1.5, 600, ln); R(-.75, 52, 1.5, 600, 'rgba(0,0,0,.35)');
+    if (kind === 'k'){ R(-15, 33, 1.5, 22, ln); R(13.5, 33, 1.5, 22, ln); R(-37, 55, 74, 1.5, ln); }
+    else { for (let k = 0; k < 9; k++) R(-18 + k * 4, 49 + Math.abs(k - 4) * .9, 3, 1.5, ln); R(-33, 62, 66, 1.5, 'rgba(0,0,0,.3)'); }
+    /* 朝光那一側的亮邊 */
+    R(15.5, 12, 1.5, 9, rim); R(kind === 'k' ? 38 : 34, 62, 2, 600, rim);
+    return {gx: cx + dir * 10.75 * u, gy: top + 16 * u};
+  },
+  /* 背景：一整面發光的 K 線牆 */
+  wall(x, W, VH, now, col, fx, fy){
+    const g = x.createRadialGradient(fx, fy, 4, fx, fy, Math.max(W, VH) * .75);
+    g.addColorStop(0, col[0]); g.addColorStop(.45, col[1]); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = '#04050a'; x.fillRect(-6, -6, W + 12, VH + 12); x.fillStyle = g; x.fillRect(-6, -6, W + 12, VH + 12);
+    let p = VH * .42, seed = 7; const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647, sh = Math.floor(now / 500);
+    for (let k = 0; k < 30; k++){
+      const o = p, d = (rnd() - .47) * VH * .07; p = Math.max(VH * .14, Math.min(VH * .62, p + d));
+      const up = p < o, hi = Math.min(o, p) - rnd() * 10, lo = Math.max(o, p) + rnd() * 10, cxk = 6 + k * 10.6;
+      x.globalAlpha = k === (sh % 30) ? .5 : .2; x.fillStyle = up ? '#ec5148' : '#2aa66d';
+      x.fillRect(Math.round(cxk + 3), Math.round(hi), 1, Math.round(lo - hi)); x.fillRect(Math.round(cxk), Math.round(Math.min(o, p)), 7, Math.max(2, Math.round(Math.abs(p - o))));
+    }
+    x.globalAlpha = .07; x.fillStyle = '#fff'; for (let y = 0; y < VH; y += 3) x.fillRect(0, y, W, 1);
+    x.globalAlpha = 1;
   },
   once(k, fn){ if (!S3.beep[k]){ S3.beep[k] = 1; try { fn(); } catch (_) {} } },
   frame(now){
     if (S3$('s3').hidden) return;
     S3.raf = requestAnimationFrame(S3.frame);
-    const cv = S3$('s3Cv'), cw = cv.clientWidth || 320, ch = cv.clientHeight || 180, W = 320, VH = Math.max(180, Math.min(640, Math.round(W * ch / cw)));
+    const cv = S3$('s3Cv'), cw = cv.clientWidth || 320, ch = cv.clientHeight || 180, W = 320, VH = Math.max(180, Math.min(760, Math.round(W * ch / cw)));
     if (cv.width !== W * 2 || cv.height !== VH * 2){ cv.width = W * 2; cv.height = VH * 2; }
     const x = cv.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false;
-    const t = (now - S3.t0) / 1000, ph = t < 2.9 ? 0 : t < 5.8 ? 1 : 2, lt = t - [0, 2.9, 5.8][ph];
+    const t = (now - S3.t0) / 1000, ph = t < 3.1 ? 0 : t < 6.2 ? 1 : 2, lt = t - [0, 3.1, 6.2][ph];
     const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); };
-    /* 我方：自己現在的造型；對面：戴著黑天鵝翅膀的高手 */
-    let dL, dR;
-    try { const L = myLook(); dL = PX.dress(L.stage, L.gold, L.av, L.lb, L.sw); } catch (_) { dL = PX.dress(0, 0, 0, 0, 0); }
-    dR = PX.dress(PX.STAGES.length - 1, 2, 7, 0, 1);
-    const fl = S3.figure('L', dL), fr = S3.figure('R', dR);
-    /* 抖動（第三幕） */
     const shake = ph === 2 && lt > .45 && lt < 1.2 ? 3 * (1 - (lt - .45) / .75) : 0;
     x.save(); if (shake) x.translate(Math.round((Math.random() - .5) * 2 * shake), Math.round((Math.random() - .5) * 2 * shake));
-    /* 背景：夜色＋遠方的盤面燈 */
-    const bg = x.createLinearGradient(0, 0, 0, VH); bg.addColorStop(0, '#03040a'); bg.addColorStop(.7, ph === 1 ? '#0a1426' : ph === 0 ? '#1a1208' : '#170a0c'); bg.addColorStop(1, '#000'); x.fillStyle = bg; x.fillRect(-4, -4, W + 8, VH + 8);
-    for (let k = 0; k < 46; k++){ const sx = (k * 73 + 11) % W, sy = (k * 131 + 7) % Math.round(VH * .7); if ((Math.floor(now / 400) + k) % 5) R(sx, sy, 1, 1, k % 3 ? '#2a3350' : '#4a4a66'); }
-    const fig = (f, cx, by, S, flip) => {
-      x.save(); x.translate(Math.round(cx), Math.round(by)); if (flip) x.scale(-1, 1);
-      x.drawImage(f.rim, -S / 2 - 1.5, -S, S, S); x.drawImage(f.rim, -S / 2, -S - 1.5, S, S);
-      x.drawImage(f.dark, -S / 2, -S, S, S); x.restore();
-    };
     /* 眼睛的精光：十字星芒＋一道橫掃的光 */
     const glint = (gx, gy, k, col) => {
       if (k <= 0 || k >= 1) return;
-      const a = Math.sin(k * Math.PI), len = 10 + 110 * a; gx = Math.round(gx); gy = Math.round(gy);
-      x.globalAlpha = a * .16; x.fillStyle = col; x.fillRect(0, 0, W, VH);
+      const a = Math.sin(k * Math.PI), len = 10 + 120 * a; gx = Math.round(gx); gy = Math.round(gy);
+      x.globalAlpha = a * .18; x.fillStyle = col; x.fillRect(0, 0, W, VH);
       x.globalAlpha = a * .45; x.fillRect(Math.round(gx - len), gy - 3, Math.round(len * 2), 7); x.fillRect(gx - 3, Math.round(gy - len * .5), 7, Math.round(len));
       x.globalAlpha = a; x.fillRect(Math.round(gx - len), gy - 1, Math.round(len * 2), 3); x.fillRect(gx - 1, Math.round(gy - len * .5), 3, Math.round(len));
       x.fillStyle = '#fff'; x.fillRect(Math.round(gx - len * .6), gy, Math.round(len * 1.2), 1); x.fillRect(gx, Math.round(gy - len * .3), 1, Math.round(len * .6));
@@ -113,20 +145,27 @@ const S3 = {
       x.fillRect(gx - 5, gy - 5, 11, 11); x.globalAlpha = a * .6; x.fillStyle = col; x.fillRect(gx - 9, gy - 9, 19, 19);
       x.globalAlpha = 1;
     };
-    /* 角色只佔圖的中間一小塊，所以圖要放很大：頭頂大概在畫面四成高的地方，腰以下出鏡 */
-    const S = Math.min(VH * 1.3, 560), top = Math.round(VH * .34 - S * .15);
+    /* 人像大小：肩膀大概佔畫面寬度的六成；橫式螢幕就看高度 */
+    const u = Math.max(1, Math.min(W * .62 / 76, VH * .62 / 60)), top = Math.round(VH * .34);
+    const GOLD = ['rgba(240,180,41,.42)', 'rgba(120,80,20,.2)'], BLUE = ['rgba(90,170,255,.42)', 'rgba(30,60,130,.22)'];
     if (ph === 0){
-      const cx = 104 + lt * 5; fig(fl, cx, top + S, S, false);
-      glint(cx + S * .13, top + S * .4, (lt - 1.1) / .8, '#ffd978');
-      if (lt > 1.1) S3.once('g0', () => { SFX.tone(1568, 0, .5, 'sine', .05, 3136); SFX.tone(2093, .05, .4, 'square', .012); });
+      const cx = W * .4 + lt * 3, on = lt > 1.15 && lt < 2.6;
+      S3.wall(x, W, VH, now, GOLD, cx + 30 * u, top + 10 * u);
+      const g = S3.person(x, cx, top, u, 1, 'c', '#e9b23a', on);
+      glint(g.gx, g.gy, (lt - 1.15) / .85, '#ffd978');
+      if (lt > 1.15) S3.once('g0', () => { SFX.tone(1568, 0, .5, 'sine', .05, 3136); SFX.tone(2093, .05, .4, 'square', .012); });
     } else if (ph === 1){
-      const cx = W - 104 - lt * 5; fig(fr, cx, top + S, S, true);
-      glint(cx - S * .13, top + S * .4, (lt - 1.1) / .8, '#7fe0ff');
+      const cx = W * .6 - lt * 3, on = lt > 1.15 && lt < 2.6;
+      S3.wall(x, W, VH, now, BLUE, cx - 30 * u, top + 10 * u);
+      const g = S3.person(x, cx, top, u, -1, 'k', '#5aa9ff', on);
+      glint(g.gx, g.gy, (lt - 1.15) / .85, '#7fe0ff');
       if (lt < .1){ x.globalAlpha = 1 - lt / .1; R(0, 0, W, VH, '#fff'); x.globalAlpha = 1; }
-      if (lt > 1.1) S3.once('g1', () => { SFX.tone(1319, 0, .5, 'sine', .05, 2637); SFX.tone(1760, .05, .4, 'square', .012); });
+      if (lt > 1.15) S3.once('g1', () => { SFX.tone(1319, 0, .5, 'sine', .05, 2637); SFX.tone(1760, .05, .4, 'square', .012); });
     } else {
-      const s2 = S * .62, in0 = Math.min(1, lt / .4), e = 1 - Math.pow(1 - in0, 3), t2 = Math.round(VH * .56 - s2 * .15);
-      fig(fl, -60 + e * 122, t2 + s2, s2, false); fig(fr, W + 60 - e * 122, t2 + s2, s2, true);
+      const u2 = u * .6, in0 = Math.min(1, lt / .4), e = 1 - Math.pow(1 - in0, 3), t2 = Math.round(VH * .52);
+      S3.wall(x, W, VH, now, ['rgba(236,81,72,.34)', 'rgba(90,20,24,.22)'], W / 2, VH * .4);
+      S3.person(x, -70 + e * (70 + W * .22), t2, u2, 1, 'c', '#e9b23a', lt > .4);
+      S3.person(x, W + 70 - e * (70 + W * .22), t2, u2, -1, 'k', '#5aa9ff', lt > .4);
       /* 中間一道閃電 */
       if (lt > .4){
         let px = W / 2, py = 0; x.globalAlpha = lt < 1.4 ? 1 : .35 + .25 * Math.sin(now / 60);
@@ -137,23 +176,23 @@ const S3 = {
       if (lt > .4) S3.once('boom', () => { SFX.noise(0, .5, .12, 2400, 120, 1); SFX.tone(98, 0, .6, 'sawtooth', .08, 49); try { if (navigator.vibrate) navigator.vibrate([40, 40, 120]); } catch (_) {} });
       /* 大字：戰鬥一觸即發 */
       if (lt > .5){
-        const k = Math.min(1, (lt - .5) / .16), sc = 3 - 2 * k, T = '戰鬥一觸即發';
-        x.save(); x.translate(W / 2, Math.round(VH * .36)); x.scale(sc, sc);
+        const k = Math.min(1, (lt - .5) / .16), sc = 3 - 2 * k, T = '戰鬥一觸即發', ty = Math.round(VH * .3);
+        x.save(); x.translate(W / 2, ty); x.scale(sc, sc);
         x.font = '32px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = k;
         x.fillStyle = '#000'; [[-2, 0], [2, 0], [0, -2], [0, 2], [2, 3]].forEach(o => x.fillText(T, o[0], o[1]));
         x.fillStyle = '#7a1014'; x.fillText(T, 0, 2); x.fillStyle = Math.floor(now / 120) % 2 ? '#ffd978' : '#fff1b8'; x.fillText(T, 0, 0);
         x.restore(); x.globalAlpha = 1;
         const sub = '第三季　股感對決'; x.font = '12px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
-        if (lt > 1.1){ x.globalAlpha = Math.min(1, (lt - 1.1) / .4); x.fillStyle = '#000'; x.fillText(sub, W / 2 + 1, Math.round(VH * .36) + 31); x.fillStyle = '#f4ecd9'; x.fillText(sub, W / 2, Math.round(VH * .36) + 30); x.globalAlpha = 1; }
+        if (lt > 1.1){ x.globalAlpha = Math.min(1, (lt - 1.1) / .4); x.fillStyle = '#000'; x.fillText(sub, W / 2 + 1, ty + 31); x.fillStyle = '#f4ecd9'; x.fillText(sub, W / 2, ty + 30); x.globalAlpha = 1; }
       }
       /* 火花 */
-      if (lt > .45) for (let k = 0; k < 18; k++){ const a = k * 2.39 + Math.floor(lt * 6) * .7, r = ((lt * 140 + k * 23) % 150), sx = W / 2 + Math.cos(a) * r, sy = VH * .5 + Math.sin(a) * r * .8; R(sx, sy, k % 3 ? 1 : 2, k % 3 ? 1 : 2, k % 2 ? '#ffd978' : '#ff8a7a'); }
-      if (lt > 2.6) S3.box();
+      if (lt > .45) for (let k = 0; k < 18; k++){ const a = k * 2.39 + Math.floor(lt * 6) * .7, r = ((lt * 140 + k * 23) % 150), sx = W / 2 + Math.cos(a) * r, sy = VH * .45 + Math.sin(a) * r * .8; R(sx, sy, k % 3 ? 1 : 2, k % 3 ? 1 : 2, k % 2 ? '#ffd978' : '#ff8a7a'); }
+      if (lt > 2.8) S3.box();
     }
     x.restore();
     /* 電影黑邊 */
-    const bar = Math.round(VH * .09); R(0, 0, W, bar, '#000'); R(0, VH - bar, W, bar, '#000');
-    if (S3.shown){ x.globalAlpha = .62; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
+    const bar = Math.round(VH * .07); R(0, 0, W, bar, '#000'); R(0, VH - bar, W, bar, '#000');
+    if (S3.shown){ x.globalAlpha = .66; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
   }
 };
 S3$('s3Skip').onclick = () => S3.box();
