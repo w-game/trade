@@ -625,7 +625,10 @@ const LOBBY = {
     if (LOBBY.stuck() && door === 1){ try { SCENE.open('loan'); } catch (_) {} return; }
     /* 情報站大螢幕：直接開情報站 */
     /* 只有牆上的大螢幕、地上那塊藍色地板會打開情報站；兩座斜面看板只給人看，點了照樣走過去 */
-    if ((p.x >= 148 && p.x <= 412 && p.y >= 266 && p.y <= 281) || (p.x >= 352 && p.x <= 414 && p.y >= 382 && p.y <= 412)){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); try { META.unlock('h_info'); } catch (_) {} return; }
+    /* 情報站：最上面中間的「回交易所」按鈕（手機上交易所常常在畫面外，點不到地板） */
+    if (p.x >= 236 && p.x <= 324 && ((p.y >= 264 && p.y <= 284) || (p.y >= 264 + 244 && p.y <= 264 + 262))){ m.tx = (150 - 280) / 16; m.tz = (248 - 160) / 12; m.door = ''; return; }
+    /* 只有藍色那顆「情報站　點我打開」會開連結 */
+    if (p.x >= 352 && p.x <= 414 && p.y >= 382 && p.y <= 412){ window.open('https://daily-tw.up.railway.app/index.html', '_blank', 'noopener'); try { META.unlock('h_info'); } catch (_) {} return; }
     /* 大廳右邊的「營收陸續開獎中」指示牌：點了直接走到情報站的營收佈告欄 */
     if (p.x >= 146 && p.x <= 290 && p.y >= 244 && p.y <= 264){ m.tx = (212 - 280) / 16; m.tz = (264 + 148 - 160) / 12; m.door = ''; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     if (door >= 0){ const d = LOBBY.DOORS[door]; m.tx = d[0]; m.tz = d[1]; m.door = door ? 'loan' : 'casino'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
@@ -1303,6 +1306,10 @@ const LOBBY = {
       const TR = (t, rx, ty, sz, col) => { X.font = sz + 'px ' + LOBBY.FONT; const w = X.measureText(t).width; X.fillStyle = col; X.fillText(t, rx - w + bx, ty + by); };
       const nf = v => Math.round(v).toLocaleString('en-US'), sg = v => v > 0 ? '▲' : v < 0 ? '▼' : '', cc = v => v > 0 ? UP : v < 0 ? DN : DIM;
       X.textBaseline = 'top';
+      /* 回交易所的按鈕（蓋在標題條中間） */
+      { const bob = Math.round(Math.sin(now / 220)); R(99, 1, 82, 16, '#100c07'); R(100, 2, 80, 14, '#f0b429'); R(100, 2, 80, 1, '#ffe08a'); R(100, 15, 80, 1, '#a8741a'); for (let i = 0; i < 4; i++) R(110 - i, 5 + i - bob, 1 + i * 2, 1, '#1a1405'); X.font = '8px ' + LOBBY.FONT; X.fillStyle = '#1a1405'; X.fillText('回交易所', 120 + bx, 4.5 + by);
+        /* 最下面地板上再一顆：手機畫面窄、上面那顆會被擋住 */
+        R(99, 245, 82, 16, '#100c07'); R(100, 246, 80, 14, '#f0b429'); R(100, 246, 80, 1, '#ffe08a'); R(100, 259, 80, 1, '#a8741a'); for (let i = 0; i < 4; i++) R(110 - i, 249 + i - bob, 1 + i * 2, 1, '#1a1405'); X.fillText('回交易所', 120 + bx, 248.5 + by); }
       /* 牆上標題條 */
       T('旺來台股情報站', 11, 5, 8, '#ffd978');
       TR(M && M.label ? M.label + ' 收盤・' + (M.updated || '').slice(5) + ' 更新' : '資料讀取中⋯', 270, 7, 5, '#a39a84');
