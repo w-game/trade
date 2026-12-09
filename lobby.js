@@ -82,9 +82,9 @@ const LOBBY = {
     /* 交易所正下方是旺來台股情報站（市場脈動、生命線、營收、快訊都在這）；看盤廳再往下排，左下那間取消了 */
     {id: 'info', x: 140, y: 264, w: 280, h: 264, name: '旺來台股情報站', pad: [12, 132, 268, 260]},
     {id: 'h2', x: 0, y: 528, w: 560, h: 300, name: '第二看盤廳', need: 60, hall: true},
-    {id: 'h3', x: 0, y: 828, w: 560, h: 300, name: '第三看盤廳', need: 150, hall: true},
-    {id: 'h4', x: 0, y: 1128, w: 560, h: 300, name: '第四看盤廳', need: 300, hall: true},
-    {id: 'h5', x: 0, y: 1428, w: 560, h: 300, name: '第五看盤廳', need: 500, hall: true}
+    /* 第三看盤廳關掉了；第四、第五往上補 */
+    {id: 'h4', x: 0, y: 828, w: 560, h: 300, name: '第四看盤廳', need: 300, hall: true},
+    {id: 'h5', x: 0, y: 1128, w: 560, h: 300, name: '第五看盤廳', need: 500, hall: true}
   ],
   /* ---------- 廣場可以玩的東西 ---------- */
   pigeons: [], fxs: [],
@@ -194,7 +194,7 @@ const LOBBY = {
     [G.rx - 7, G.rx + G.rw + 7].forEach((tx, k) => { const ty = G.ry + G.rh + 14 - 5, big = live ? 1.5 : 1; for (let i = 0; i < 7; i++){ const t = ((now / 380) + i * .37 + k * .5) % 1, fx2 = tx + Math.sin(now / 90 + i * 2 + k) * 1.6 * (1 - t), fy2 = ty - t * 9 * big; X.globalAlpha = 1 - t; R(fx2 - 1.5 * (1 - t), fy2 - 2, 3 * (1 - t) + 1, 2, k ? (t < .35 ? '#fff1b8' : t < .7 ? '#ffb347' : '#ec5148') : (t < .35 ? '#ffffff' : t < .7 ? '#9fe0ff' : '#3a8ec0')); } X.globalAlpha = .1 + .04 * Math.sin(now / 120 + k); R(tx - 9, ty - 12, 18, 16, k ? '#ffb347' : '#7fd0ff'); X.globalAlpha = 1; });
     /* 藏起來的那面旗子：跟旁邊的藍旗長得一樣，平常不動，點了才會飄（點很多下會講話） */
     let gust = 0; try { const dt = now - LEAF.wig; if (dt < 1100) gust = 1 - dt / 1100; } catch (_) {}
-    { const ys = LOBBY.flagYs(h); LOBBY.flagDraw(R, LOBBY.FLAGX[0], ys[ys.length - 1], 0, now, gust); }
+    { const q = LOBBY.flags6(G)[0]; LOBBY.flagDraw(R, q[0], q[1], 0, now, gust); }
   },
   /* 牆上通往擂台的兩個拱門（交易所裡的 x）。蓋在原本「看盤室」招牌的位置：左邊冰藍、右邊火紅 */
   ARCH: [80, 480],
@@ -212,7 +212,9 @@ const LOBBY = {
     });
   },
   /* 兩排旗子的位置（廣場裡的 x）；FLAG_SECRET＝左排第幾面會動 */
-  GDX: 316, GDY: 62, FLAGX: [18, 524], flagYs(h){ const a = []; for (let y = 44; y <= h - 8; y += 30) a.push(y); return a; },
+  GDX: 316, GDY: 62,
+  /* 六面旗子：擂台前面，地毯左邊三面藍、右邊三面紅。第 0 面（最左邊那面藍旗）是會動的 */
+  flags6(G){ const cx = G.rx + G.rw / 2, y = G.ry + G.rh + 44; return [[cx - 82, y, 0], [cx - 60, y, 0], [cx - 38, y, 0], [cx + 22, y, 1], [cx + 44, y, 1], [cx + 66, y, 1]]; },
   /* 冰火交界線在第 yy 列的 x（每 10 列換一格，鋸齒） */
   seamX(yy){ return 280 + [0, 6, -4, 8, -7, 3, -6, 5][Math.floor(Math.max(0, yy) / 10) % 8]; },
   /* 一面旗子：kind 0＝冰（藍底白雪花）、1＝火（紅底黃火焰）。gust 0＝垂著不動 */
@@ -640,7 +642,7 @@ const LOBBY = {
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
     if (p.x >= -560 + 66 && p.x <= -560 + 134 && p.y >= 192 && p.y <= 236){ m.tx = (-560 + 100 - 280) / 16; m.tz = (216 - 160) / 12; m.door = 'rb'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     /* 藏在左邊那排藍旗裡的那一面 */
-    { const PZ2 = LOBBY.BLOCKS[1], ys = LOBBY.flagYs(PZ2.h), fy2 = PZ2.y + ys[ys.length - 1]; if (p.x >= LOBBY.FLAGX[0] - 6 && p.x <= LOBBY.FLAGX[0] + 22 && p.y >= fy2 - 32 && p.y <= fy2 + 3){ try { LEAF.touch(); } catch (_) {} return; } }
+    { const PZ2 = LOBBY.BLOCKS[1], q = LOBBY.flags6(PZ2.geo || LOBBY.plazaGeo(PZ2.h))[0], fy2 = PZ2.y + q[1]; if (p.x >= q[0] - 4 && p.x <= q[0] + 19 && p.y >= fy2 - 32 && p.y <= fy2 + 3){ try { LEAF.touch(); } catch (_) {} return; } }
     /* 廣場的道具販賣機：走到前面就打開 */
     if (p.x >= 94 + LOBBY.GDX && p.x <= 130 + LOBBY.GDX && p.y >= LOBBY.BLOCKS[1].y + 6 + LOBBY.GDY && p.y <= LOBBY.BLOCKS[1].y + 54 + LOBBY.GDY){ m.tx = (112 + LOBBY.GDX - 280) / 16; m.tz = (LOBBY.BLOCKS[1].y + 60 + LOBBY.GDY - 160) / 12; m.door = 'vend'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     m.door = '';
@@ -1210,7 +1212,7 @@ const LOBBY = {
       DG(119, 49, 3.5, 3.5, '#100c07'); DG(119, 49, 3, 3, '#ffd978'); RG(118, 48.5, 2, 1, '#c98a12');
 
       /* 兩排旗子：冰這邊一排藍旗、火那邊一排紅旗。直的兩排，貼著左右兩邊。都不會動，只有左排最下面那面（每幀畫）點了會飄 */
-      { const ys = LOBBY.flagYs(h); ys.forEach((fy2, k) => { if (k !== ys.length - 1) LOBBY.flagDraw(R, LOBBY.FLAGX[0], fy2, 0, 0, 0); LOBBY.flagDraw(R, LOBBY.FLAGX[1], fy2, 1, 0, 0); }); }
+      { const F6 = LOBBY.flags6(G); F6.forEach((q, k) => { if (k) LOBBY.flagDraw(R, q[0], q[1], q[2], 0, 0); }); }
     } else if (b.id === 'west'){
       wall(b.w, false);
       checker(72, b.h, b.w, '#2a2a33', '#23232b', 12);
@@ -1253,6 +1255,12 @@ const LOBBY = {
       for (let yy = 34; yy < b.h - 16; yy += 7) for (let xx = 26; xx < b.w - 24; xx += 7) R(xx, yy, .5, .5, '#2f3548');
       R(0, 0, b.w, 14, '#2a2216'); R(0, 13.5, b.w, .5, '#c9962a');
       sign(280, 2, b.name, 64);
+      /* 看盤廳的裝飾：中間一條紅地毯、牆邊一排 K 線海報和壁燈、四個角落的盆栽、地毯上的金鳳梨徽章 */
+      R(270, 32, 20, b.h - 48, '#7a1d22'); R(270, 32, 1, b.h - 48, '#c9962a'); R(289, 32, 1, b.h - 48, '#c9962a'); for (let yy = 40; yy < b.h - 20; yy += 16) R(278, yy, 4, 4, '#a3232a');
+      for (let k = 0; k < 8; k++){ if (k === 3 || k === 4) continue; const px2 = 36 + k * 64; R(px2 - 1, 15, 42, 13, '#100c07'); R(px2, 16, 40, 11, '#0b1016'); let v = 6; for (let i = 0; i < 12; i++){ const d = Math.floor(rnd() * 5) - 2, up = d >= 0; v = Math.max(2, Math.min(9, v - d)); R(px2 + 2 + i * 3, 16 + v, 2, Math.max(1, Math.abs(d)), up ? '#ec5148' : '#2aa66d'); } }
+      for (let k = 0; k < 9; k++){ const lx = 26 + k * 63.5; R(lx - 1.5, 15, 3, 2, '#c9962a'); R(lx - 1, 17, 2, 2, '#fff1b8'); R(lx - 4, 19, 8, 6, 'rgba(255,241,184,.12)'); }
+      [[10, 44], [b.w - 10, 44], [10, b.h - 6], [b.w - 10, b.h - 6], [258, b.h - 6], [302, b.h - 6]].forEach(q => { R(q[0] - 5, q[1] - 1, 10, 2, 'rgba(0,0,0,.3)'); R(q[0] - 4, q[1] - 7, 8, 7, '#8a4f2c'); R(q[0] - 4, q[1] - 7, 8, 1, '#b07a48'); [[-4, 6], [-2, 9], [0, 11], [2, 9], [4, 6]].forEach(l => { for (let yy = 0; yy < l[1]; yy++) R(q[0] + l[0] * (.4 + yy / l[1] * .6) - .5, q[1] - 7 - yy, 1.5, 1, yy > l[1] - 3 ? '#7ab860' : '#3d7330'); }); });
+      disc(280, b.h / 2, 16, 10, '#c9962a'); disc(280, b.h / 2, 14, 8.5, '#5a1418'); x.drawImage(PX.pineArt(44, 60, false), 274, b.h / 2 - 9, 12, 16);
     }
     return (LOBBY.blockCv[b.id] = cv);
   },
