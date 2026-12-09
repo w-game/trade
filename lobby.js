@@ -531,7 +531,7 @@ const LOBBY = {
     tag.className = 'ltag' + (key === 'me' ? ' me' : ''); bub.className = 'lbub'; tag.dataset.key = key;
     tag.appendChild(document.createElement('b')); tag.appendChild(document.createElement('span'));
     tags.appendChild(tag); tags.appendChild(bub);
-    if (key !== 'me') tag.addEventListener('click', () => LOBBY.card(key));
+    tag.addEventListener('click', () => LOBBY.card(key));
     let s = 0; for (let i = 0; i < key.length; i++) s = (s * 31 + key.charCodeAt(i)) >>> 0;
     const av = {key, tag, bub, x: 0, z: 0, tx: 0, tz: 0, h: 1, back: false, moving: false, run: false, walkT: 0,
                 em: -1, emT0: 0, emUntil: 0, bubUntil: 0, st: 'l', es: -1, d: PX.dress(0, false), sig: '', seed: s % 5000, petX: null, petY: 0};
@@ -570,6 +570,8 @@ const LOBBY = {
     });
     if (hit){ LOBBY.card(hit.key); return; }
     const m = LOBBY.me;
+    /* 點自己：看自己的戰績 */
+    { const ax = LOBBY.wx(m.x), ay = LOBBY.wy(m.z); if (p.x >= ax - 9 && p.x <= ax + 9 && p.y >= ay - 30 && p.y <= ay + 3){ LOBBY.card('me'); return; } }
     /* 點門：走過去，到了就進門 */
     const door = p.y >= 26 && p.y <= 100 ? (p.x >= 2 && p.x <= 38 ? 0 : p.x >= 522 && p.x <= 558 ? 1 : -1) : -1;
     /* 兩條腿都押掉了：只能點錢莊的門 */
@@ -677,15 +679,16 @@ const LOBBY = {
 
   cardKey: '',
   card(key){
-    const p = NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
+    /* key === 'me'：看自己的戰績（點自己、點自己頭上的名字、或點左上角的名字） */
+    const me = key === 'me', p = me ? Object.assign({}, NET.mine(), {st: 'l'}) : NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
     LOBBY.cardKey = key;
     const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr, p.lb, p.rb, p.sw), box = document.getElementById('pcAv');
     box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2, {a: p.a, wr: p.wr, rb: p.rb, sw: p.sw}));
     document.getElementById('pcName').textContent = ((p.rb | 0) > 0 ? rbName(p.rb | 0) + '　' : '') + (p.n || '玩家');
     document.getElementById('pcInfo').textContent = 'Lv ' + (p.lv || 1) + '　' + L.title + '　身價 ' + money(p.bank || 0);
     const st = document.getElementById('pcState'), b = document.getElementById('pcWatch');
-    st.textContent = p.st === 't' ? '正在打' + (p.m === 'i' ? '當沖場' : '波段場') + '，這場 ' + sgn(p.roi || 0) + '%' : p.st === 's' ? '正在看別人的盤' : '在大廳閒晃';
-    b.hidden = p.st !== 't'; b.onclick = () => { el.hidden = true; WATCH.open(key); };
+    st.textContent = me ? '這是你自己的戰績' : p.st === 't' ? '正在打' + (p.m === 'i' ? '當沖場' : '波段場') + '，這場 ' + sgn(p.roi || 0) + '%' : p.st === 's' ? '正在看別人的盤' : '在大廳閒晃';
+    b.hidden = me || p.st !== 't'; b.onclick = () => { el.hidden = true; WATCH.open(key); };
     /* 戰績：勝率、出手頻率… 對方的版本太舊就顯示「－」 */
     const sb = document.getElementById('pcStats'); sb.textContent = '';
     const cell = (v, t) => { const d = document.createElement('div'), bb = document.createElement('b'); bb.textContent = v; d.appendChild(bb); d.appendChild(document.createTextNode(t)); sb.appendChild(d); };
@@ -697,8 +700,8 @@ const LOBBY = {
     cell(has ? (p.bs | 0) + ' 連' : '－', '最佳連勝');
     cell(has ? (p.pw | 0) + ' 勝 ' + (p.pl | 0) + ' 敗' : '－', '股感對決');
     /* 下戰帖：二轉以上才能下，也只能下給二轉以上的人 */
-    const db = document.getElementById('pcDuel'), why = DUEL.can(p);
-    db.disabled = !!why; document.getElementById('pcWhy').textContent = why ? '下戰帖：' + why : '股感對決：同一檔比 60 秒，贏的拿走對方 10% 身價';
+    const db = document.getElementById('pcDuel'), why = me ? '' : DUEL.can(p);
+    db.hidden = me; db.disabled = !!why; document.getElementById('pcWhy').textContent = me ? (DUEL.myTurns() >= DUEL.MIN_RB ? '你已經可以對二轉以上的人下戰帖了' : '再轉生到二轉，就能對人下戰帖（現在 ' + DUEL.myTurns() + ' 轉）') : why ? '下戰帖：' + why : '股感對決：同一檔比 60 秒，贏的拿走對方 10% 身價';
     db.onclick = () => { el.hidden = true; DUEL.invite(key); };
     el.hidden = false;
   },
@@ -763,7 +766,7 @@ const LOBBY = {
     if (NET.online) LOBBY.synced = true;
     /* 打開的名片跟著更新（他可能剛開始交易） */
     const pc = document.getElementById('peerCard');
-    if (!pc.hidden && LOBBY.cardKey){ if (NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
+    if (!pc.hidden && LOBBY.cardKey){ if (LOBBY.cardKey === 'me' || NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
   },
   hud(){
     const p = LV.prog(PROF.xp), L = lookOf(p.lv, netBank(), PROF.av, myWear(), myLb(), PROF.rb, PROF.sw);

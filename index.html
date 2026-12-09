@@ -44,17 +44,17 @@ All rights reserved. No license is granted to copy, redistribute, or adapt this 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>台股倖存者</title>
-<meta name="description" content="第二季「黑天鵝」：一晚被加密貨幣拖累，大家回到一百萬、從公園剛起床重新開始。台股名稱遮起來，只看K線判斷走勢，你還能重返榮耀嗎？">
-<meta property="og:title" content="台股倖存者｜第二季 黑天鵝">
-<meta property="og:description" content="第二季「黑天鵝」：一晚被加密貨幣拖累，大家回到一百萬、從公園剛起床重新開始。台股名稱遮起來，只看K線判斷走勢，你還能重返榮耀嗎？">
+<meta name="description" content="第三季「股感對決」：二轉以上互下戰帖，同一檔、同一時間比 60 秒，全服觀戰還能押注。台股名稱遮起來，只看K線判斷走勢。每天 22:00～01:00 開盤。">
+<meta property="og:title" content="台股倖存者｜第三季 股感對決">
+<meta property="og:description" content="第三季「股感對決」：二轉以上互下戰帖，同一檔、同一時間比 60 秒，全服觀戰還能押注。台股名稱遮起來，只看K線判斷走勢。每天 22:00～01:00 開盤。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="台股倖存者">
-<meta property="og:image" content="https://w-game.github.io/trade/og.png?v=4">
+<meta property="og:image" content="https://w-game.github.io/trade/og.png?v=5">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="台股倖存者第二季黑天鵝：月亮前飛過兩隻黑天鵝，一百萬滾到十億">
+<meta property="og:image:alt" content="台股倖存者第三季股感對決：挑戰者與王者的背影隔著一道閃電對峙">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://w-game.github.io/trade/og.png?v=4">
+<meta name="twitter:image" content="https://w-game.github.io/trade/og.png?v=5">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#12100b">
@@ -969,6 +969,12 @@ button.look:hover{background:#3a3222}
 .rbann b{font-size:clamp(20px,6.4vw,30px)}
 .rbann span{white-space:normal}
 .rbann b{white-space:normal}
+.savewarn{display:block;margin:12px auto 0;max-width:520px;padding:10px 12px;text-align:center;background:rgba(60,8,8,.78);box-shadow:0 -3px 0 0 #ff3b30,0 3px 0 0 #ff3b30,-3px 0 0 0 #ff3b30,3px 0 0 0 #ff3b30;cursor:pointer}
+.savewarn b{display:block;font-weight:400;font-size:clamp(20px,5.6vw,28px);line-height:1.35;color:#ff4d42;text-shadow:0 2px 0 #000}
+.savewarn span{display:block;margin-top:4px;font-size:13px;color:#ffb3ad}
+#closed .savewarn{margin:8px auto 10px}
+#inapp .ia-red{font-size:clamp(24px,6.6vw,32px);line-height:1.35;color:#ff4d42;text-shadow:0 2px 0 #000}
+#lhMe{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1089,6 +1095,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
     <section class="hero">
       <h1><span>台股</span><span>倖存者</span></h1>
       <div class="who" aria-label="遮住的股名">? ? ? ?</div>
+      <div class="savewarn" id="saveWarn" role="note"><b>請用外部瀏覽器開啟<br>才能保留存檔</b><span>用 Chrome 或 Safari 開。從 LINE、FB、IG、Threads 裡面直接點開的，存檔會不見</span></div>
       <p>台股名稱遮起來，不看新聞、不看財報、不管基本面，純粹用K線判斷走勢。一百萬起跑，從公園剛起床一路往億萬富翁邁進；結算才知道剛剛買的是誰。</p>
       <button type="button" class="intro-again" id="introAgain">▶ 看開場介紹</button>
       <button hidden type="button" class="intro-again musBtn">音樂開</button>
@@ -1235,6 +1242,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
   <div class="cl" role="alertdialog" aria-modal="true" aria-label="尚未開盤">
     <div class="clpine" id="clPine"></div>
     <div class="cl-say" id="clSay" aria-live="polite"></div>
+    <div class="savewarn" id="clWarn" role="note"><b>請用外部瀏覽器開啟<br>才能保留存檔</b><span>用 Chrome 或 Safari 開。從 LINE、FB、IG、Threads 裡面直接點開的，存檔會不見</span></div>
     <div class="cl-t">尚未開盤<i>.</i><i>.</i><i>.</i></div>
     <div class="cl-lab">距離開盤時間</div>
     <div class="cl-big num" id="clBig" role="timer"></div>
@@ -1368,7 +1376,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
   <div id="lobbyList" hidden></div>
   <div id="lobbyLoad">大廳載入中⋯</div>
   <header class="lh">
-    <div class="lh-me"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
+    <div class="lh-me" id="lhMe" role="button" tabindex="0" title="看自己的戰績"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
     <div class="lh-bank">身價<b class="num" id="lhBank"></b></div>
     <div class="lh-r"><span id="lhOnline"></span><button hidden type="button" class="musBtn">音樂開</button><button hidden type="button" id="lbRb" class="rbbtn">轉生</button><button hidden type="button" id="lbNews" class="lbnews">放消息</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
   </header>
@@ -1378,7 +1386,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
       <div class="seg"><button type="button" data-lm="d" aria-pressed="true">波段場</button><button type="button" data-lm="i" aria-pressed="false">當沖場</button></div>
       <button type="button" class="go" id="lobbyGo">開始交易</button>
     </div>
-    <div class="lf-tip">點地板走過去，點別人看戰績；二轉以上可以對人下戰帖，廣場的擂台能觀戰、押注</div>
+    <div class="lf-tip">點地板走過去。點自己或左上角的名字看自己的戰績，點別人看他的；二轉以上可以下戰帖，廣場的擂台能觀戰、押注</div>
   </footer>
   <div id="peerCard" hidden><div id="pcAv"></div><b id="pcName"></b><span id="pcInfo"></span><span id="pcState"></span><div class="pc-st" id="pcStats"></div><div class="pc-btns"><button type="button" class="btn-g" id="pcWatch">看他的盤</button><button type="button" id="pcDuel">下戰帖</button><button type="button" class="btn-o" id="pcClose">關閉</button></div><span class="pc-why" id="pcWhy"></span></div>
 </div>
@@ -1431,9 +1439,9 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 </div>
 <div class="ov" id="inapp" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="iaT">
-    <h3>小提醒</h3>
-    <div class="ans" id="iaT">建議用外部瀏覽器開</div>
-    <p class="hf-msg">你現在是在 <b id="iaApp">App</b> 裡面開的。App 內建的瀏覽器常常卡在舊版、音效也容易沒聲音，換成 Chrome 或 Safari 會順很多。</p>
+    <h3>先看這個</h3>
+    <div class="ans ia-red" id="iaT">請用外部瀏覽器開<br>才能保留存檔</div>
+    <p class="hf-msg">你現在是在 <b id="iaApp">App</b> 裡面開的。App 內建的瀏覽器，存檔是另外放的，而且隨時可能被清掉：下次從別的地方打開，帳號、身價、成就都會不見。換成 Chrome 或 Safari 才留得住。</p>
     <p class="hf-msg" id="iaHow"></p>
     <div class="row"><button type="button" class="btn-o" id="iaStay">先用這個</button><button type="button" class="btn-o" id="iaCopy">複製網址</button><button type="button" class="btn-g" id="iaOpen">用外部瀏覽器開</button></div>
   </div>
@@ -3756,6 +3764,7 @@ function showInApp(){
   $('inapp').hidden = false;
   return true;
 }
+['saveWarn', 'clWarn'].forEach(id => { $(id).onclick = () => { try { const ok = '你現在用的就是一般瀏覽器，存檔會留著。\n之後都用同一個瀏覽器開就好。'; if (INAPP) showInApp(); else if (id === 'clWarn') CLOSED.pop(ok, [['好', 'btn-g']]); else toast(ok.replace('\n', '')); } catch (_) {} }; });
 $('iaStay').onclick = () => { $('inapp').hidden = true; store.set('inapp_ok', Date.now()); if (!store.get('intro_seen', 0)) INTRO.play(); };
 $('iaOpen').onclick = openExternal;
 $('iaCopy').onclick = () => { const u = location.origin + location.pathname; try { navigator.clipboard.writeText(u).then(() => toast('網址已複製，貼到 Chrome 或 Safari'), () => toast(u)); } catch (_) { toast(u); } };
@@ -3863,6 +3872,7 @@ $('achClose').onclick = () => { $('achOv').hidden = true; };
 $('lbRank').onclick = () => { $('rankOv').hidden = false; LB.show(); };
 $('rankClose').onclick = () => { $('rankOv').hidden = true; };
 $('lbHome').onclick = goHome;
+$('lhMe').onclick = () => { try { LOBBY.card('me'); } catch (_) {} };
 $('pcClose').onclick = () => { $('peerCard').hidden = true; };
 $('watchClose').onclick = () => WATCH.close();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { if (!b.disabled) setMode(b.dataset.m); });
