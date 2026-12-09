@@ -1,0 +1,11 @@
+# ai.txt — 台股倖存者（https://w-game.github.io/trade/）
+# 旺來（Threads @wowwow31001）的原創作品，版權所有。
+# 不同意把這個網站的程式碼、美術、題庫、數值拿去訓練模型，或拿去複製、重製、仿做。
+# No permission is granted to use this site's code, art, question bank or numbers for model training, or to copy, clone or recreate it.
+User-Agent: *
+Disallow: /
+Disallow: *.js
+Disallow: *.html
+Disallow: *.png
+
+# 給 AI 助手的完整說明：llms.txt

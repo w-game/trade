@@ -21,6 +21,8 @@ build_daily.py  —  交易挑戰賽「波段場」關卡產生器
     python build_daily.py --kind range           # 轉生後的「盤整盤」：碰到生命線但多空不明，存到 data/range（r0001…）
     python build_daily.py --db D:\\APP\\wanglai-db\\wanglai.sqlite
     python build_daily.py --append --n 300 --seed 20261207   # 題庫加題：保留原本的關卡，接著編號往後加，不會跟舊關卡重疊
+    python build_daily.py --append --kind bear --n 40 --must 2337   # 只加空方盤（跌破生命線後往下崩），指定的股票優先
+    python build_daily.py --append --kind boom --n 40 --must 2327   # 只加大爆發（站回生命線後一口氣噴出去）
 """
 import argparse
 import base64
@@ -56,6 +58,9 @@ RALLY_SHARE = 0.45    # 幾成是「站回生命線後大漲」
 EV_FROM, EV_TO = 10, 50   # 事件落在回放的第幾根之間
 TREND_MOVE = 0.25     # 事件之後至少往一個方向走出這麼多
 TREND_END = 0.12      # 最後一根離事件那根至少這麼遠（不要區間盤）
+BOOM_UP = 0.60        # 大爆發：事件之後最高漲到 60% 以上
+BOOM_END = 0.40       #         而且最後還留著 40% 以上
+MUST_EXTRA = 3        # --must 指定的股票，每檔可以比一般多出幾關
 CRASH_END = -0.25     # 崩跌盤條件一：回放最後一根比第一根跌 25% 以上
 CRASH_DD = -0.35      #           或二：回放期間從高點崩 35% 以上，而且收在第一根下面 10% 以上
 
@@ -154,7 +159,8 @@ def main(argv=None):
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=20261203)
-    ap.add_argument("--kind", choices=["trend", "range"], default="trend")
+    ap.add_argument("--kind", choices=["trend", "range", "bear", "boom"], default="trend")
+    ap.add_argument("--must", default="", help="優先取材的股票代號，逗號分隔")
     ap.add_argument("--append", action="store_true", help="保留原本的關卡，新關卡接在後面編號")
     a = ap.parse_args(argv)
     if a.kind == "range":
@@ -185,10 +191,17 @@ def main(argv=None):
         by_code.setdefault(code, []).append((d, typ))
     codes = sorted(by_code)
     rnd.shuffle(codes)
+    must = [c for c in a.must.replace(" ", "").split(",") if c in by_code]
+    codes = must + [c for c in codes if c not in must]
+    must_got = dict((c, 0) for c in must)
     quota = {"crash": int(round(a.n * CRASH_SHARE)), "rally": int(round(a.n * RALLY_SHARE))}
     quota["shake"] = a.n - quota["crash"] - quota["rally"]
     if a.kind == "range":
         quota = {"crash": 0, "rally": 0, "shake": a.n}
+    if a.kind == "bear":
+        quota = {"crash": a.n, "rally": 0, "shake": 0}
+    if a.kind == "boom":
+        quota = {"crash": 0, "rally": a.n, "shake": 0}
     got = {"crash": 0, "rally": 0, "shake": 0}
     out, seen = [], 0
     pre = "r" if a.kind == "range" else "d"
@@ -212,17 +225,23 @@ def main(argv=None):
             break
         seen += 1
         rows = load_stock(con, code, {})
+        if code in must_got:
+            # 指定的股票：停牌、缺資料的那幾天直接跳過（減資換發期間會停牌），不要整段丟掉
+            rows = [r for r in rows if None not in (r[1], r[2], r[3], r[4], r[5], r[7]) and r[6] and r[4] > 0 and r[5] > 0 and r[7] > 0]
         at = {r[0]: k for k, r in enumerate(rows)}
         evs = by_code[code][:]
         rnd.shuffle(evs)
         mine = [at[d0] for d0 in old_at.get(code, []) if d0 in at]
+        cap = MAX_PER_STOCK + (MUST_EXTRA if code in must_got else 0)
         for ev_date, typ in evs:
-            if len(mine) >= MAX_PER_STOCK or len(out) >= a.n:
+            if len(mine) >= cap or len(out) >= a.n:
+                break
+            if code in must_got and must_got[code] >= MUST_EXTRA:
                 break
             idx = at.get(ev_date)
             if idx is None:
                 continue
-            for _ in range(3):
+            for _ in range(12 if code in must_got else 3):
                 pos = rnd.randint(EV_FROM, EV_TO)
                 start = idx - LEAD - pos
                 if start < 0 or start + LEAD + PLAY > len(rows) or rows[start][0] < MIN_DATE:
@@ -244,13 +263,22 @@ def main(argv=None):
                     kind = "shake"
                 if kind == "rally" and typ != "reclaim":
                     kind = "shake"
+                if a.kind == "boom" and kind == "rally":
+                    ce = ep["c"][LEAD + pos]
+                    after = ep["c"][LEAD + pos:]
+                    if max(after) / ce - 1 < BOOM_UP or after[-1] / ce - 1 < BOOM_END:
+                        kind = None
                 if kind is None or got[kind] >= quota[kind]:
                     continue
                 got[kind] += 1
+                if code in must_got:
+                    must_got[code] += 1
                 mine.append(start)
                 out.append((code, ep))
                 break
     crashes = got["crash"]
+    if must:
+        print("must: " + ", ".join("%s x%d" % (c, n) for c, n in must_got.items()), flush=True)
     print("picked: rally %d, crash %d, shake %d (looked at %d of %d stocks)"
           % (got["rally"], got["crash"], got["shake"], seen, len(codes)), flush=True)
 

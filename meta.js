@@ -76,6 +76,18 @@ const PROF = (() => {
   o.rb = Math.max(0, Math.min(99, o.rb | 0)); if (!Array.isArray(o.rbLog)) o.rbLog = [];
   if (!Array.isArray(o.loan) || o.loan.length !== 4) o.loan = [0, 0, 0, 0];
   o.loan = o.loan.map(v => (+v > 0 && isFinite(+v)) ? Math.round(+v) : 0);
+  /* v7.24 錢莊改規矩（以前能借的額度把借來的錢也算進去，可以無限放大）：舊帳一次結清。
+     身價（扣掉欠款之後的）不變，手腳還給你；欠的比身上多的，債一筆勾銷、回到起跑資金。只做一次。 */
+  if (!o.loan2){
+    o.loan2 = 1;
+    const dbt = o.loan.reduce((a, b) => a + b, 0);
+    if (dbt > 0){
+      const net = o.bank - dbt;
+      o.bank = net >= BUST_LINE ? net : BASE_BANK; o.loan = [0, 0, 0, 0];
+      o.loanMsg = net >= BUST_LINE ? '錢莊改規矩，舊帳結清了：手腳還你，身價不變' : '錢莊改規矩，舊帳一筆勾銷：手腳還你，身價回到一百萬';
+      try { localStorage.setItem('tg_prof', JSON.stringify(o)); } catch (_) {}
+    }
+  }
   return o;
 })();
 /* 地下錢莊：loan[i] 是押那個部位借的錢（0 = 還在身上）。0 右手、1 左手、2 右腳、3 左腳
@@ -202,6 +214,13 @@ const ACHS = [
   ['h_lucky',   '皇', '歐皇降臨',     '扭蛋轉出免死金牌', 'h'],
   ['h_africa',  '酋', '非洲酋長',     '扭蛋連續 5 次銘謝惠顧', 'h'],
   ['h_info',    '報', '情報控',       '從遊戲裡打開旺來台股情報站', 'h'],
+  ['h_leaf',    '葉', '鳳梨的真心話', '把草叢裡那顆鳳梨摸到講真話', 'h'],
+  ['pk_w1',   '決', '初次對決',   '贏下第一場股感對決'],
+  ['pk_w5',   '鬥', '擂台常客',   '股感對決贏 5 場'],
+  ['pk_w100', '霸', '擂台霸主',   '股感對決贏 100 場'],
+  ['bet_w1',  '押', '看人很準',   '場外押注押中 1 次'],
+  ['bet_w3',  '眼', '火眼金睛',   '場外押注押中 3 次'],
+  ['bet_w10', '神', '賭神',       '場外押注押中 10 次'],
   ['emote',  '嗨', '社交達人', '在大廳比過 10 次表情'],
   ['watch',  '觀', '看盤仔', '看過別人交易']
 ];
@@ -234,7 +253,7 @@ const META = {
   /* 把這場的結果寫回身價。低於十萬算畢業，回到一千萬。回傳 true 表示畢業了。 */
   bankTo(eq){
     eq = Math.max(0, Math.round(eq));
-    if (eq < BUST_LINE){
+    if (eq < BUST_LINE || (debt() > 0 && eq <= debt())){
       PROF.busts++; META.unlock('bust');
       /* 欠地下錢莊的錢又破產：死亡。身價、轉數、借款全部歸零 */
       if (debt() > 0){
@@ -252,7 +271,7 @@ const META = {
     META.gain = {xp: 0, ach: [], lv0: LV.of(PROF.xp), bank0: PROF.bank};
     PROF.live = {eq: PROF.bank}; saveProf();
   },
-  onTick(){ if (!G || !G.ep) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
+  onTick(){ if (!G || !G.ep || G.duel) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
   onTrade(ev){
     if (!ev || !ev.closed) return;
     PROF.trades++; META.unlock('first');
@@ -436,6 +455,11 @@ const NET = {
       try { const seat = LOBBY.mySeat(); p.sx = seat[0]; p.sz = seat[1]; } catch (_) {}
     }
     p.sk = (typeof STREAK !== 'undefined') ? STREAK.level() : 0; p.sn = PROF.ts | 0;
+    /* 點別人看得到的戰績：勝率、交易筆數、場數、每關平均出手幾次（×10）、最佳連勝、對決勝敗、押中次數 */
+    p.tw = PROF.trades > 0 ? Math.round(PROF.tradeWins / PROF.trades * 100) : -1; p.tn = PROF.trades | 0; p.gm = PROF.games | 0;
+    p.tf = PROF.rounds > 0 ? Math.round(PROF.trades / PROF.rounds * 10) : 0; p.bs = PROF.bestStreak | 0;
+    p.pw = PROF.pkW | 0; p.pl = PROF.pkL | 0; p.bw = PROF.betW | 0;
+    if (G && G.duel) p.dl = G.duel.id;
     return p;
   },
   async beat(){
@@ -443,9 +467,11 @@ const NET = {
     const r = NET.react; NET.react = -1;
     try {
       /* 只要附近的人：送鏡頭中心；小地圖的點每兩次要一次 */
-      const body = {id: LB.dev(), p: NET.mine(), w: NET.watchKey, r, rk: NET.rk};
+      const body = {id: LB.dev(), p: NET.mine(), w: NET.watchKey, r, rk: NET.rk}, sentAt = Date.now();
+      try { if (!document.getElementById('arena').hidden) body.dw = 1; } catch (_) {}
       try { if (typeof LOBBY !== 'undefined' && LOBBY.me && LOBBY.running){ body.cx = Math.round(((LOBBY.camX + LOBBY.fit.vw / 2) - 280) / 16 * 10) / 10; body.cz = Math.round(((LOBBY.camY + LOBBY.fit.vh / 2) - 160) / 12 * 10) / 10; NET.n2 = (NET.n2 | 0) + 1; if (NET.n2 % 2) body.d = 1; } } catch (_) {}
       const j = await LB.call('/room', body);
+      try { DUEL.net(j, sentAt, Date.now()); } catch (e) { console.error(e); }
       if (j.dots && typeof LOBBY !== 'undefined') LOBBY.dots = j.dots;
       NET.online = true; NET.fails = 0;
       const now = performance.now(), seen = new Set();
@@ -469,23 +495,29 @@ const NET = {
     NET.busy = false; NET.tried = true;
     try { paintEye(); if (typeof LOBBY !== 'undefined') LOBBY.sync(); WATCH.sync(); } catch (_) {}
   },
-  /* 大廳 2 秒問一次；交易中、觀戰中 3 秒（1000 人同時在線也撐得住） */
-  start(){ if (NET.timer) return; NET.beat(); NET.timer = setInterval(() => { NET.tick = (NET.tick | 0) + 1; if (NET.tick % (NET.st === 'l' ? 2 : 3) === 0) NET.beat(); }, 1000); },
+  /* 大廳 2 秒問一次、交易中 3 秒（1000 人同時在線也撐得住）；正在看別人、被人看、對決相關的時候 1 秒一次，畫面才跟得上 */
+  fast(){ try { return !!NET.watchKey || (NET.st === 't' && NET.watchers > 0) || DUEL.fast(); } catch (_) { return false; } },
+  start(){ if (NET.timer) return; NET.beat(); NET.timer = setInterval(() => { NET.tick = (NET.tick | 0) + 1; if (NET.tick % (NET.fast() ? 1 : NET.st === 'l' ? 2 : 3) === 0) NET.beat(); }, 1000); },
   stop(){ clearInterval(NET.timer); NET.timer = null; NET.peers.clear(); NET.watch = null; NET.watchers = 0; }
 };
 
 const WATCH = {
   key: '', ep: null, epId: '', loading: '', lastSeen: 0,
+  /* vi＝畫面現在走到第幾根（會一根一根追上對方的進度 tgt），pace＝對方大概一秒走幾根 */
+  vi: -1, tgt: 0, pace: 2, tAt: 0, raf: 0, last: 0, drawn: -1, mkShown: -1, mkN: -1, mile: 0, g: null, p: null, gEp: '', geo: null,
   open(key){
     WATCH.key = key; WATCH.ep = null; WATCH.epId = ''; WATCH.lastSeen = performance.now();
+    WATCH.vi = -1; WATCH.g = null; WATCH.gEp = ''; WATCH.drawn = -1; WATCH.mkN = -1; WATCH.mile = 0; WATCH.pace = 2;
     NET.watchKey = key; NET.st = 's'; try { MUSIC.set('game'); } catch (_) {}
     const p = NET.peers.get(key) || {};
     document.getElementById('watchName').textContent = (p.n || '玩家') + ' 的盤';
     document.getElementById('watchInfo').textContent = '連線中…';
     document.getElementById('watch').hidden = false;
+    const fx = document.getElementById('wFx'); if (fx) fx.textContent = '';
     if (typeof LOBBY !== 'undefined') LOBBY.pause();
     if (!PROF.watched){ PROF.watched = 1; saveProf(); } META.unlock('watch');
     NET.beat();
+    cancelAnimationFrame(WATCH.raf); WATCH.last = 0; WATCH.raf = requestAnimationFrame(WATCH.loop);
   },
   /* 送反應：先在自己畫面上飄，下一次連線送出（不到 0.7 秒連按會被擋） */
   react(code){
@@ -499,15 +531,18 @@ const WATCH = {
   },
   close(){
     WATCH.key = ''; NET.watchKey = ''; NET.watch = null; NET.st = 'l'; try { MUSIC.set('lobby'); } catch (_) {}
+    cancelAnimationFrame(WATCH.raf);
     document.getElementById('watch').hidden = true;
     if (typeof LOBBY !== 'undefined' && !document.getElementById('lobby').hidden) LOBBY.resume();
   },
+  /* 連線資料回來：記下對方走到哪，畫面交給 loop 一根一根追 */
   async sync(){
     if (!WATCH.key || document.getElementById('watch').hidden) return;
     const w = NET.watch, info = document.getElementById('watchInfo');
     if (!w || w.k !== WATCH.key || !w.g){
       const gone = !w || w.k !== WATCH.key;
       info.textContent = !NET.online ? '連線中斷，重新連線中…' : gone ? '他離開了。' : '他現在沒有在交易（關卡之間或已經打完）。';
+      WATCH.g = null;
       return;
     }
     const g = w.g, p = w.p || {};
@@ -517,22 +552,56 @@ const WATCH = {
         const ep = await loadEpisodeById(p.m === 'i' ? 'i' : 'd', g.ep);
         /* 他這一檔有被放消息：照一樣的位置改一次，看到的盤才會跟他一樣 */
         (g.nw || []).forEach(w => { const n = NEWS[w[1] > 0 ? 'bull' : 'bear'][w[2]]; if (n) ADM.shock(ep, w[0], n[1], n[2]); });
-        if (WATCH.key && WATCH.loading === g.ep){ WATCH.ep = ep; WATCH.epId = g.ep; }
+        if (WATCH.key && WATCH.loading === g.ep){ WATCH.ep = ep; WATCH.epId = g.ep; WATCH.nwN = (g.nw || []).length; }
       }
       catch (_) { info.textContent = '這一關的資料讀不到。'; }
       WATCH.loading = '';
     }
     const ep = WATCH.ep; if (!ep || WATCH.epId !== g.ep) return;
-    const cv = document.getElementById('watchCv'), W = cv.clientWidth, bw = W < 560 ? 5.2 : W < 900 ? 7 : 8.5;
-    const n = Math.max(30, Math.floor((W - 58) / bw)), to = Math.max(ep.lead - 1, Math.min(g.i, ep.n - 1));
-    drawChart(cv, ep, {from: Math.max(0, to - n + 4), to, gap: 3, marks: (g.mk || []).map(m => ({i: m[0], s: m[1]})), avg: g.pos ? g.avg : 0, panels: true});
-    const roi = g.s0 > 0 ? (g.eq / g.s0 - 1) * 100 : 0;
-    info.textContent = '';
+    /* 看到一半才被放消息：把新的那幾則補改上去 */
+    if ((g.nw || []).length > (WATCH.nwN | 0)){ (g.nw || []).slice(WATCH.nwN | 0).forEach(w => { const n = NEWS[w[1] > 0 ? 'bull' : 'bear'][w[2]]; if (n) try { ADM.shock(ep, w[0], n[1], n[2]); } catch (_) {} }); WATCH.nwN = g.nw.length; }
+    const now = performance.now(), to = Math.max(ep.lead - 1, Math.min(g.i, ep.n - 1));
+    if (WATCH.gEp === g.ep && to > WATCH.tgt && WATCH.tAt){ const dt = (now - WATCH.tAt) / 1000; if (dt > .2) WATCH.pace = Math.max(.6, Math.min(14, (to - WATCH.tgt) / dt)); }
+    /* 換了一檔、第一次看到、或對方用時光機倒回去：直接跳到他那一根，不補特效 */
+    if (WATCH.gEp !== g.ep || WATCH.vi < 0 || to < WATCH.vi - 1 || to - WATCH.vi > 40){ WATCH.vi = to; WATCH.mkN = (g.mk || []).filter(m => m[0] <= to).length; WATCH.mile = 0; }
+    if (to !== WATCH.tgt) WATCH.tAt = now;
+    WATCH.tgt = to; WATCH.g = g; WATCH.p = p; WATCH.gEp = g.ep; WATCH.drawn = -1;
+  },
+  pop(kind, text, x, y, col){
+    const box = document.getElementById('wFx'); if (!box) return;
+    while (box.children.length >= 8) box.firstChild.remove();
+    const b = document.createElement('b'); b.textContent = text;
+    if (kind === 'big') b.className = 'big'; else { b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.background = col || '#000'; }
+    box.appendChild(b); setTimeout(() => b.remove(), kind === 'big' ? 2300 : 1700);
+  },
+  loop(now){
+    if (!WATCH.key || document.getElementById('watch').hidden) return;
+    WATCH.raf = requestAnimationFrame(WATCH.loop);
+    const dt = Math.min(.1, (now - (WATCH.last || now)) / 1000); WATCH.last = now;
+    const g = WATCH.g, ep = WATCH.ep, p = WATCH.p || {}; if (!g || !ep || WATCH.epId !== g.ep || WATCH.vi < 0) return;
+    if (WATCH.vi < WATCH.tgt){ const sp = Math.max(WATCH.pace, (WATCH.tgt - WATCH.vi) / .9); WATCH.vi = Math.min(WATCH.tgt, WATCH.vi + sp * dt); }
+    const i = Math.max(ep.lead - 1, Math.min(ep.n - 1, Math.floor(WATCH.vi + 1e-6))), mk = (g.mk || []).filter(m => m[0] <= i);
+    if (i === WATCH.drawn && mk.length === WATCH.mkShown) return;
+    WATCH.drawn = i; WATCH.mkShown = mk.length;
+    const cv = document.getElementById('watchCv'), W = cv.clientWidth, bw = W < 560 ? 5.2 : W < 900 ? 7 : 8.5, n = Math.max(30, Math.floor((W - 58) / bw));
+    const geo = drawChart(cv, ep, {from: Math.max(0, i - n + 4), to: i, gap: 3, marks: mk.map(m => ({i: m[0], s: m[1]})), avg: g.pos ? g.avg : 0, panels: true});
+    /* 資產照他最新的部位推到畫面這一根 */
+    const gi = Math.max(0, Math.min(ep.n - 1, g.i)), eq = g.eq + g.pos * 1000 * (ep.c[i] - ep.c[gi]), roi = g.s0 > 0 ? (eq / g.s0 - 1) * 100 : 0;
+    const info = document.getElementById('watchInfo'); info.textContent = '';
     const add = (t, c) => { const s = document.createElement('span'); s.textContent = t; if (c) s.className = c; info.appendChild(s); };
     add((p.m === 'i' ? '當沖場' : '波段場') + ' 第 ' + g.rd + ' 關');
-    add('資產 ' + money(g.eq)); add('這場 ' + sgn(roi) + '%', cls(roi));
+    add('資產 ' + money(eq)); add('這場 ' + sgn(roi) + '%', cls(roi));
     add(g.pos ? (g.pos > 0 ? '多 ' : '空 ') + Math.abs(g.pos) + ' 張 @ ' + fmtP(g.avg) : '空手', g.pos > 0 ? 'up' : g.pos < 0 ? 'down' : '');
-    add('剩 ' + Math.max(0, ep.n - 1 - to) + ' 根');
+    add('剩 ' + Math.max(0, ep.n - 1 - i) + ' 根');
+    /* 特效：他一出手，圖上跳字＋音效；抱著的單每多賺 10% 跳一次 */
+    if (WATCH.mkN >= 0 && mk.length > WATCH.mkN && geo && geo.X){
+      mk.slice(WATCH.mkN).forEach(m => { const buy = m[1] > 0, X = Math.max(40, Math.min(geo.W - 60, geo.X(m[0]))), Y = Math.max(50, Math.min(geo.H - 40, geo.Y(ep.c[m[0]]) + (buy ? 34 : -34))); WATCH.pop('', buy ? '買！' : '賣！', X, Y, buy ? '#ec5148' : '#2aa66d'); });
+      try { (mk[mk.length - 1][1] > 0 ? SFX.buy : SFX.sell)(); } catch (_) {}
+    }
+    WATCH.mkN = mk.length;
+    const ur = g.pos && g.avg > 0 ? (ep.c[i] / g.avg - 1) * Math.sign(g.pos) * 100 : 0, ml = Math.max(0, Math.floor(ur / 10));
+    if (ml > WATCH.mile){ WATCH.pop('big', '這筆 +' + ml * 10 + '%'); try { SFX.ping(ml); } catch (_) {} }
+    WATCH.mile = g.pos ? ml : 0;
   }
 };
 
