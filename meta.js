@@ -468,9 +468,12 @@ const NET = {
     try {
       /* 只要附近的人：送鏡頭中心；小地圖的點每兩次要一次 */
       const body = {id: LB.dev(), p: NET.mine(), w: NET.watchKey, r, rk: NET.rk}, sentAt = Date.now();
+      try { const tk = CLOSED.tok(); if (tk) body.tk = tk; } catch (_) {}
       try { if (!document.getElementById('arena').hidden) body.dw = 1; } catch (_) {}
       try { if (typeof LOBBY !== 'undefined' && LOBBY.me && LOBBY.running){ body.cx = Math.round(((LOBBY.camX + LOBBY.fit.vw / 2) - 280) / 16 * 10) / 10; body.cz = Math.round(((LOBBY.camY + LOBBY.fit.vh / 2) - 160) / 12 * 10) / 10; NET.n2 = (NET.n2 | 0) + 1; if (NET.n2 % 2) body.d = 1; } } catch (_) {}
       const j = await LB.call('/room', body);
+      /* 伺服器的時間；伺服器說現在沒開盤（時鐘被調過、或憑證過期）：回等待頁 */
+      try { if (typeof j.now === 'number') CLOSED.setTime(j.now * 1000, sentAt, Date.now()); if (j.closed){ NET.busy = false; CLOSED.kick(); return; } CLOSED.srv = false; } catch (_) {}
       try { DUEL.net(j, sentAt, Date.now()); } catch (e) { console.error(e); }
       if (j.dots && typeof LOBBY !== 'undefined') LOBBY.dots = j.dots;
       NET.online = true; NET.fails = 0;

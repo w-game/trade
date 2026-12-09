@@ -76,7 +76,7 @@ const LOBBY = {
   BLOCKS: [
     {id: 'hall', x: 0, y: 0, w: 560, h: 264, top: true, name: '旺來交易所'},
     /* 廣場一開始只有一半高，線上人越多越往下長（最多 300） */
-    {id: 'plaza', x: 0, y: 264, w: 560, h: 150, name: '旺來廣場'},
+    {id: 'plaza', x: 0, y: 264, w: 560, h: 150, name: '旺來擂台'},
     {id: 'west', x: -560, y: 0, w: 560, h: 264, top: true, name: '第一季名人堂'},
     {id: 'h2', x: -560, y: 264, w: 560, h: 300, name: '第二看盤廳', need: 60, hall: true},
     {id: 'h3', x: 560, y: 264, w: 560, h: 300, name: '第三看盤廳', need: 150, hall: true},
@@ -88,14 +88,15 @@ const LOBBY = {
   /* 鴿子：在廣場走來走去啄地，人靠近或被點就飛走，過一陣子再飛回來 */
   pigeonTick(b, now){
     const P = LOBBY.pigeons;
-    const spot = () => { const fy = b.fy || 87; for (let k = 0; k < 20; k++){ const x = 120 + Math.random() * 320, y = 26 + Math.random() * (b.h - 44); if (((x - 280) / 78) ** 2 + ((y - fy) / 34) ** 2 > 1 && !(x > 336 && y < 132)) return [x, y]; } return [140, b.h - 20]; };
+    const G = b.geo || LOBBY.plazaGeo(b.h), free = (x, y) => ((x - G.fx) / (G.frx + 16)) ** 2 + ((y - G.fy) / (G.fry + 12)) ** 2 > 1 && !(x > 336 && y < 132) && !(x > G.rx - 12 && x < G.rx + G.rw + 12 && y > G.ry - 18 && y < G.ry + G.rh + 18);
+    const spot = () => { for (let k = 0; k < 30; k++){ const x = 120 + Math.random() * 320, y = 26 + Math.random() * (b.h - 44); if (free(x, y)) return [x, y]; } return [140, b.h - 20]; };
     if (!P.length) for (let k = 0; k < 6; k++){ const sp = spot(); P.push({x: sp[0], y: sp[1], st: 'walk', t: now + Math.random() * 3000, d: Math.random() < .5 ? -1 : 1, f: 0}); }
     const me = LOBBY.me, mx = me ? LOBBY.wx(me.x) - b.x : -999, my = me ? LOBBY.wy(me.z) - b.y : -999;
     P.forEach(q => {
       if (q.st === 'walk'){
         if (Math.hypot(q.x - mx, q.y - my) < 22){ LOBBY.scare(q.x, q.y, 30); return; }
         if (now > q.t){ q.t = now + 600 + Math.random() * 2200; q.d = Math.random() < .5 ? -1 : 1; q.mv = Math.random() < .5 ? 0 : .12; }
-        if (q.mv){ const nx = Math.max(110, Math.min(450, q.x + q.d * q.mv)); if (((nx - 280) / 78) ** 2 + ((q.y - (b.fy || 87)) / 34) ** 2 > 1 && !(nx > 336 && q.y < 132)) q.x = nx; else q.d = -q.d; }
+        if (q.mv){ const nx = Math.max(110, Math.min(450, q.x + q.d * q.mv)); if (free(nx, q.y)) q.x = nx; else q.d = -q.d; }
         q.f = (now / 260 + q.x) % 6 < 1 ? 1 : 0;      // 偶爾低頭啄一下
       } else if (q.st === 'fly'){
         q.x += q.vx; q.y += q.vy; q.vy -= .02;
@@ -110,9 +111,9 @@ const LOBBY = {
   },
   /* 鳳梨雕像：點了喊「旺來！」，附近的鴿子嚇飛 */
   pine(){
-    const PZ = LOBBY.BLOCKS[1], fy = PZ.fy || 87;
-    LOBBY.fxs.push({k: 'pine', t: performance.now(), x: 280, y: fy - 66});
-    LOBBY.scare(280, fy, 90);
+    const PZ = LOBBY.BLOCKS[1], G = PZ.geo || LOBBY.plazaGeo(PZ.h);
+    LOBBY.fxs.push({k: 'pine', t: performance.now(), x: G.fx, y: G.fy - 54});
+    LOBBY.scare(G.fx, G.fy, 90);
     try { SFX.arp([523, 659, 784, 1047], 0, .07, 'square', .05); buzz(20); } catch (_) {}
     try { PROF.odd.pine = (PROF.odd.pine | 0) + 1; saveProf(); if (PROF.odd.pine >= 10) META.unlock('h_pine'); } catch (_) {}
   },
@@ -120,8 +121,8 @@ const LOBBY = {
   FORTUNE: [['大吉', '今天下單手感很順，但別忘了看生命線'], ['中吉', 'K 線今天站在你這邊'], ['小吉', '少做一點，反而比較賺'], ['吉', '耐心等，好的位置會自己出現'],
             ['末吉', '先看清楚再出手，不急'], ['凶', '今天容易追高殺低，手放鬆'], ['大凶', '把融資關掉，去喝杯珍奶'], ['旺來吉', '鳳梨保佑，旺旺來']],
   wish(){
-    const PZ = LOBBY.BLOCKS[1], fy = PZ.fy || 87, day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-    LOBBY.fxs.push({k: 'coin', t: performance.now(), x: 280, y: fy});
+    const PZ = LOBBY.BLOCKS[1], G = PZ.geo || LOBBY.plazaGeo(PZ.h), day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    LOBBY.fxs.push({k: 'coin', t: performance.now(), x: G.fx, y: G.fy});
     try { SFX.coin(); } catch (_) {}
     if (store.get('wish_day', '') === day){ setTimeout(() => { try { toast('今天已經許過願了，明天再來。硬幣噗通一聲沉下去了。'); } catch (_) {} }, 700); return; }
     store.set('wish_day', day);
@@ -148,43 +149,49 @@ const LOBBY = {
     LOBBY.fxs.forEach(f => {
       const t = (now - f.t) / 1600;
       if (f.k === 'pine'){
-        X.globalAlpha = 1 - t; X.font = '14px ' + LOBBY.FONT; X.textBaseline = 'top'; X.fillStyle = '#7a1a14'; X.fillText('旺來！', 262 + bx + 1, f.y - t * 24 + by + 1); X.fillStyle = '#ffd978'; X.fillText('旺來！', 262 + bx, f.y - t * 24 + by); X.globalAlpha = 1;
-        for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; R(280 + Math.cos(a) * t * 30, f.y + 30 + Math.sin(a) * t * 18, 1.5, 1.5, k % 2 ? '#ffd978' : '#ec5148'); }
+        X.globalAlpha = 1 - t; X.font = '14px ' + LOBBY.FONT; X.textBaseline = 'top'; X.fillStyle = '#7a1a14'; X.fillText('旺來！', f.x - 18 + bx + 1, f.y - t * 24 + by + 1); X.fillStyle = '#ffd978'; X.fillText('旺來！', f.x - 18 + bx, f.y - t * 24 + by); X.globalAlpha = 1;
+        for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; R(f.x + Math.cos(a) * t * 30, f.y + 30 + Math.sin(a) * t * 18, 1.5, 1.5, k % 2 ? '#ffd978' : '#ec5148'); }
       } else if (f.k === 'coin'){
-        const cx = 280 + Math.sin(t * 3) * 4, cy = f.y + 30 - Math.sin(Math.min(1, t * 1.6) * Math.PI) * 30 - (t < .62 ? 0 : (t - .62) * 0);
-        if (t < .62) R(cx - 1, cy - 30, 3, 3, '#f0b429'); else { X.globalAlpha = 1 - t; for (let k = 0; k < 6; k++) R(280 + (k - 3) * 3 * (t * 2), f.y - 2 - Math.sin(k) * 3 * (1 - t), 1, 1, '#cfefff'); X.globalAlpha = 1; }
+        const cx = f.x + Math.sin(t * 3) * 4, cy = f.y + 30 - Math.sin(Math.min(1, t * 1.6) * Math.PI) * 30 - (t < .62 ? 0 : (t - .62) * 0);
+        if (t < .62) R(cx - 1, cy - 30, 3, 3, '#f0b429'); else { X.globalAlpha = 1 - t; for (let k = 0; k < 6; k++) R(f.x + (k - 3) * 3 * (t * 2), f.y - 2 - Math.sin(k) * 3 * (1 - t), 1, 1, '#cfefff'); X.globalAlpha = 1; }
       }
     });
   },
-  /* 擂台上的人和燈光、小機器的螢幕、草叢裡的鳳梨葉子 */
+  /* 擂台：聚光燈、台上的兩個人、前面的柱子和繩子、火盆的火、柱子上的三角旗；花圃裡的鳳梨葉子 */
   duelSpr: {},
   drawS3(b, now, R, X, bx, by){
-    const h = b.h;
-    /* 擂台 */
+    const h = b.h, G = b.geo || LOBBY.plazaGeo(h), cx = G.rx + G.rw / 2;
     let d = null; try { d = DUEL.cur; } catch (_) {}
+    const live = d && d.st === 'live', pre = d && d.st === 'pre';
+    /* 柱子上的三角旗（左金右藍），會飄 */
+    [[G.rx, '#f0b429'], [G.rx + G.rw - 1, '#5ad1ff']].forEach((q, k) => { R(q[0], G.ry - 26, 1, 13, '#3a2a14'); for (let i = 0; i < 9; i++){ const hh = Math.max(1, 7 - i * .75), wv = Math.sin(now / 160 + i * .7 + k) * (i / 6); R(q[0] + (k ? -1 - i : 1 + i), G.ry - 26 + (7 - hh) / 2 + wv, 1, hh, q[1]); } });
     if (d){
-      const live = d.st === 'live', pre = d.st === 'pre';
-      if (live || pre){ X.globalAlpha = .1 + .06 * Math.sin(now / 160); R(153, 14, 20, 51, '#ffd978'); R(179, 14, 20, 51, '#7fe0ff'); X.globalAlpha = 1; }
+      if (live || pre){ X.globalAlpha = .12 + .06 * Math.sin(now / 160); R(cx - G.rw * .36, G.ry - 34, G.rw * .3, G.rh + 30, '#ffd978'); R(cx + G.rw * .06, G.ry - 34, G.rw * .3, G.rh + 30, '#7fe0ff'); X.globalAlpha = 1; }
       ['a', 'b'].forEach((sd, k) => {
         const p = d[sd], key = [p.lv, p.bank, p.a, p.wr, p.lb, p.rb, p.sw].join('|');
         let c = LOBBY.duelSpr[sd]; if (!c || c.k !== key){ const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr, p.lb, p.rb, p.sw); c = LOBBY.duelSpr[sd] = {k: key, d: PX.dress(L.stage, L.gold, L.av, L.lb, L.sw)}; }
         const win = d.res && d.res.w === sd, lose = d.res && d.res.w && d.res.w !== sd, bob = live ? (Math.floor(now / 220 + k) % 2) : 0;
-        const spr = PX.avatar(c.d, {face: lose ? 'sad' : 'happy', arm: win || (live && Math.floor(now / 300 + k) % 3 === 0) ? 'up' : 'n'}), cx = k ? 189 : 163, px = cx - 20 + bx, py = 23 - bob + by;
+        const spr = PX.avatar(c.d, {face: lose ? 'sad' : 'happy', arm: win || (live && Math.floor(now / 300 + k) % 3 === 0) ? 'up' : 'n'}), ax = cx + (k ? 1 : -1) * G.rw * .21, px = ax - 20 + bx, py = G.ry + G.rh * .72 - 38 - bob + by;
         if (lose) X.globalAlpha = .55;
         X.save(); if (k){ X.translate(px + 20, 0); X.scale(-1, 1); X.translate(-(px + 20), 0); }
         X.drawImage(spr, px, py, 40, 40); X.restore(); X.globalAlpha = 1;
-        const t = d.st === 'pre' ? String(p.n || '').slice(0, 4) : (p.roi > 0 ? '+' : '') + (+p.roi || 0).toFixed(1) + '%';
-        X.font = '6px ' + LOBBY.FONT; X.textBaseline = 'top'; const tw = X.measureText(t).width;
-        R(cx - tw / 2 - 1.5, 18, tw + 3, 8, '#100c07'); X.fillStyle = d.st === 'pre' ? '#f4ecd9' : p.roi > 0 ? '#ff8a7a' : p.roi < 0 ? '#7fe0a8' : '#f4ecd9'; X.fillText(t, cx - tw / 2 + bx, 19 + by);
+        const t = d.st === 'pre' ? String(p.n || '').slice(0, 5) : (p.roi > 0 ? '+' : '') + (+p.roi || 0).toFixed(1) + '%';
+        X.font = '7px ' + LOBBY.FONT; X.textBaseline = 'top'; const tw = X.measureText(t).width;
+        R(ax - tw / 2 - 2, G.ry - 2, tw + 4, 9, '#100c07'); X.fillStyle = d.st === 'pre' ? '#f4ecd9' : p.roi > 0 ? '#ff8a7a' : p.roi < 0 ? '#7fe0a8' : '#f4ecd9'; X.fillText(t, ax - tw / 2 + bx, G.ry - 1 + by);
       });
-      if (live && Math.floor(now / 300) % 2) R(172, 55, 8, 6, 'rgba(255,217,120,.5)');
-    } else if (Math.floor(now / 900) % 2) R(175, 39, 2, 1, '#ffd978');
-    /* 小機器：螢幕上一個會閃的播放鍵＋倒數的小橫條 */
-    R(540, h - 23, 1, 4, '#5fd39a'); R(541, h - 22.5, 1, 3, '#5fd39a'); R(542, h - 22, 1, 2, '#5fd39a'); R(543, h - 21.5, 1, 1, '#5fd39a');
-    const bar = 8 - Math.floor(now / 1400) % 9; R(538, h - 19, Math.max(0, bar), 1, Math.floor(now / 500) % 2 ? '#ec5148' : '#ff8a7a');
-    /* 鳳梨葉子：混在草裡，摸了會晃 */
+    } else {
+      /* 沒人在打：擂台中間的 VS 慢慢閃，招牌下面寫等人來挑戰 */
+      X.globalAlpha = .1 + .08 * Math.sin(now / 500); R(cx - 13, G.ry + G.rh / 2 - 7, 26, 14, '#ffd978'); X.globalAlpha = 1;
+    }
+    /* 前面的柱子和繩子（蓋在選手腳前面） */
+    [G.rx - 1, G.rx + G.rw - 2].forEach(px2 => { R(px2, G.ry + G.rh - 13, 3, 16, '#100c07'); R(px2 + .5, G.ry + G.rh - 12.5, 2, 15, '#c9962a'); R(px2 + .5, G.ry + G.rh - 12.5, .5, 15, '#ffd978'); });
+    [G.ry + G.rh - 10, G.ry + G.rh - 7, G.ry + G.rh - 4].forEach((yy, k) => { X.globalAlpha = .9; R(G.rx + 2, yy, G.rw - 4, .5, ['#f4f1ea', '#ec5148', '#5aa9e6'][k]); X.globalAlpha = 1; });
+    [G.rx, G.rx + G.rw - 1].forEach(px2 => { [0, 1, 2].forEach(k => { X.globalAlpha = .7; R(px2, G.ry - 11 + k * 3, .5, G.rh, ['#f4f1ea', '#ec5148', '#5aa9e6'][k]); X.globalAlpha = 1; }); });
+    /* 火盆的火：有人在打的時候燒得比較旺 */
+    [G.rx - 7, G.rx + G.rw + 7].forEach((tx, k) => { const ty = G.ry + G.rh + 14 - 5, big = live ? 1.5 : 1; for (let i = 0; i < 7; i++){ const t = ((now / 380) + i * .37 + k * .5) % 1, fx2 = tx + Math.sin(now / 90 + i * 2 + k) * 1.6 * (1 - t), fy2 = ty - t * 9 * big; X.globalAlpha = 1 - t; R(fx2 - 1.5 * (1 - t), fy2 - 2, 3 * (1 - t) + 1, 2, t < .35 ? '#fff1b8' : t < .7 ? '#ffb347' : '#ec5148'); } X.globalAlpha = .1 + .04 * Math.sin(now / 120 + k); R(tx - 9, ty - 12, 18, 16, '#ffb347'); X.globalAlpha = 1; });
+    /* 鳳梨葉子：混在花圃的小草裡，摸了會晃 */
     let wig = 0; try { const dt = now - LEAF.wig; if (dt < 600) wig = Math.sin(dt / 40) * 2.5 * (1 - dt / 600); } catch (_) {}
-    const lx = 73.5, ly = h - 6;
+    const lx = 73.5, ly = h - 8;
     [[-3, 5, '#3d7330'], [-1.5, 8, '#62a34c'], [0, 10, '#4c8a3a'], [1.5, 7, '#62a34c'], [3, 5, '#3d7330']].forEach((q, k) => { for (let yy = 0; yy < q[1]; yy++){ const sway = wig * (yy / q[1]) + q[0] * (yy / q[1]) * .5; R(lx + q[0] * .5 + sway, ly - yy, 1, 1, yy > q[1] - 2 ? '#7ab860' : q[2]); } });
     if (wig) R(lx - 2, ly, 5, 1, '#c98a12');
   },
@@ -260,6 +267,8 @@ const LOBBY = {
     for (let k = 0; k < 5; k++) R(ix - 5 + k, iy + 2 + k, 10 - k * 2, 1, '#ffd978');
   },
   plazaH(){ return 150 + Math.min(150, Math.floor(Math.max(0, LOBBY.peak - 30) / 20) * 30); },
+  /* 擂台廣場的座標（都是廣場自己的座標）：許願池 fx/fy/frx/fry、擂台墊子 rx/ry/rw/rh。廣場長大之後擂台也變大、往下移 */
+  plazaGeo(h){ const big = h >= 240; return {fx: 172, fy: big ? 78 : 113, frx: big ? 36 : 30, fry: big ? 15 : 12, rx: big ? 196 : 218, ry: big ? 124 : 56, rw: big ? 168 : 124, rh: big ? 50 : 38}; },
   growPlaza(){
     const b = LOBBY.BLOCKS[1], h = LOBBY.plazaH(); if (b.h === h) return false;
     b.h = h; delete LOBBY.blockCv.plaza; return true;
@@ -584,21 +593,19 @@ const LOBBY = {
     if (p.x >= 4 && p.x <= 120 && p.y >= 236 && p.y <= 262){ m.tx = (45 - 280) / 16; m.tz = (264 + 130 - 160) / 12; m.door = ''; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     if (door >= 0){ const d = LOBBY.DOORS[door]; m.tx = d[0]; m.tz = d[1]; m.door = door ? 'loan' : 'casino'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     /* 廣場：鴿子、鳳梨雕像、許願池 */
-    const PZ = LOBBY.BLOCKS[1], pl = {x: p.x - PZ.x, y: p.y - PZ.y}, fy = PZ.fy || 87, frx = PZ.h >= 240 ? 72 : 58, fry = PZ.h >= 240 ? 28 : 20;
+    const PZ = LOBBY.BLOCKS[1], pl = {x: p.x - PZ.x, y: p.y - PZ.y}, GP = PZ.geo || LOBBY.plazaGeo(PZ.h), fy = GP.fy, frx = GP.frx, fry = GP.fry;
     if (pl.y >= 0 && pl.y <= PZ.h && pl.x >= 0 && pl.x <= PZ.w){
       const pg = LOBBY.pigeons.find(q => q.st === 'walk' && Math.abs(q.x - pl.x) < 9 && Math.abs(q.y - pl.y) < 8);
       if (pg){ LOBBY.scare(pl.x, pl.y, 40); try { SFX.ping(2); } catch (_) {} return; }
-      if (Math.abs(pl.x - 280) <= 14 && pl.y >= fy - 62 && pl.y <= fy - 24){ LOBBY.pine(); return; }
-      if (((pl.x - 280) / frx) ** 2 + ((pl.y - fy) / fry) ** 2 <= 1){ m.tx = 0; m.tz = (PZ.y + fy + fry + 10 - 160) / 12; m.door = 'wish'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+      if (Math.abs(pl.x - GP.fx) <= 11 && pl.y >= fy - 48 && pl.y <= fy - 18){ LOBBY.pine(); return; }
+      if (((pl.x - GP.fx) / frx) ** 2 + ((pl.y - fy) / fry) ** 2 <= 1){ m.tx = (PZ.x + GP.fx - 280) / 16; m.tz = (PZ.y + fy + fry + 10 - 160) / 12; m.door = 'wish'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+      /* 擂台：點擂台或招牌，走到台前就打開觀戰 */
+      if (pl.x >= GP.rx - 6 && pl.x <= GP.rx + GP.rw + 6 && pl.y >= GP.ry - 38 && pl.y <= GP.ry + GP.rh + 12){ m.tx = (PZ.x + GP.rx + GP.rw / 2 - 280) / 16; m.tz = (PZ.y + GP.ry + GP.rh + 20 - 160) / 12; m.door = 'arena'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     }
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
     if (p.x >= -560 + 66 && p.x <= -560 + 134 && p.y >= 192 && p.y <= 236){ m.tx = (-560 + 100 - 280) / 16; m.tz = (216 - 160) / 12; m.door = 'rb'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
-    /* 廣場的擂台：走到前面就打開觀戰 */
-    if (p.x >= 142 && p.x <= 210 && p.y >= 264 + 24 && p.y <= 264 + 80){ m.tx = (176 - 280) / 16; m.tz = (264 + 86 - 160) / 12; m.door = 'arena'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
-    /* 廣場右下角的小機器、左邊草叢裡的鳳梨葉子 */
-    { const PH = LOBBY.BLOCKS[1].h;
-      if (p.x >= 532 && p.x <= 552 && p.y >= 264 + PH - 32 && p.y <= 264 + PH - 2){ try { MACH.open(); } catch (_) {} return; }
-      if (p.x >= 64 && p.x <= 82 && p.y >= 264 + PH - 20 && p.y <= 264 + PH - 2){ try { LEAF.touch(); } catch (_) {} return; } }
+    /* 左邊露台花圃裡的鳳梨葉子 */
+    { const PH = LOBBY.BLOCKS[1].h; if (p.x >= 64 && p.x <= 82 && p.y >= 264 + PH - 22 && p.y <= 264 + PH - 2){ try { LEAF.touch(); } catch (_) {} return; } }
     /* 廣場的道具販賣機：走到前面就打開 */
     if (p.x >= 94 && p.x <= 130 && p.y >= 270 && p.y <= 318){ m.tx = (112 - 280) / 16; m.tz = (324 - 160) / 12; m.door = 'vend'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     m.door = '';
@@ -726,7 +733,7 @@ const LOBBY = {
       const before = LOBBY.BLOCKS.filter(LOBBY.open).length; LOBBY.peak = NET.count; store.set('lobby_peak', Math.min(LOBBY.peak, 2000));
       const opened = LOBBY.BLOCKS.filter(b => LOBBY.open(b)).slice(before);
       if (opened.length && LOBBY.synced) try { toast('人越來越多，' + opened.map(b => b.name).join('、') + '開放了'); } catch (_) {}
-      if (LOBBY.growPlaza() && LOBBY.synced) try { toast('人越來越多，旺來廣場往下擴建了'); } catch (_) {}
+      if (LOBBY.growPlaza() && LOBBY.synced) try { toast('人越來越多，旺來擂台往下擴建了'); } catch (_) {}
     }
     /* 一般看盤室要坐幾個人（百億的先坐豪華區） → 決定要不要加排 */
     let vipN = 0, godN = 0, norm = 0;
@@ -1089,22 +1096,47 @@ const LOBBY = {
     const sign = (cx, sy, t, w) => { R(cx - w / 2 - 1, sy - 1, w + 2, 14, '#100c07'); R(cx - w / 2, sy, w, 12, '#6b4527'); R(cx - w / 2 + 1.5, sy + 1.5, w - 3, 9, '#140f09'); ctext(t, cx, sy + 3, 6, '#f0b429', '#000'); };
 
     if (b.id === 'plaza'){
-      const h = b.h, fy = Math.round(24 + (h - 24) * .42);
-      b.fy = fy;
+      /* 擂台廣場：正中間是股感對決的擂台；許願池＋鳳梨雕像搬到左邊；兩側原本的草地改成石板露台＋旗子＋花圃 */
+      const h = b.h, G = LOBBY.plazaGeo(h), fy = G.fy, FX = G.fx, cx = G.rx + G.rw / 2;
+      b.fy = fy; b.geo = G;
       paving(0, h, b.w);
-      grass(0, 18, 88, h - 18); grass(472, 18, 88, h - 18);
+      const terrace = (gx, gy, w, hh) => { for (let yy = gy; yy < gy + hh; yy += 8) for (let xx = gx; xx < gx + w; xx += 8){ const col = ((xx - gx + yy - gy) / 8) % 2 ? '#857b6a' : '#786f60'; R(xx, yy, Math.min(8, gx + w - xx), Math.min(8, gy + hh - yy), col); R(xx, yy, Math.min(8, gx + w - xx), .5, 'rgba(255,255,255,.08)'); } R(gx, gy, w, 1, '#5a5244'); };
+      terrace(0, 18, 88, h - 18); terrace(472, 18, 88, h - 18); R(88, 18, 1, h - 18, '#c9962a'); R(471, 18, 1, h - 18, '#c9962a');
       /* 從大廳下來的台階 */
       for (let k = 0; k < 3; k++){ R(150 + k * 4, k * 5, 260 - k * 8, 5, ['#8f8576', '#a89d8b', '#b8ad9a'][k]); R(150 + k * 4, k * 5, 260 - k * 8, .5, '#d8cdb8'); }
-      /* 噴水池（廣場越大，池子越大） */
-      const rx = h >= 240 ? 72 : 58, ry = h >= 240 ? 28 : 20;
-      disc(280, fy + 3, rx + 2, ry + 2, 'rgba(0,0,0,.2)'); disc(280, fy, rx, ry, '#8f8576'); disc(280, fy - 1, rx - 2, ry - 1, '#b8ad9a'); disc(280, fy, rx - 8, ry - 5, '#2a6f9a'); disc(280, fy + 1, rx - 12, ry - 8, '#3a8ec0');
-      disc(280, fy - 7, 14, 7, '#8f8576'); disc(280, fy - 8, 12, 6, '#c9bfa6'); R(276, fy - 29, 8, 22, '#a89d8b'); R(276, fy - 29, 2, 22, '#c9bfa6');
-      x.drawImage(PX.pineArt(44, 60, false), 267, fy - 61, 26, 35);
+      /* 擂台四周的地板：深色石板鑲金邊，前面一條紅地毯 */
+      { const ax = G.rx - 16, ay = G.ry - 20, aw = G.rw + 32, ah = G.rh + 50;
+        R(ax - 1, ay - 1, aw + 2, ah + 2, '#c9962a'); for (let yy = ay; yy < ay + ah; yy += 8) for (let xx = ax; xx < ax + aw; xx += 8){ const col = ((xx - ax + yy - ay) / 8) % 2 ? '#5f5749' : '#544d40'; R(xx, yy, Math.min(8, ax + aw - xx), Math.min(8, ay + ah - yy), col); }
+        R(ax, ay, aw, .5, '#8a7f6c');
+        const cy0 = G.ry + G.rh + 12, cy1 = Math.min(h - 18, ay + ah); if (cy1 > cy0){ R(cx - 9, cy0, 18, cy1 - cy0, '#7a1d22'); R(cx - 9, cy0, 1, cy1 - cy0, '#c9962a'); R(cx + 8, cy0, 1, cy1 - cy0, '#c9962a'); } }
+      /* 擂台：紅墊子、金藍兩個角、正面的裙邊；後面兩根柱子拉三條繩子（前面的柱子和繩子每幀畫，才會蓋在選手腳前面） */
+      R(G.rx - 3, G.ry + G.rh + 8, G.rw + 6, 4, 'rgba(0,0,0,.3)');
+      R(G.rx - 1, G.ry - 1, G.rw + 2, G.rh + 10, '#100c07'); R(G.rx, G.ry, G.rw, G.rh, '#a3232a'); R(G.rx, G.ry, G.rw, 1, '#d8433b'); R(G.rx + 3, G.ry + 3, G.rw - 6, G.rh - 6, '#b82c33'); R(G.rx + 3, G.ry + 3, G.rw - 6, .5, '#e9685e');
+      R(G.rx, G.ry, 12, 9, '#c9962a'); R(G.rx, G.ry, 12, 1, '#ffd978'); R(G.rx + G.rw - 12, G.ry, 12, 9, '#2f7ad8'); R(G.rx + G.rw - 12, G.ry, 12, 1, '#7fb6ff');
+      R(G.rx, G.ry + G.rh - 9, 12, 9, '#c9962a'); R(G.rx + G.rw - 12, G.ry + G.rh - 9, 12, 9, '#2f7ad8');
+      disc(cx, G.ry + G.rh / 2, 15, 9, '#8a1f24'); disc(cx, G.ry + G.rh / 2, 13, 7.5, '#a3232a'); ctext('VS', cx, G.ry + G.rh / 2 - 4, 7, '#ffd978', '#5a1418');
+      R(G.rx, G.ry + G.rh, G.rw, 8, '#5a1418'); R(G.rx, G.ry + G.rh, G.rw, .5, '#7a1d22'); for (let k = 0; k * 12 < G.rw - 8; k++) R(G.rx + 4 + k * 12, G.ry + G.rh + 2, 6, 4, '#3a0d10');
+      ctext('股感對決', cx, G.ry + G.rh + 1.5, 5, '#ffd978');
+      [G.rx - 1, G.rx + G.rw - 2].forEach(px => { R(px, G.ry - 14, 3, 16, '#100c07'); R(px + .5, G.ry - 13.5, 2, 15, '#c9962a'); R(px + .5, G.ry - 13.5, .5, 15, '#ffd978'); });
+      [G.ry - 11, G.ry - 8, G.ry - 5].forEach((yy, k) => R(G.rx + 2, yy, G.rw - 4, .5, ['#f4f1ea', '#ec5148', '#5aa9e6'][k]));
+      /* 上台的小階梯 */
+      R(cx - 12, G.ry + G.rh + 8, 24, 3, '#8f8576'); R(cx - 12, G.ry + G.rh + 8, 24, .5, '#d8cdb8'); R(cx - 14, G.ry + G.rh + 11, 28, 3, '#a89d8b');
+      /* 招牌 */
+      R(cx - 42, G.ry - 37, 84, 16, '#100c07'); R(cx - 41, G.ry - 36, 82, 14, '#3a0d10'); R(cx - 41, G.ry - 36, 82, 1, '#7a1d22'); R(cx - 41, G.ry - 23, 82, 1, '#c9962a'); ctext('股感對決擂台', cx, G.ry - 33, 8, '#ffd978', '#000');
+      /* 兩個火盆（火每幀畫）、兩排觀眾席 */
+      [G.rx - 7, G.rx + G.rw + 7].forEach(tx => { const ty = G.ry + G.rh + 14; R(tx - 4, ty + 5, 8, 1.5, 'rgba(0,0,0,.3)'); R(tx - 1, ty - 2, 2, 7, '#3a2a14'); R(tx - 4, ty - 5, 8, 3, '#100c07'); R(tx - 3.5, ty - 4.5, 7, 2, '#6a5418'); });
+      [[cx - 40, G.ry + G.rh + 30], [cx + 40, G.ry + G.rh + 30], [cx - 62, G.ry + G.rh + 30], [cx + 62, G.ry + G.rh + 30]].forEach(q => { if (q[1] < h - 4 && Math.abs(q[0] - FX) > G.frx + 12) bench(q[0], q[1]); });
+      /* 許願池（搬到左邊，小一號）＋池子中間的鳳梨雕像 */
+      disc(FX, fy + 2, G.frx + 2, G.fry + 2, 'rgba(0,0,0,.2)'); disc(FX, fy, G.frx, G.fry, '#8f8576'); disc(FX, fy - 1, G.frx - 2, G.fry - 1, '#b8ad9a'); disc(FX, fy, G.frx - 6, G.fry - 4, '#2a6f9a'); disc(FX, fy + 1, G.frx - 9, G.fry - 6, '#3a8ec0');
+      disc(FX, fy - 4, 9, 4.5, '#8f8576'); disc(FX, fy - 5, 8, 4, '#c9bfa6'); R(FX - 3, fy - 21, 6, 16, '#a89d8b'); R(FX - 3, fy - 21, 1.5, 16, '#c9bfa6');
+      x.drawImage(PX.pineArt(44, 60, false), FX - 10, fy - 47, 20, 27);
       [[110, 40], [110, h - 12], [450, h - 12]].forEach(p => lampPost(p[0], p[1]));
-      [[190, fy + ry + 14], [370, fy + ry + 14]].forEach(p => { if (p[1] < h - 4) bench(p[0], p[1]); });
-      const trees = [[44, 138], [515, 140]];
-      if (h >= 210) trees.push([30, h - 30], [530, h - 40]);
-      trees.forEach((t, k) => tree(t[0], t[1], k % 2 ? '#3a8a50' : '#2f7a4a'));
+      /* 兩側露台：直幅旗子、花圃（左邊那個花圃裡有一撮特別的葉子） */
+      const banner = (bx2, by2, col, t) => { R(bx2 - 5, by2 - 1, 10, 2, 'rgba(0,0,0,.25)'); R(bx2 - .5, by2 - 34, 1.5, 34, '#3a2a14'); R(bx2 - 6, by2 - 34, 12, 1.5, '#3a2a14'); R(bx2 - 5, by2 - 32, 10, 22, '#100c07'); R(bx2 - 4.5, by2 - 31.5, 9, 21, col); R(bx2 - 4.5, by2 - 31.5, 9, 1, 'rgba(255,255,255,.25)'); R(bx2 - 4.5, by2 - 12, 9, 1.5, '#c9962a'); ctext(t, bx2, by2 - 28, 6, '#ffd978', '#000'); };
+      const planter = (px, py, w) => { R(px - 1, py - 7, w + 2, 9, '#100c07'); R(px, py - 6, w, 7, '#7a4f2c'); R(px, py - 6, w, 1, '#b07a48'); R(px + 1, py - 5, w - 2, 2, '#3a2a14'); for (let k = 0; k * 4 < w - 4; k++){ const gx = px + 2 + k * 4; R(gx, py - 8 - (k % 2), 1, 3 + (k % 2), k % 3 ? '#62a34c' : '#3d7330'); if (k % 3 === 1) R(gx - .5, py - 9.5, 2, 2, ['#ffd978', '#ff8ab0', '#ffffff'][k % 3]); } };
+      banner(44, h >= 210 ? 150 : 140, '#8a1f24', '戰'); banner(515, h >= 210 ? 150 : 140, '#1f4f8a', '勝');
+      if (h >= 210){ banner(30, h - 26, '#1f4f8a', '勝'); banner(530, h - 34, '#8a1f24', '戰'); }
+      planter(8, h - 2, 26); planter(60, h - 2, 26); planter(476, h - 2, 26); planter(528, h - 2, 26);
       /* 攤販：廣場夠大才擺 */
       const stall = (sx, sy, a, c, t) => { R(sx - 1, sy - 1, 52, 30, '#100c07'); R(sx, sy + 10, 50, 18, '#8a5a32'); R(sx, sy + 10, 50, 1, '#b07a48'); for (let k = 0; k < 10; k++) R(sx + k * 5, sy, 5, 10, k % 2 ? a : c); R(sx, sy + 9, 50, 1, 'rgba(0,0,0,.3)'); ctext(t, sx + 25, sy + 15, 6, '#fff1b8', '#000'); };
       if (h >= 240){ stall(130, h - 50, '#ec5148', '#ffffff', '珍珠奶茶'); stall(380, h - 50, '#f0b429', '#ffffff', '鳳梨酥'); }
@@ -1117,21 +1149,7 @@ const LOBBY = {
       R(100, 40, 24, 5, '#1f1a12'); ctext('旺來扭蛋', 112, 40.5, 4, '#ffd978');
       R(102, 47, 8, 5, '#2a1210'); R(103, 48, 6, 3, '#100c07');
       disc(119, 49, 3.5, 3.5, '#100c07'); disc(119, 49, 3, 3, '#ffd978'); R(118, 48.5, 2, 1, '#c98a12');
-      sign(280, Math.min(h - 16, fy + ry + 20), '旺來廣場', 52);
-      /* 股感對決擂台：紅色擂台＋四根金柱＋三條繩子（對決的人和燈光每幀畫） */
-      R(146, 74, 62, 5, 'rgba(0,0,0,.25)');
-      R(145, 48, 62, 26, '#100c07'); R(146, 49, 60, 18, '#a3232a'); R(146, 49, 60, 1, '#d8433b'); R(148, 51, 56, 14, '#b82c33'); R(148, 51, 56, .5, '#e9685e');
-      R(146, 67, 60, 6, '#5a1418'); R(146, 67, 60, .5, '#7a1d22'); for (let k = 0; k < 6; k++) R(150 + k * 10, 68.5, 5, 3, '#3a0d10');
-      R(170, 54, 12, 8, '#8a1f24'); ctext('VS', 176, 54.5, 5, '#ffd978');
-      [[146, 40], [204, 40]].forEach(q => { R(q[0], q[1], 2, 10, '#c9962a'); R(q[0], q[1], .5, 10, '#ffd978'); });
-      [42, 44.5, 47].forEach((yy, k) => R(148, yy, 56, .5, ['#f4f1ea', '#ec5148', '#5aa9e6'][k]));
-      R(149, 26, 54, 12, '#100c07'); R(150, 27, 52, 10, '#3a0d10'); R(150, 27, 52, .5, '#7a1d22'); ctext('股感對決擂台', 176, 29, 6, '#ffd978', '#000');
-      /* 右下角的小機器：台股生命線的回放影片倒數 */
-      R(534, h - 5, 16, 2, 'rgba(0,0,0,.25)');
-      R(535, h - 27, 14, 23, '#100c07'); R(536, h - 26, 12, 21, '#3d4656'); R(536, h - 26, 12, .5, '#6a7488'); R(547, h - 26, 1, 21, '#262c38');
-      R(537.5, h - 24.5, 9, 7, '#06070a'); R(538, h - 13, 8, 1, '#1a1e28'); R(538, h - 11, 8, 1, '#1a1e28'); R(539, h - 8, 6, 2, '#c9962a');
-      /* 左邊草叢裡露出來的鳳梨頭（葉子每幀畫，這裡只留一點點土） */
-      R(70, h - 6, 7, 1.5, '#3d7330');
+      sign(cx, h - 16, '旺來擂台', 52);
       /* 公園裡的旺來台股情報站：左邊草地「營收佈告欄」、右邊草地「今日快訊」、噴水池右邊「市場脈動」看板、藍色地板（字每幀畫） */
       const board = (x0, head) => { R(x0 - 1, 6, 84, 110, '#100c07'); R(x0, 7, 82, 108, '#5e4022'); R(x0 + 2, 9, 78, 104, '#f4f1ea'); R(x0 + 2, 9, 78, 11, head); R(x0 + 8, 116, 3, 9, '#3a2a14'); R(x0 + 71, 116, 3, 9, '#3a2a14'); R(x0 + 4, 124, 74, 2, 'rgba(0,0,0,.2)'); };
       board(4, '#3a3124'); board(474, '#1f3a2c');
@@ -1211,10 +1229,10 @@ const LOBBY = {
     }
     if (b.id === 'plaza'){
       /* 噴泉：水波＋往上噴的水 */
-      const fy = b.fy || 87, rr = b.h >= 240 ? 56 : 42;
-      for (let k = 0; k < 10; k++){ const a = now / 1600 + k * .63, r = (now / 40 + k * 13) % rr; X.globalAlpha = .5 * (1 - r / rr); R(280 + Math.cos(a) * r - 1, fy + 1 + Math.sin(a) * r * .35, 2, .5, '#cfefff'); }
+      const GP = b.geo || LOBBY.plazaGeo(b.h), fy = GP.fy, rr = GP.frx - 9;
+      for (let k = 0; k < 8; k++){ const a = now / 1600 + k * .8, r = (now / 50 + k * 9) % rr; X.globalAlpha = .5 * (1 - r / rr); R(GP.fx + Math.cos(a) * r - 1, fy + 1 + Math.sin(a) * r * .35, 2, .5, '#cfefff'); }
       X.globalAlpha = 1;
-      for (let k = 0; k < 16; k++){ const t = (now / 900 + k / 16) % 1, dir = (k % 2 ? 1 : -1) * (6 + (k % 4) * 6); R(280 + dir * t, fy - 49 - Math.sin(t * Math.PI) * 18 + t * 40, 1, 1, '#e8f8ff'); }
+      for (let k = 0; k < 12; k++){ const t = (now / 900 + k / 12) % 1, dir = (k % 2 ? 1 : -1) * (4 + (k % 4) * 4); R(GP.fx + dir * t, fy - 20 - Math.sin(t * Math.PI) * 10 + t * 18, 1, 1, '#e8f8ff'); }
       [[110, 40], [110, b.h - 12], [450, b.h - 12]].forEach(p => { X.globalAlpha = .12 + .04 * Math.sin(now / 300 + p[0]); R(p[0] - 10, p[1] - 34, 20, 16, '#ffd978'); X.globalAlpha = 1; });
       /* 扭蛋機的燈：今天還沒轉過的話一閃一閃 */
       if (typeof VEND !== 'undefined' && VEND.free() && Math.floor(now / 500) % 2){ R(96, 36, 32, 1, '#ffd978'); R(100, 5, 24, 1, '#ffd978'); }

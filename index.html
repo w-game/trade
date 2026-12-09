@@ -681,7 +681,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .lines1 span{display:block;opacity:0;transform:translateY(6px);animation:line1 .6s forwards}
 @keyframes line1{to{opacity:1;transform:none}}
 /* 閉關（休息時間） */
-#closed{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2210,#0a0805 65%);touch-action:none;user-select:none;-webkit-user-select:none}
+#closed{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2210,#0a0805 65%);user-select:none;-webkit-user-select:none}
 #closed .cl{max-width:560px;width:100%}
 #closed .clpine{margin:0 auto 6px;width:max-content;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:rbfloat 1.8s steps(8) infinite alternate}
 #closed .clpine.boing canvas{animation:clboing .35s steps(5)}
@@ -714,7 +714,11 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 @keyframes clplus{0%{opacity:1;transform:translate(var(--dx,0),-6px)}100%{opacity:0;transform:translate(var(--dx,0),-46px)}}
 #closed .cl-hype{margin-top:8px;min-height:18px;font-size:13px;color:var(--dim)}
 #closed .cl-hype b{font-weight:400;color:var(--gold2)}
-#closed .cl-th{display:inline-block;margin-top:16px;font-size:13px;color:var(--dim);text-decoration:underline}
+#closed .cl-foot{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:16px}
+#closed .cl-th{font-size:13px;color:var(--dim);text-decoration:underline}
+#closed .cl-passbtn{height:32px;padding:0 12px;font-size:13px;color:var(--dim);background:transparent;box-shadow:0 -2px 0 0 var(--line2),0 2px 0 0 var(--line2),-2px 0 0 0 var(--line2),2px 0 0 0 var(--line2)}
+#closed #clPw{width:100%;height:48px;padding:0 12px;font-size:18px;color:var(--text);background:#0b0a07;border:0;box-shadow:0 -2px 0 0 var(--gold),0 2px 0 0 var(--gold),-2px 0 0 0 var(--gold),2px 0 0 0 var(--gold);-webkit-user-select:text;user-select:text}
+#closed .cl-pwmsg{min-height:18px;font-size:14px;color:#ff8a7a;text-align:center}
 #closed .cl-pop{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(5,4,3,.84)}
 #closed .cl-card{width:min(420px,100%);padding:22px 18px 18px;background:#1a140c;--fc:var(--gold);box-shadow:var(--frame)}
 #closed .cl-card p{margin:0;font-size:20px;line-height:1.7;color:var(--text);white-space:pre-line}
@@ -1254,7 +1258,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
       <button type="button" id="clHype">快點我要玩🥺</button>
     </div>
     <div class="cl-hype" id="clHypeN" aria-live="off"></div>
-    <a class="cl-th" href="https://www.threads.net/@wowwow31001" target="_blank" rel="noopener">旺來的 Threads</a>
+    <div class="cl-foot"><a class="cl-th" href="https://www.threads.net/@wowwow31001" target="_blank" rel="noopener">旺來的 Threads</a><button type="button" class="cl-passbtn" id="clPass">通行密碼</button></div>
   </div>
   <div class="cl-pop" id="clPop" hidden><div class="cl-card" role="dialog" aria-modal="true"><p id="clPopT"></p><div class="row" id="clPopRow"></div></div></div>
 </div>
@@ -1489,10 +1493,10 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.24.0"></script>
-<script src="meta.js?v=7.24.0"></script>
-<script src="lobby.js?v=7.24.0b"></script>
-<script src="s3.js?v=7.24.0e"></script>
+<script src="pixel.js?v=7.25.0"></script>
+<script src="meta.js?v=7.25.0"></script>
+<script src="lobby.js?v=7.25.0"></script>
+<script src="s3.js?v=7.25.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1500,7 +1504,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.24.0';
+const VER = '7.25.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -2875,23 +2879,34 @@ const CLOSED = {
     return o <= c ? (m >= o && m < c) : (m >= o || m < c);
   },
   special(t){ const a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to); return a < b && t >= a && t < b; },
-  now(){ if (CLOSED.pass()) return false; const t = Date.now(); return CLOSED.special(t) || !CLOSED.openAt(t); },
+  /* 幾點開盤看伺服器的時間，不看這台裝置的時鐘（把手機時間調掉沒有用）。
+     off＝伺服器時間 − 這台的時間；srv＝伺服器明講「現在沒開」。連不上伺服器才退回用這台的時鐘 */
+  off: 0, srv: false, timeAt: 0,
+  t(){ return Date.now() + CLOSED.off; },
+  setTime(srvMs, sentAt, gotAt){ const rtt = gotAt - sentAt; if (rtt < 4000) CLOSED.off = srvMs - (sentAt + gotAt) / 2; },
+  async syncTime(){
+    CLOSED.timeAt = Date.now();
+    try { const a = Date.now(), j = await LB.call('/time'); if (typeof j.now === 'number'){ CLOSED.setTime(j.now * 1000, a, Date.now()); CLOSED.srv = !j.open; } } catch (_) {}
+  },
+  now(){ if (CLOSED.pass()) return false; if (CLOSED.srv) return true; const t = CLOSED.t(); return CLOSED.special(t) || !CLOSED.openAt(t); },
   /* 還有幾毫秒開盤 */
   msToOpen(){
-    let t = Date.now(); if (CLOSED.special(t)) t = Date.parse(CLOSED.cfg.to);
-    if (CLOSED.openAt(t)) return Math.max(0, t - Date.now());
+    let t = CLOSED.t(); if (CLOSED.special(t)) t = Date.parse(CLOSED.cfg.to);
+    if (CLOSED.openAt(t)) return Math.max(0, t - CLOSED.t());
     let d = CLOSED.hm(CLOSED.cfg.hours.open) - CLOSED.tpe(t); if (d <= 0) d += 1440;
-    return t + d * 60000 - Date.now();
+    return t + d * 60000 - CLOSED.t();
   },
   /* 還有幾毫秒收盤（現在開著才有意義） */
   msToClose(){
-    const t = Date.now(), a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), h = CLOSED.cfg.hours; let best = Infinity;
+    const t = CLOSED.t(), a = Date.parse(CLOSED.cfg.from), b = Date.parse(CLOSED.cfg.to), h = CLOSED.cfg.hours; let best = Infinity;
     if (a < b && a > t) best = a - t;
     if (h && h.open && h.close){ let d = CLOSED.hm(h.close) - CLOSED.tpe(t); if (d <= 0) d += 1440; best = Math.min(best, d * 60000); }
     return best;
   },
-  /* 隱藏功能：在畫面上半部畫一個 W 就能進遊戲（這個分頁有效）。鳳梨按了會動，但不會開門 */
-  pass(){ try { return sessionStorage.getItem('tg_pass') === '1'; } catch (_) { return !!CLOSED._pass; } },
+  /* 還沒開盤要進來（測試用）：在等待頁按「通行密碼」，密碼送去伺服器驗，驗過拿一張憑證（這個分頁有效）。
+     之後跟伺服器講話都帶著這張憑證；憑證不對，伺服器會回「沒開」，前端就回到等待頁。鳳梨按了會動，但不會開門 */
+  tok(){ try { return sessionStorage.getItem('tg_tk') || ''; } catch (_) { return CLOSED._tk || ''; } },
+  pass(){ return !!CLOSED.tok(); },
   taps: 0, sayT: 0,
   say(t){ const e = $('clSay'); e.textContent = t; e.classList.add('on'); clearTimeout(CLOSED.sayT); CLOSED.sayT = setTimeout(() => e.classList.remove('on'), 1800); },
   tap(){
@@ -2900,28 +2915,32 @@ const CLOSED = {
     const L = ['還沒開盤啦', '會癢', '按我也不會開', '鳳梨不是按鈕', '晚上十點再來', '……', '你真的很閒', '好啦好啦'];
     if (CLOSED.taps % 2 === 0) CLOSED.say(L[(CLOSED.taps / 2 - 1) % L.length]);
   },
-  enter(){
-    CLOSED._pass = true; try { sessionStorage.setItem('tg_pass', '1'); } catch (_) {}
-    CLOSED.on = false; $('closed').hidden = true; clearInterval(CLOSED.timer);
-    toast('🍍 偷偷進來了'); seasonGo();
+  enter(tk){
+    CLOSED._tk = tk; try { sessionStorage.setItem('tg_tk', tk); } catch (_) {}
+    CLOSED.srv = false; CLOSED.on = false; $('closed').hidden = true; clearInterval(CLOSED.timer);
+    toast('🍍 通行密碼正確，進來了'); seasonGo();
     try { if (!$('lobby').hidden) LOBBY.resume(); } catch (_) {}
   },
-  /* 手勢：一筆畫出「下、上、下、上」而且由左到右，整筆都在畫面上半部 */
-  pts: null,
-  isW(p){
-    if (!p || p.length < 8) return false;
-    const H = innerHeight, W = innerWidth, xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-    if (ys.some(y => y > H * .6)) return false;
-    const w = Math.max.apply(null, xs) - Math.min.apply(null, xs), h = Math.max.apply(null, ys) - Math.min.apply(null, ys);
-    if (w < Math.min(110, W * .28) || h < 36) return false;
-    if (xs[xs.length - 1] - xs[0] < w * .55) return false;
-    const thr = h * .3, seq = []; let dir = 0, ext = ys[0];
-    ys.forEach(y => {
-      if (dir === 0){ if (y - ext > thr){ dir = 1; seq.push(1); ext = y; } else if (ext - y > thr){ dir = -1; seq.push(-1); ext = y; } }
-      else if (dir === 1){ if (y > ext) ext = y; else if (ext - y > thr){ dir = -1; seq.push(-1); ext = y; } }
-      else { if (y < ext) ext = y; else if (y - ext > thr){ dir = 1; seq.push(1); ext = y; } }
-    });
-    return seq.join() === '1,-1,1,-1';
+  /* 伺服器說「沒開」：憑證作廢，回等待頁（正在打的那一場讓他打完） */
+  kick(){
+    CLOSED._tk = ''; try { sessionStorage.removeItem('tg_tk'); } catch (_) {}
+    CLOSED.srv = true; CLOSED.check();
+  },
+  askPw(){
+    $('clPopT').textContent = '通行密碼'; const row = $('clPopRow'); row.textContent = '';
+    const inp = document.createElement('input'); inp.type = 'password'; inp.id = 'clPw'; inp.autocomplete = 'off'; inp.maxLength = 40; inp.placeholder = '輸入通行密碼'; inp.setAttribute('aria-label', '通行密碼');
+    const msg = document.createElement('div'); msg.className = 'cl-pwmsg'; msg.setAttribute('aria-live', 'polite');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn-g'; go.textContent = '進入';
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'btn-o'; no.textContent = '取消'; no.onclick = () => { $('clPop').hidden = true; };
+    const send = async () => {
+      const pw = inp.value; if (!pw || go.disabled) return; go.disabled = true; msg.textContent = '確認中⋯';
+      try { const j = await LB.call('/pass', {id: LB.dev(), pw}); if (j && j.ok && j.tk){ $('clPop').hidden = true; CLOSED.enter(j.tk); return; } msg.textContent = '密碼不對'; inp.value = ''; try { SFX.lose(); } catch (_) {} }
+      catch (e) { msg.textContent = e === 429 ? '試太多次了，等一分鐘' : '連不上伺服器，等一下再試'; }
+      go.disabled = false; inp.focus();
+    };
+    go.onclick = send; inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+    row.appendChild(inp); row.appendChild(msg); row.appendChild(go); row.appendChild(no);
+    $('clPop').hidden = false; setTimeout(() => inp.focus(), 50);
   },
   pop(text, btns){
     $('clPopT').textContent = text; const row = $('clPopRow'); row.textContent = '';
@@ -2930,7 +2949,8 @@ const CLOSED = {
   },
   async check(){
     if (!CLOSED.now()){ if (CLOSED.on){ CLOSED.on = false; $('closed').hidden = true; clearInterval(CLOSED.timer); seasonGo(); } return; }
-    if (CLOSED.on) return CLOSED.cd();
+    /* 等待中每 20 秒跟伺服器對一次時；這台算起來該開了、伺服器還沒點頭的那幾秒，改成 3 秒問一次 */
+    if (CLOSED.on){ if (Date.now() - CLOSED.timeAt > (CLOSED.srv && !(CLOSED.msToOpen() > 0) ? 3000 : 20000)) CLOSED.syncTime(); return CLOSED.cd(); }
     /* 正在交易的人讓他把這場打完 */
     if (G && G.ep && !$('game').hidden) return;
     CLOSED.on = true;
@@ -2939,7 +2959,7 @@ const CLOSED = {
     const pine = $('clPine'); pine.textContent = ''; try { const c = PX.pineArt(40, 56, true); c.style.width = '70px'; c.style.height = '98px'; c.style.imageRendering = 'pixelated'; pine.appendChild(c); } catch (_) {}
     /* lines 可以是字串，也可以是 {t, c} 自己指定樣式 */
     /* 有 until 的那一行，過了時間就不顯示 */
-    const L = (CLOSED.cfg.lines || []).filter(t => !(t && typeof t === 'object' && t.until && Date.now() >= Date.parse(t.until)));
+    const L = (CLOSED.cfg.lines || []).filter(t => !(t && typeof t === 'object' && t.until && CLOSED.t() >= Date.parse(t.until)));
     const arr = L.map(t => t && typeof t === 'object' ? {t: String(t.t || ''), c: String(t.c || '')} : {t: String(t), c: ''});
     lines1($('clLines'), arr, .5);
     const h = CLOSED.cfg.hours; $('clHours').textContent = h && h.open && h.close ? '開盤時間：每天 ' + h.open + ' ～ ' + h.close : '';
@@ -2997,7 +3017,7 @@ const CDBAR = {
   tick(){
     const el = $('cdBar'), ms = CLOSED.pass() || CLOSED.on ? 0 : CLOSED.msToClose();
     if (!(ms > 0) || !isFinite(ms) || ms > 2 * 3600e3){ if (!el.hidden) el.hidden = true; return; }
-    const d = new Date(Date.now() + ms + 8 * 3600e3 + 500), hhmm = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+    const d = new Date(CLOSED.t() + ms + 8 * 3600e3 + 500), hhmm = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
     const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60000), sec = Math.floor(ms % 60000 / 1000);
     el.textContent = hhmm + ' 收盤　倒數 ' + (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
     el.classList.toggle('hot', ms < 5 * 60e3); el.hidden = false;
@@ -3011,9 +3031,7 @@ $('clItch').onclick = () => CLOSED.pop('那你先看個新聞冷靜一下', [['�
   [Date.now() < Date.parse('2026-12-09T22:00:00+08:00') ? '看大更新的預告' : '再看一次改版畫面', 'btn-g', () => { try { S3.play(true); } catch (_) {} }], ['我再忍一下', 'btn-o']]);
 $('clHype').onclick = () => HYPE.tap();
 $('clWhy').onclick = () => CLOSED.pop('因為玩久真的會上頭。\n\n變成億萬富翁入睡，不好嗎？', [['好吧', 'btn-g']]);
-$('closed').addEventListener('pointerdown', e => { CLOSED.pts = e.target.closest('button,a,.cl-pop,.clpine') ? null : [[e.clientX, e.clientY]]; });
-$('closed').addEventListener('pointermove', e => { if (CLOSED.pts && CLOSED.pts.length < 600) CLOSED.pts.push([e.clientX, e.clientY]); });
-['pointerup', 'pointercancel'].forEach(ev => $('closed').addEventListener(ev, e => { const p = CLOSED.pts; CLOSED.pts = null; if (ev === 'pointerup' && CLOSED.on && CLOSED.isW(p)) CLOSED.enter(); }));
+$('clPass').onclick = () => CLOSED.askPw();
 
 /* ---------------- 旺來對大家說話（管理員） ---------------- */
 const SAY = {
@@ -3455,7 +3473,7 @@ const LB = {
       });
     });
   },
-  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: netBank(), lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0, rb: PROF.rb | 0, sw: PROF.sw | 0, s: PROF.season >= 2 ? 2 : 1}).catch(() => {}); }
+  push(){ LB.call('/score', {id: LB.dev(), n: store.get('nick', '') || '無名氏', bank: netBank(), lv: LV.of(PROF.xp), pw: PROF.bestPw || 0, av: PROF.av || 0, rb: PROF.rb | 0, sw: PROF.sw | 0, s: PROF.season >= 2 ? 2 : 1, tk: CLOSED.tok()}).then(j => { if (j && j.closed) CLOSED.kick(); }).catch(() => {}); }
 };
 
 /* ---------------- 首頁 ---------------- */
@@ -3965,6 +3983,8 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   setMode(m);
   if (!d.length && !i.length){ $('go').disabled = true; $('goLobby').disabled = true; $('goLobby').textContent = '找不到關卡資料'; }
   setTimeout(() => CLOSED.check(), 300); setTimeout(() => UPD.check(), 1200);
+  /* 跟伺服器對時：這台的時鐘不準（或被調過）也照伺服器的時間開關 */
+  CLOSED.syncTime().then(() => CLOSED.check());
   const it = META.settleInterrupted();
   const swanNow = CLOSED.now() ? false : seasonGo();
   if (swanNow){}
