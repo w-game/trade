@@ -22,6 +22,7 @@ const COURSE_SHORT = 'appsite.cmoney.tw/classes/classdetail/3301';
 /* ---------------- 小彈窗 ---------------- */
 const SPOP = {
   open(title, text, link, btns){
+    { const old = document.querySelector('#s3Pop .sp-img'); if (old) old.remove(); }
     S3$('spT').textContent = title; S3$('spP').textContent = text;
     const a = S3$('spA'); a.hidden = !link; if (link){ a.href = link[0]; a.textContent = link[1]; }
     const row = S3$('spRow'); row.textContent = '';
@@ -921,3 +922,64 @@ const LEAF = {
     }
   }
 };
+
+
+/* =====================================================================
+   上頭了嗎：這次開著玩滿 20 分鐘跳一次提示，邀朋友一起玩送一個時光沙漏。
+   一個帳號一天一次（看台北日期）。在打關卡、看對決的時候不跳，等回到大廳或首頁才跳。
+   ===================================================================== */
+const HOOKED = {
+  ms: 0, last: 0, LIMIT: 20 * 60 * 1000,
+  day: () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
+  /* 可愛的圖：一個有臉的沙漏，旁邊兩顆星星 */
+  art(){
+    const M = [
+      '....BBBBBBBBBBBB....',
+      '....BGGGGGGGGGGB....',
+      '....BBBBBBBBBBBB....',
+      '.....BwwwwwwwwB.....',
+      '.....BwssssssWB.....',
+      '.....BwssssssWB.....',
+      '......BwssssWB......',
+      '.......BwssWB.......',
+      '........BsWB........',
+      '.......BwsWWB.......',
+      '......BwWsWWWB......',
+      '.....BwWWsWWWWB.....',
+      '.....BwEWWWWEWB.....',
+      '.....BwEWWWWEWB.....',
+      '.....BpWWmmWWpB.....',
+      '.....BwssssssWB.....',
+      '....BBBBBBBBBBBB....',
+      '....BGGGGGGGGGGB....',
+      '....BBBBBBBBBBBB....'
+    ], C = {B: '#1a1405', G: '#f0b429', w: '#ffffff', W: '#d9f1ff', s: '#ffd24a', E: '#1a1405', p: '#ff9ab0', m: '#c8302a'};
+    const cv = document.createElement('canvas'), k = 6; cv.width = 28 * k; cv.height = 21 * k; cv.className = 'sp-img';
+    cv.style.cssText = 'display:block;margin:0 auto 8px;image-rendering:pixelated;width:' + (28 * 6) + 'px;height:' + (21 * 6) + 'px';
+    const x = cv.getContext('2d');
+    M.forEach((row, r) => { for (let c = 0; c < row.length; c++){ const ch = row[c]; if (C[ch]){ x.fillStyle = C[ch]; x.fillRect((c + 4) * k, (r + 1) * k, k, k); } } });
+    [[2, 4], [25, 9], [3, 15]].forEach(q => { x.fillStyle = '#ffd978'; x.fillRect(q[0] * k, (q[1] - 1) * k, k, 3 * k); x.fillRect((q[0] - 1) * k, q[1] * k, 3 * k, k); x.fillStyle = '#ffffff'; x.fillRect(q[0] * k, q[1] * k, k, k); });
+    return cv;
+  },
+  show(){
+    store.set('hook_day', HOOKED.day());
+    const give = () => {
+      const u = location.origin + location.pathname, t = '台股倖存者 第三季「股感對決」：名字遮起來的 K 線，來跟我對決';
+      try { if (navigator.share) navigator.share({title: '台股倖存者', text: t, url: u}).catch(() => {}); else navigator.clipboard.writeText(t + ' ' + u).then(() => toast('邀請連結已複製，貼給朋友吧'), () => {}); } catch (_) {}
+      try { PROF.items.glass = Math.min(99, (PROF.items.glass | 0) + 1); saveProf(); SFX.fanfare(); } catch (_) {}
+      setTimeout(() => { try { toast('拿到一個時光沙漏'); } catch (_) {} }, 900);
+    };
+    SPOP.open('上頭了嗎？', '你已經連續玩 20 分鐘了。\n\n邀請朋友一起玩，可以獲得一個時光沙漏（一天一次）。', null, [['邀請朋友，領沙漏', 'btn-g', give], ['先不要', 'btn-o']]);
+    S3$('spP').style.whiteSpace = 'pre-line';
+    const card = document.querySelector('#s3Pop .dcard'); card.insertBefore(HOOKED.art(), card.firstChild);
+  },
+  tick(){
+    const now = Date.now(), dt = now - (HOOKED.last || now); HOOKED.last = now;
+    if (document.hidden || !S3$('closed').hidden || dt > 60000) return;
+    HOOKED.ms += dt;
+    if (HOOKED.ms < HOOKED.LIMIT || store.get('hook_day', '') === HOOKED.day()) return;
+    if (G || !S3$('arena').hidden || !S3$('watch').hidden || !S3$('s3Pop').hidden || !S3$('s3').hidden) return;
+    HOOKED.show();
+  }
+};
+setInterval(() => { try { HOOKED.tick(); } catch (_) {} }, 5000);
