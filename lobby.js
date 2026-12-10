@@ -54,7 +54,16 @@ const EMOTES = [
   {id: 'yes',   label: '點頭', say: '對對對',  ms: 1300},
   {id: 'no',    label: '搖頭', say: '不不不',  ms: 1300},
   {id: 'punch', label: '出拳', say: '衝啊',    ms: 1250},
-  {id: 'down',  label: '倒地', say: '哇～',    ms: 2300}
+  {id: 'down',  label: '倒地', say: '哇～',    ms: 2300},
+  {id: 'laugh', label: '大笑', say: '哈哈哈',  ms: 1800},
+  {id: 'cry',   label: '哭',   say: '嗚嗚嗚',  ms: 2200},
+  {id: 'clap',  label: '鼓掌', say: '啪啪啪',  ms: 1800},
+  {id: 'mad',   label: '生氣', say: '可惡！',  ms: 1500},
+  {id: 'spin',  label: '轉圈', say: '轉～',    ms: 1600},
+  {id: 'cheer', label: '加油', say: '加油！',  ms: 1500},
+  /* 下面兩個是看對決時幫哪一邊加油用的，不放在表情輪盤裡 */
+  {id: 'cheerA', label: '加油', say: '左邊加油！', ms: 1500, hide: true},
+  {id: 'cheerB', label: '加油', say: '右邊加油！', ms: 1500, hide: true}
 ];
 const LOBBY = {
   ok: false, failed: false, loading: null, running: false, raf: 0, last: 0,
@@ -165,7 +174,7 @@ const LOBBY = {
   drawS3(b, now, R, X, bx, by){
     const h = b.h, G = b.geo || LOBBY.plazaGeo(h), cx = G.rx + G.rw / 2;
     let d = null; try { d = DUEL.cur; } catch (_) {}
-    const live = d && d.st === 'live', pre = d && d.st === 'pre';
+    const live = d && d.st === 'live', pre = d && d.st === 'pre'; LOBBY.afterDuel = [];
     /* 柱子上的三角旗（左冰右火），會飄 */
     [[G.rx, '#7fd0ff'], [G.rx + G.rw - 1, '#ff8a3c']].forEach((q, k) => { R(q[0], G.ry - 26, 1, 13, '#3a2a14'); for (let i = 0; i < 9; i++){ const hh = Math.max(1, 7 - i * .75), wv = Math.sin(now / 160 + i * .7 + k) * (i / 6); R(q[0] + (k ? -1 - i : 1 + i), G.ry - 26 + (7 - hh) / 2 + wv, 1, hh, q[1]); } });
     if (d){
@@ -173,9 +182,11 @@ const LOBBY = {
       ['a', 'b'].forEach((sd, k) => {
         const p = d[sd], key = [p.lv, p.bank, p.a, p.wr, p.lb, p.rb, p.sw].join('|');
         let c = LOBBY.duelSpr[sd]; if (!c || c.k !== key){ const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr, p.lb, p.rb, p.sw); c = LOBBY.duelSpr[sd] = {k: key, d: PX.dress(L.stage, L.gold, L.av, L.lb, L.sw)}; }
-        const win = d.res && d.res.w === sd, lose = d.res && d.res.w && d.res.w !== sd, bob = live ? (Math.floor(now / 220 + k) % 2) : 0;
-        const spr = PX.avatar(c.d, {face: lose ? 'sad' : 'happy', arm: win || (live && Math.floor(now / 300 + k) % 3 === 0) ? 'up' : 'n'}), ax = cx + (k ? 1 : -1) * G.rw * .21, px = ax - 20 + bx, py = G.ry + G.rh * .72 - 38 - bob + by;
-        if (lose) X.globalAlpha = .55;
+        const win = d.res && d.res.w === sd, lose = d.res && d.res.w && d.res.w !== sd, fin = !!d.res;
+        const bob = fin ? (win ? Math.round(Math.abs(Math.sin(now / 180)) * 5) : 0) : live ? (Math.floor(now / 220 + k) % 2) : 0;
+        /* 打完了：兩個人下台，站到擂台前面的地毯兩邊。贏的在笑（跳、舉手），輸的在哭（低頭、掉眼淚） */
+        const spr = PX.avatar(c.d, {face: lose ? 'sad' : 'happy', hy: lose ? 1 : win ? Math.floor(now / 120) % 2 : 0, arm: win || (live && Math.floor(now / 300 + k) % 3 === 0) ? 'up' : 'n'}), ax = fin ? cx + (k ? 1 : -1) * 16 : cx + (k ? 1 : -1) * G.rw * .21, px = ax - 20 + bx, py = (fin ? G.ry + G.rh + 34 : G.ry + G.rh * .72) - 38 - bob + by;
+        if (fin) LOBBY.afterDuel.push({ax, y: (fin ? G.ry + G.rh + 34 : 0), win, lose, k});
         X.save(); if (k){ X.translate(px + 20, 0); X.scale(-1, 1); X.translate(-(px + 20), 0); }
         X.drawImage(spr, px, py, 40, 40); X.restore(); X.globalAlpha = 1;
         const t = d.st === 'pre' ? String(p.n || '').slice(0, 5) : (p.roi > 0 ? '+' : '') + (+p.roi || 0).toFixed(1) + '%';
@@ -192,6 +203,18 @@ const LOBBY = {
     [G.rx, G.rx + G.rw - 1].forEach(px2 => { [0, 1, 2].forEach(k => { X.globalAlpha = .7; R(px2, G.ry - 11 + k * 3, .5, G.rh, ['#f4f1ea', '#ec5148', '#5aa9e6'][k]); X.globalAlpha = 1; }); });
     /* 火盆的火：有人在打的時候燒得比較旺 */
     [G.rx - 7, G.rx + G.rw + 7].forEach((tx, k) => { const ty = G.ry + G.rh + 14 - 5, big = live ? 1.5 : 1; for (let i = 0; i < 7; i++){ const t = ((now / 380) + i * .37 + k * .5) % 1, fx2 = tx + Math.sin(now / 90 + i * 2 + k) * 1.6 * (1 - t), fy2 = ty - t * 9 * big; X.globalAlpha = 1 - t; R(fx2 - 1.5 * (1 - t), fy2 - 2, 3 * (1 - t) + 1, 2, k ? (t < .35 ? '#fff1b8' : t < .7 ? '#ffb347' : '#ec5148') : (t < .35 ? '#ffffff' : t < .7 ? '#9fe0ff' : '#3a8ec0')); } X.globalAlpha = .1 + .04 * Math.sin(now / 120 + k); R(tx - 9, ty - 12, 18, 16, k ? '#ffb347' : '#7fd0ff'); X.globalAlpha = 1; });
+    /* 打完下台的兩個人：贏的頭上「哈哈哈」＋彩帶，輸的掉眼淚「嗚嗚」；台下一圈歡呼聲 */
+    LOBBY.afterDuel.forEach(q => {
+      X.font = '7px ' + LOBBY.FONT; X.textBaseline = 'top';
+      if (q.win){
+        for (let i = 0; i < 14; i++){ const t = ((now / 900) + i * .137) % 1, xx = q.ax - 22 + (i * 37 % 44) + Math.sin(now / 200 + i) * 3, yy = q.y - 44 + t * 40; X.globalAlpha = 1 - t * .6; R(xx, yy, 2, 2, ['#ffd978', '#ff8a7a', '#7fd0ff', '#ffffff'][i % 4]); } X.globalAlpha = 1;
+        const t = '哈哈哈', tw = X.measureText(t).width, yy = q.y - 36 - Math.round(Math.sin(now / 150) * 1.5); R(q.ax - tw / 2 - 2, yy - 1, tw + 4, 9, '#100c07'); X.fillStyle = '#ffd978'; X.fillText(t, q.ax - tw / 2 + bx, yy + by);
+      } else if (q.lose){
+        for (let i = 0; i < 2; i++){ const t = ((now / 500) + i * .5) % 1; X.globalAlpha = 1 - t; R(q.ax + (i ? 3 : -4), q.y - 17 + t * 12, 1.5, 2.5, '#7fd0ff'); } X.globalAlpha = 1;
+        const t = '嗚嗚', tw = X.measureText(t).width; R(q.ax - tw / 2 - 2, q.y - 35, tw + 4, 9, '#100c07'); X.fillStyle = '#9fd0ff'; X.fillText(t, q.ax - tw / 2 + bx, q.y - 34 + by);
+      }
+    });
+    if (LOBBY.afterDuel.length){ ['好強', '太神了', '啪啪啪', '再來一場', '帥啦'].forEach((t, i) => { const ph = ((now / 1700) + i * .2) % 1; if (ph > .6) return; const tw = X.measureText(t).width, xx = cx + [-70, 62, -46, 40, 0][i], yy = G.ry + G.rh + 52 + (i % 2) * 8 - ph * 14; X.globalAlpha = 1 - ph / .6; R(xx - tw / 2 - 2, yy - 1, tw + 4, 9, '#f4f1ea'); X.fillStyle = '#1a1405'; X.fillText(t, xx - tw / 2 + bx, yy + by); }); X.globalAlpha = 1; }
     /* 藏起來的那面旗子：跟旁邊的藍旗長得一樣，平常不動，點了才會飄（點很多下會講話） */
     let gust = 0; try { const dt = now - LEAF.wig; if (dt < 1100) gust = 1 - dt / 1100; } catch (_) {}
     { const q = LOBBY.flags6(G)[0]; LOBBY.flagDraw(R, q[0], q[1], 0, now, gust); }
@@ -213,6 +236,14 @@ const LOBBY = {
   },
   /* 兩排旗子的位置（廣場裡的 x）；FLAG_SECRET＝左排第幾面會動 */
   GDX: 316, GDY: 62,
+  /* 看對決的座位：擂台前面三排。押左邊（或幫左邊加油）的坐左半、右邊的坐右半，沒選邊的隨便坐。回傳世界座標（格） */
+  arenaSeat(side){
+    const PZ = LOBBY.BLOCKS[1], G = PZ.geo || LOBBY.plazaGeo(PZ.h), cx = G.rx + G.rw / 2; let hsh = 0; try { const id = LB.dev(); for (let i = 0; i < id.length; i++) hsh = (hsh * 31 + id.charCodeAt(i)) >>> 0; } catch (_) {}
+    const col = hsh % 6, row = (hsh >> 3) % 3, sgn2 = side === 'a' ? -1 : side === 'b' ? 1 : ((hsh >> 6) % 2 ? 1 : -1);
+    const px = cx + sgn2 * (28 + col * 13), py = Math.min(PZ.h - 6, G.ry + G.rh + 28 + row * 11);
+    return [(PZ.x + px - 280) / 16, (PZ.y + py - 160) / 12];
+  },
+  sitAtArena(side){ const m = LOBBY.me; if (!m) return; const s = LOBBY.arenaSeat(side); m.x = m.tx = s[0]; m.z = m.tz = s[1]; m.door = ''; m.back = true; },
   /* 六面旗子：擂台前面，地毯左邊三面藍、右邊三面紅。第 0 面（最左邊那面藍旗）是會動的 */
   flags6(G){ const cx = G.rx + G.rw / 2, y = G.ry + G.rh + 44; return [[cx - 82, y, 0], [cx - 60, y, 0], [cx - 38, y, 0], [cx + 22, y, 1], [cx + 44, y, 1], [cx + 66, y, 1]]; },
   /* 冰火地板的美術圖：載好之後把擂台底圖重畫一次 */
@@ -869,6 +900,12 @@ const LOBBY = {
         case 'no':    p.hx = Math.floor(t / 150) % 2 ? 1 : -1; break;
         case 'punch': p.arm = Math.floor(t / 280) % 2 ? 'n' : 'punch'; p.face = 'angry'; break;
         case 'down':  p.face = t < 320 ? 'sad' : 'x'; rot = t < 320 ? 0 : 1; break;
+        case 'laugh': p.face = 'happy'; p.hy = Math.floor(t / 110) % 2; dy = -(Math.floor(t / 110) % 2); break;
+        case 'cry':   p.face = 'sad'; p.hy = 1; p.hx = Math.floor(t / 260) % 2 ? 1 : 0; break;
+        case 'clap':  p.arm = Math.floor(t / 130) % 2 ? 'up' : 'thumb'; p.face = 'happy'; break;
+        case 'mad':   p.face = 'angry'; p.hx = Math.floor(t / 90) % 2 ? 1 : -1; dy = -(Math.floor(t / 180) % 2); break;
+        case 'spin':  flip = Math.floor(t / 130) % 2 === 1; p.back = Math.floor(t / 260) % 2 === 1; p.arm = 'up'; break;
+        case 'cheer': case 'cheerA': case 'cheerB': p.arm = 'up'; p.face = 'happy'; dy = -Math.round(Math.abs(Math.sin(t / 250 * Math.PI)) * 6); break;
       }
     } else if (av.moving){
       p.f = Math.floor(av.walkT * (av.run ? 14 : 9)) % 4; dy = p.f % 2 ? -1 : 0; p.back = av.back;

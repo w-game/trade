@@ -59,6 +59,7 @@ All rights reserved. No license is granted to copy, redistribute, or adapt this 
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#12100b">
 <meta name="apple-mobile-web-app-title" content="台股倖存者">
+<link rel="manifest" href="manifest.json">
 <meta name="application-name" content="台股倖存者">
 <meta name="author" content="旺來（Threads @wowwow31001）">
 <meta name="copyright" content="© 旺來 版權所有">
@@ -946,6 +947,18 @@ button.look:hover{background:#3a3222}
 #arena .ar-tug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;transform:translateX(-1px)}
 #arCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ar-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.ar-fx .ch{position:absolute;font-style:normal;font-size:12px;line-height:1.3;padding:1px 6px;white-space:nowrap;color:#06202c;background:#5ad1ff;opacity:.92;animation:archeer 2.2s linear forwards}
+.ar-fx .ch.a{left:2px}.ar-fx .ch.b{right:2px;color:#2a0f04;background:#ff8a3c}
+@keyframes archeer{0%{transform:translateY(8px);opacity:0}12%{opacity:.92}100%{transform:translateY(-90px);opacity:0}}
+#arena .ar-ratio{margin-bottom:6px}
+#arena .ar-ratio .rt{font-size:13px;color:var(--text)}
+#arena .ar-ratio .rb{height:8px;margin:4px 0;background:#ff8a3c}
+#arena .ar-ratio .rb i{display:block;height:100%;background:#5ad1ff;transition:width .4s}
+#arena .ar-ratio .row.ch button{height:36px;font-size:14px}
+#arena .ar-ratio .row.ch .ca{background:#12354a;color:#bfe9ff;box-shadow:inset 0 0 0 2px #5ad1ff}
+#arena .ar-ratio .row.ch .cb{background:#4a2410;color:#ffd0a8;box-shadow:inset 0 0 0 2px #ff8a3c}
+.a2hs{width:100%;height:44px;margin-top:10px;font-size:16px}
+@media (prefers-reduced-motion:reduce){.ar-fx .ch{animation-duration:.01s}}
 .ar-fx b{position:absolute;font-weight:400;font-size:18px;padding:2px 8px;color:#fff;white-space:nowrap;transform:translate(-50%,-50%);animation:arpop 1.6s forwards;box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000}
 @keyframes arpop{0%{opacity:0;transform:translate(-50%,-50%) scale(2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-120%)}}
 .ar-fx .big{left:50%;top:38%;font-family:var(--f-title);font-size:34px;background:rgba(10,8,5,.9);color:var(--gold2);animation-duration:2.2s}
@@ -1110,6 +1123,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
     <section class="hero">
       <h1><span>台股</span><span>倖存者</span></h1>
       <div class="who" aria-label="遮住的股名">? ? ? ?</div>
+      <button type="button" class="btn-o a2hs" id="a2hs" hidden>把遊戲存到手機</button>
       <div class="savewarn" id="saveWarn" role="note"><b>請用外部瀏覽器開啟<br>才能保留存檔</b><span>用 Chrome 或 Safari 開。從 LINE、FB、IG、Threads 裡面直接點開的，存檔會不見</span></div>
       <p>台股名稱遮起來，不看新聞、不看財報、不管基本面，純粹用K線判斷走勢。一百萬起跑，從公園剛起床一路往億萬富翁邁進；結算才知道剛剛買的是誰。</p>
       <button type="button" class="intro-again" id="introAgain">▶ 看開場介紹</button>
@@ -1504,10 +1518,10 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <div id="count" hidden><span>3</span></div>
 <div id="toast" role="status"></div>
 
-<script src="pixel.js?v=7.27.0"></script>
-<script src="meta.js?v=7.27.0"></script>
-<script src="lobby.js?v=7.28.0"></script>
-<script src="s3.js?v=7.28.0"></script>
+<script src="pixel.js?v=7.29.0"></script>
+<script src="meta.js?v=7.29.0"></script>
+<script src="lobby.js?v=7.29.0"></script>
+<script src="s3.js?v=7.29.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1515,7 +1529,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.28.0';
+const VER = '7.29.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1933,6 +1947,12 @@ Object.assign(SFX, {
       case 5: SFX.tone(311, 0, .08, 'square', .045); SFX.tone(262, .16, .1, 'square', .045); break;
       case 6: SFX.noise(0, .12, .12, 500, 120, .6); SFX.tone(150, 0, .12, 'sine', .08, 50); break;
       case 7: SFX.tone(700, 0, .55, 'square', .04, 110); SFX.noise(.5, .15, .07, 250, 80); break;
+      case 8: SFX.arp([784, 988, 784, 988, 1175], 0, .07, 'square', .035); break;
+      case 9: SFX.tone(520, 0, .3, 'triangle', .05, 330); SFX.tone(440, .32, .35, 'triangle', .05, 260); break;
+      case 10: for (let k = 0; k < 5; k++) SFX.noise(.03, k * .13, .06, 2400, 900); break;
+      case 11: SFX.tone(160, 0, .25, 'sawtooth', .05, 90); break;
+      case 12: SFX.tone(440, 0, .5, 'square', .035, 1320); break;
+      case 13: case 14: case 15: SFX.arp([659, 784, 1047], 0, .08, 'square', .04); break;
     }
     SFX.vm = 1;
   }
@@ -3874,7 +3894,7 @@ const WHEEL = {
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && WHEEL.el) WHEEL.close(); });
 /* 轉盤上的小圖：表情用自己的角色擺出那個動作 */
-const EMO_POSE = [{arm: 'wave0', face: 'happy'}, {arm: 'thumb', face: 'happy'}, {arm: 'dance0', f: 1, face: 'happy'}, {arm: 'up', face: 'happy'}, {hy: 1, face: 'happy'}, {hx: -1}, {arm: 'punch', face: 'angry'}, {face: 'x'}];
+const EMO_POSE = [{arm: 'wave0', face: 'happy'}, {arm: 'thumb', face: 'happy'}, {arm: 'dance0', f: 1, face: 'happy'}, {arm: 'up', face: 'happy'}, {hy: 1, face: 'happy'}, {hx: -1}, {arm: 'punch', face: 'angry'}, {face: 'x'}, {face: 'happy', hy: 1}, {face: 'sad', hy: 1}, {arm: 'up', face: 'happy'}, {face: 'angry'}, {arm: 'up', back: true}, {arm: 'up', face: 'happy'}, {arm: 'up', face: 'happy'}, {arm: 'up', face: 'happy'}];
 function emoIcon(i){
   const ML = myLook(), d = PX.dress(ML.stage, ML.gold, PROF.av, ML.lb, ML.sw), cv = document.createElement('canvas'); cv.width = 80; cv.height = 80;
   const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -3884,12 +3904,13 @@ function emoIcon(i){
 }
 function iconCv(name, n){ const cv = document.createElement('canvas'); cv.width = n; cv.height = n; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; const ic = PX.icon(name); const sc = Math.min(n / ic.width, n / ic.height); x.drawImage(ic, (n - ic.width * sc) / 2, (n - ic.height * sc) / 2, ic.width * sc, ic.height * sc); return cv; }
 /* 表情一開始只有揮手、跳舞，其他照等級解鎖（密碼全開） */
-const EMO_LV = [1, 3, 1, 5, 8, 10, 15, 20];
+const EMO_LV = [1, 3, 1, 5, 8, 10, 15, 20, 1, 1, 2, 4, 6, 1];   /* 只算輪盤上的；後面兩個加油專用的不在輪盤裡 */
+const EMO_N = EMO_LV.length;
 const emoOpen = i => PROF.vip || LV.of(PROF.xp) >= EMO_LV[i];
 function emoLocked(i){
   const cv = emoIcon(i), x = cv.getContext('2d'); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#3a3326'; x.fillRect(0, 0, cv.width, cv.height); return cv;
 }
-WHEEL.bind($('emoBtn'), () => EMOTES.map((e, i) => emoOpen(i) ? {label: e.label, cv: emoIcon(i)} : {label: 'Lv ' + EMO_LV[i], cv: emoLocked(i), lock: true}),
+WHEEL.bind($('emoBtn'), () => EMOTES.slice(0, EMO_N).map((e, i) => emoOpen(i) ? {label: e.label, cv: emoIcon(i)} : {label: 'Lv ' + EMO_LV[i], cv: emoLocked(i), lock: true}),
   i => {
     if (!emoOpen(i)){ toast('「' + EMOTES[i].label + '」要 Lv ' + EMO_LV[i] + ' 才會解鎖'); try { SFX.tone(220, 0, .12, 'square', .04); } catch (_) {} return; }
     if (LOBBY.ok) LOBBY.emote(i); else { NET.emote = i; NET.es++; toast(EMOTES[i].say); }

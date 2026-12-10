@@ -785,13 +785,34 @@ S3$('dbGo').onclick = () => ARENA.open();
    A（左邊、冰）的出手用冰藍色、B（右邊、火）的用橘紅色。K 棒照伺服器時間自己走，不用等連線，所以是即時的。
    ===================================================================== */
 const ARENA = {
+  seen: new Map(), cheerAt: 0,
+  mySide(){ const d = DUEL.cur; return d && PROF.bet && PROF.bet.id === d.id ? PROF.bet.side : (ARENA.fan || ''); },
+  /* 加油：小字從畫面左邊（A）或右邊（B）的邊緣往上飄，不擋 K 線 */
+  float(side, who){
+    const box = S3$('arFx'); if (!box || box.querySelectorAll('.ch').length > 14) return;
+    const e = document.createElement('i'); e.className = 'ch ' + side; e.textContent = (who ? String(who).slice(0, 4) + '：' : '') + ['加油！', '衝啊', '穩住', '漂亮', '頂住'][Math.floor(Math.random() * 5)];
+    e.style.bottom = (4 + Math.random() * 30) + '%'; box.appendChild(e); setTimeout(() => e.remove(), 2200);
+  },
+  cheer(side){
+    const now = Date.now(); if (now - ARENA.cheerAt < 700) return; ARENA.cheerAt = now; ARENA.fan = side;
+    const id = EMOTES.findIndex(e => e.id === (side === 'a' ? 'cheerA' : 'cheerB')); NET.emote = id; NET.es++;
+    try { LOBBY.sitAtArena(ARENA.mySide()); LOBBY.doEmote(LOBBY.me, id); SFX.tone(side === 'a' ? 880 : 660, 0, .08, 'square', .04, 1320); } catch (_) {}
+    ARENA.float(side, '你');
+  },
+  /* 別人的加油：看大家的表情編號有沒有變 */
+  others(){
+    const ia = EMOTES.findIndex(e => e.id === 'cheerA'), ib = ia + 1;
+    try { NET.peers.forEach((p, k) => { const was = ARENA.seen.get(k); ARENA.seen.set(k, p.es); if (was != null && p.es !== was && (p.e === ia || p.e === ib)) ARENA.float(p.e === ia ? 'a' : 'b', p.n); }); } catch (_) {}
+  },
   ep: null, epId: '', loading: '', raf: 0, did: 0, mk: {a: 0, b: 0}, lead: '', geo: null, lastDraw: 0, roi: {a: 0, b: 0}, COL: {a: '#5ad1ff', b: '#ff8a3c'}, TAG: {a: 'A', b: 'B'},
   open(){
     if (G){ toast('先把這場打完'); return; }
     if (S3$('lobby').hidden){ toast('先進大廳'); return; }
     S3$('peerCard').hidden = true; S3$('arena').hidden = false; S3$('duelBan').hidden = true;
+    /* 來看對決的人都被拉到擂台前面坐著（押哪邊坐哪邊） */
+    try { LOBBY.sitAtArena(ARENA.mySide()); } catch (_) {}
     try { LOBBY.pause(); } catch (_) {}
-    NET.st = 's'; ARENA.did = 0; ARENA.sync(); NET.beat();
+    NET.st = 's'; ARENA.did = 0; ARENA.seen = new Map(); ARENA.sync(); NET.beat();
     cancelAnimationFrame(ARENA.raf); ARENA.raf = requestAnimationFrame(ARENA.loop);
   },
   close(){
@@ -831,10 +852,17 @@ const ARENA = {
       ARENA.loading = d.ep;
       loadEpisodeById('d', d.ep).then(ep => { if (ARENA.loading === d.ep){ ARENA.ep = ep; ARENA.epId = d.ep; ARENA.loading = ''; } }).catch(() => { ARENA.loading = ''; });
     }
+    ARENA.others();
     /* 押注區 */
     const A = DUEL.name(d.a), B = DUEL.name(d.b), nb = d.bets || [0, 0], mine = PROF.bet && PROF.bet.id === d.id ? PROF.bet : null, cnt = '押 ' + A + ' ' + nb[0] + ' 人・押 ' + B + ' ' + nb[1] + ' 人';
     const key = [d.id, d.st, nb[0], nb[1], mine ? mine.side : '', DUEL.armed, d.res ? d.res.w : ''].join('|');
     if (bet._k === key) return; bet._k = key; bet.textContent = '';
+    /* 押注比例（等開打的時候就看得到，打的時候也留著）＋加油按鈕 */
+    { const tot = nb[0] + nb[1], pa = tot ? Math.round(nb[0] / tot * 100) : 50, w = document.createElement('div'); w.className = 'ar-ratio';
+      const t = document.createElement('div'); t.className = 'rt'; t.textContent = tot ? '押注比例　' + A + ' ' + pa + '%（' + nb[0] + ' 人）｜' + B + ' ' + (100 - pa) + '%（' + nb[1] + ' 人）' : '押注比例　還沒有人下注';
+      const bar = document.createElement('div'); bar.className = 'rb'; const i = document.createElement('i'); i.style.width = pa + '%'; bar.appendChild(i); w.appendChild(t); w.appendChild(bar);
+      if (d.st !== 'done' && !DUEL.side(d)){ const r = document.createElement('div'); r.className = 'row ch'; [['a', A], ['b', B]].forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.className = 'c' + o[0]; b.textContent = '幫 ' + o[1] + ' 加油'; b.onclick = () => ARENA.cheer(o[0]); r.appendChild(b); }); w.appendChild(r); }
+      bet.appendChild(w); }
     const line = (t, strong) => { const e = document.createElement('div'); if (strong){ const b = document.createElement('b'); b.textContent = t; e.appendChild(b); } else e.textContent = t; bet.appendChild(e); return e; };
     if (d.st === 'done'){
       const r = d.res || {};
@@ -955,3 +983,25 @@ const HOOKED = {
   }
 };
 setInterval(() => { try { HOOKED.tick(); } catch (_) {} }, 5000);
+
+
+/* =====================================================================
+   把遊戲存到手機：首頁一顆按鈕。Android Chrome 直接跳安裝；其他瀏覽器教他怎麼加到主畫面。
+   iPhone 的主畫面版存檔跟 Safari 是分開的，所以會先講清楚。已經是從主畫面開的就不顯示。
+   ===================================================================== */
+const A2HS = {
+  ev: null,
+  standalone: () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
+  go(){
+    if (A2HS.ev){ const e = A2HS.ev; A2HS.ev = null; try { e.prompt(); } catch (_) {} return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    SPOP.open('把遊戲存到手機', ios
+      ? 'iPhone／iPad：\n1. 用 Safari 開這個網頁\n2. 按下面中間的「分享」\n3. 選「加入主畫面」\n\n注意：iPhone 主畫面版的存檔和 Safari 是分開的，從主畫面開會是新帳號。想留著現在的存檔，就繼續用 Safari 開。'
+      : 'Android：\n1. 用 Chrome 開這個網頁\n2. 按右上角「⋮」\n3. 選「加到主畫面」或「安裝應用程式」\n\n存檔會留著，跟現在是同一份。');
+    S3$('spP').style.whiteSpace = 'pre-line'; S3$('spP').style.textAlign = 'left';
+  },
+  init(){ const b = S3$('a2hs'); if (!b) return; if (A2HS.standalone()){ b.hidden = true; return; } b.hidden = false; b.onclick = A2HS.go; }
+};
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); A2HS.ev = e; });
+window.addEventListener('appinstalled', () => { try { S3$('a2hs').hidden = true; toast('裝好了，主畫面上找「台股倖存者」'); } catch (_) {} });
+setTimeout(() => { try { A2HS.init(); } catch (_) {} }, 0);
