@@ -703,6 +703,10 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #closed .cl-big .g.s{font-size:.5em;color:var(--gold)}
 #closed .cl-big .g.s small{font-size:.8em}
 #closed .cl-hours{margin-top:8px;font-size:13px;color:var(--dim)}
+#closed .cl-bowl{margin-top:10px;font-size:16px;color:var(--dim)}
+#closed .cl-bowl:empty{display:none}
+#closed .cl-bowl b{font-family:var(--f-title);font-size:30px;color:var(--gold2);margin:0 4px}
+#closed .savewarn[hidden]{display:none}
 #closed .lines1{font-size:15px;line-height:1.7;color:var(--text);margin-top:10px}
 #closed .lines1 span{white-space:pre-line;margin-bottom:6px}
 #closed .lines1 span img{display:block;width:min(240px,70%);height:auto;margin:6px auto 2px;box-shadow:0 0 0 2px var(--line2)}
@@ -1278,11 +1282,12 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
   <div class="cl" role="alertdialog" aria-modal="true" aria-label="尚未開盤">
     <div class="clpine" id="clPine"></div>
     <div class="cl-say" id="clSay" aria-live="polite"></div>
-    <div class="savewarn" id="clWarn" role="note"><b>請用外部瀏覽器開啟<br>才能保留存檔</b><span>用 Chrome 或 Safari 開。從 LINE、FB、IG、Threads 裡面直接點開的，存檔會不見</span></div>
+    <div class="savewarn" id="clWarn" role="note" hidden><b>請用外部瀏覽器開啟<br>才能保留存檔</b><span>用 Chrome 或 Safari 開。從 LINE、FB、IG、Threads 裡面直接點開的，存檔會不見</span></div>
     <div class="cl-t">尚未開盤<i>.</i><i>.</i><i>.</i></div>
     <div class="cl-lab">距離開盤時間</div>
     <div class="cl-big num" id="clBig" role="timer"></div>
     <div class="cl-hours" id="clHours"></div>
+    <div class="cl-bowl" id="clBowl" aria-live="off"></div>
     <div class="lines1" id="clLines"></div>
     <div class="cl-btns">
       <button type="button" class="btn-g" id="clItch">我現在手很癢怎麼辦</button>
@@ -3032,6 +3037,8 @@ const HYPE = {
     const put = (t, n) => { e.appendChild(document.createTextNode(t)); const b = document.createElement('b'); b.textContent = fmtInt(n); e.appendChild(b); e.appendChild(document.createTextNode(' 下')); };
     if (HYPE.total >= 0){ put('全服已經催了 ', HYPE.total + HYPE.pend); e.appendChild(document.createTextNode('　')); }
     put('你催了 ', HYPE.mine);
+    /* 倒數下面的大字：全服敲碗次數 */
+    const w = $('clBowl'); w.textContent = ''; if (HYPE.total >= 0){ w.appendChild(document.createTextNode('全服敲碗 ')); const b = document.createElement('b'); b.textContent = fmtInt(HYPE.total + HYPE.pend); w.appendChild(b); w.appendChild(document.createTextNode(' 下')); }
   },
   tap(){
     HYPE.mine++; HYPE.pend++; store.set('hype_n', HYPE.mine);
