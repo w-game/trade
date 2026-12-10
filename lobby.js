@@ -678,8 +678,8 @@ const LOBBY = {
       /* 擂台：點擂台或招牌，走到台前就打開觀戰 */
       if (pl.x >= GP.rx - 6 && pl.x <= GP.rx + GP.rw + 6 && pl.y >= GP.ry - 38 && pl.y <= GP.ry + GP.rh + 12){ m.tx = (PZ.x + GP.rx + GP.rw / 2 - 280) / 16; m.tz = (PZ.y + GP.ry + GP.rh + 20 - 160) / 12; m.door = 'arena'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     }
-    /* 名人堂右下角的龍婆 */
-    if (p.x >= -560 + 480 && p.x <= -560 + 522 && p.y >= 186 && p.y <= 240){ try { LONGPO.tap(); } catch (_) {} return; }
+    /* 賭場左邊（名人堂右上角）的龍婆 */
+    if (p.x >= -560 + 510 && p.x <= -560 + 552 && p.y >= 82 && p.y <= 136){ try { LONGPO.tap(); } catch (_) {} return; }
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
     if (p.x >= -560 + 66 && p.x <= -560 + 134 && p.y >= 192 && p.y <= 236){ m.tx = (-560 + 100 - 280) / 16; m.tz = (216 - 160) / 12; m.door = 'rb'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     /* 藏在左邊那排藍旗裡的那一面 */
@@ -1430,8 +1430,8 @@ const LOBBY = {
       /* 最下面地板上再一顆「回交易所」（手機畫面窄、上面那顆會被擋住）。最後才畫，蓋在看板上面 */
       { const bob = Math.round(Math.sin(now / 220)); X.font = '8px ' + LOBBY.FONT; X.textBaseline = 'top'; R(97, 243, 86, 20, '#100c07');R(99, 245, 82, 16, '#100c07'); R(100, 246, 80, 14, '#f0b429'); R(100, 246, 80, 1, '#ffe08a'); R(100, 259, 80, 1, '#a8741a'); for (let i = 0; i < 4; i++) R(110 - i, 249 + i - bob, 1 + i * 2, 1, '#1a1405'); X.fillText('回交易所', 120 + bx, 248.5 + by);  X.fillStyle = '#1a1405'; }
     } else if (b.id === 'west'){
-      /* 全知的龍婆：名人堂右下角。現在還是全黑的剪影（只有眼睛和水晶球偶爾亮一下），一般玩家點了沒反應 */
-      { const qx = 500, qy = 236, open = (() => { try { return LONGPO.can(); } catch (_) { return false; } })(), K = '#050406';
+      /* 全知的龍婆：名人堂右上角，緊貼在賭場門的左邊。現在還是全黑的剪影（只有眼睛和水晶球偶爾亮一下），一般玩家點了沒反應 */
+      { const qx = 530, qy = 132, open = (() => { try { return LONGPO.can(); } catch (_) { return false; } })(), K = '#050406';
         X.globalAlpha = .35; R(qx - 16, qy - 1, 32, 3, '#000'); X.globalAlpha = 1;
         for (let i = 0; i < 26; i++){ const w = 6 + i * .75; R(qx - w / 2, qy - 30 + i, w, 1.2, K); }   /* 斗篷 */
         R(qx - 6, qy - 40, 12, 11, K); R(qx - 8, qy - 36, 16, 6, K); R(qx - 4, qy - 43, 8, 4, K);             /* 兜帽 */

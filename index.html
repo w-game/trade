@@ -957,6 +957,14 @@ button.look:hover{background:#3a3222}
 #arena .ar-ratio .row.ch button{height:36px;font-size:14px}
 #arena .ar-ratio .row.ch .ca{background:#12354a;color:#bfe9ff;box-shadow:inset 0 0 0 2px #5ad1ff}
 #arena .ar-ratio .row.ch .cb{background:#4a2410;color:#ffd0a8;box-shadow:inset 0 0 0 2px #ff8a3c}
+/* 龍婆的彈窗和「看完整命盤」按鈕：照旺來開運所的樣子（深底、米白字、明體、金色漸層按鈕、2px 圓角），跟遊戲的像素風故意不一樣 */
+#s3Pop .dcard.lp{font-family:"Noto Serif TC",PMingLiU,MingLiU,"Microsoft JhengHei",serif;color:#eee5d3;background:radial-gradient(420px 260px at 50% -80px,rgba(200,54,31,.28),rgba(0,0,0,0) 70%),#0e0c0b;box-shadow:0 0 0 1px #c9a45c,0 18px 50px rgba(0,0,0,.6)}
+#s3Pop .dcard.lp h3{font-family:inherit;font-weight:700;letter-spacing:.12em;color:#f6dfa6}
+#s3Pop .dcard.lp p{font-family:inherit;color:#eee5d3;line-height:1.75}
+#s3Pop a.lp-full{display:flex;align-items:center;justify-content:center;min-height:58px;margin:6px 0 14px;padding:13px 34px;font-family:"Noto Serif TC",PMingLiU,MingLiU,"Microsoft JhengHei",serif;font-size:19px;font-weight:700;letter-spacing:.08em;color:#1b1206;text-decoration:none;border-radius:2px;background:linear-gradient(#f6dfa6,#c9a45c 60%,#9c7a3c);box-shadow:0 8px 30px rgba(201,164,92,.25),inset 0 1px 0 #fff4d2;transition:transform .12s,filter .12s}
+#s3Pop a.lp-full::after{content:"→";margin-left:10px}
+#s3Pop a.lp-full:active{transform:translateY(1px);filter:brightness(.94)}
+#s3Pop a.lp-full:focus-visible{outline:2px solid #f6dfa6;outline-offset:3px}
 .a2hs{width:100%;height:44px;margin-top:10px;font-size:16px}
 @media (prefers-reduced-motion:reduce){.ar-fx .ch{animation-duration:.01s}}
 .ar-fx b{position:absolute;font-weight:400;font-size:18px;padding:2px 8px;color:#fff;white-space:nowrap;transform:translate(-50%,-50%);animation:arpop 1.6s forwards;box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000}
@@ -1520,8 +1528,8 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 
 <script src="pixel.js?v=7.29.0"></script>
 <script src="meta.js?v=7.29.0"></script>
-<script src="lobby.js?v=7.30.0"></script>
-<script src="s3.js?v=7.30.0"></script>
+<script src="lobby.js?v=7.30.1"></script>
+<script src="s3.js?v=7.30.1"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1529,7 +1537,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.30.0';
+const VER = '7.30.1';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）

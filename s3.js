@@ -24,7 +24,7 @@ const SPOP = {
   open(title, text, link, btns){
     { const old = document.querySelector('#s3Pop .sp-img'); if (old) old.remove(); }
     S3$('spT').textContent = title; S3$('spP').textContent = text;
-    const a = S3$('spA'); a.hidden = !link; if (link){ a.href = link[0]; a.textContent = link[1]; }
+    const a = S3$('spA'); a.className = ''; a.hidden = !link; { const dc = document.querySelector('#s3Pop .dcard'); if (dc) dc.classList.remove('lp'); } if (link){ a.href = link[0]; a.textContent = link[1]; }
     const row = S3$('spRow'); row.textContent = '';
     (btns || [['關閉', 'btn-o']]).forEach(b => { const e = document.createElement('button'); e.type = 'button'; e.className = b[1] || 'btn-o'; e.textContent = b[0]; e.onclick = () => { S3$('s3Pop').hidden = true; if (b[2]) b[2](); }; row.appendChild(e); });
     S3$('s3Pop').hidden = false;
@@ -1044,16 +1044,23 @@ const LONGPO = {
       if (r.pct) store.set('lp_buff', {day: r.day, pct: r.pct, used: false});
       setTimeout(() => LONGPO.show(n, b, r), 0);
     }], ['不用了', 'btn-o']]);
-    const p = S3$('spP'); p.style.whiteSpace = 'pre-line';
+    const p = S3$('spP'); p.style.whiteSpace = 'pre-line'; document.querySelector('#s3Pop .dcard').classList.add('lp');
     const box = document.createElement('div'); box.className = 'sp-img'; box.style.cssText = 'display:grid;gap:8px;margin:0 0 10px;text-align:left';
     const mk = (id, type, ph, val) => { const i = document.createElement('input'); i.id = id; i.type = type; i.placeholder = ph; i.value = val || ''; i.setAttribute('aria-label', ph); i.style.cssText = 'width:100%;height:44px;padding:0 10px;font-size:16px;color:#f4ecd9;background:#0b0a07;border:0;box-shadow:inset 0 0 0 2px #8f7fe0;-webkit-user-select:text;user-select:text'; return i; };
-    box.appendChild(mk('lpN', 'text', '名字（可以不填）', sv && sv.n)); box.appendChild(mk('lpB', 'date', '生日', sv && sv.b));
+    box.appendChild(mk('lpN', 'text', '名字（可以不填）', sv && sv.n));
+    /* 生日用三個下拉選單（年／月／日），值收在隱藏的 lpB 裡 */
+    const hid = mk('lpB', 'hidden', '生日', sv && sv.b), row = document.createElement('div'); row.style.cssText = 'display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px';
+    const cur = /^\d{4}-\d{2}-\d{2}$/.test(sv && sv.b || '') ? sv.b.split('-').map(Number) : [0, 0, 0], ty = new Date().getFullYear();
+    const sel = (lab, from, to, step, val, suf) => { const s = document.createElement('select'); s.setAttribute('aria-label', lab); s.style.cssText = 'width:100%;height:44px;padding:0 6px;font:inherit;font-size:16px;color:#f4ecd9;background:#0b0a07;border:0;box-shadow:inset 0 0 0 2px #8f7fe0'; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = lab; s.appendChild(o0); for (let v = from; step > 0 ? v <= to : v >= to; v += step){ const o = document.createElement('option'); o.value = v; o.textContent = v + suf; if (v === val) o.selected = true; s.appendChild(o); } return s; };
+    const sy = sel('年', ty, ty - 100, -1, cur[0], ' 年'), sm = sel('月', 1, 12, 1, cur[1], ' 月'), sd = sel('日', 1, 31, 1, cur[2], ' 日');
+    const sync = () => { const y = +sy.value, m = +sm.value; let d = +sd.value; if (y && m){ const mx = new Date(y, m, 0).getDate(); [...sd.options].forEach(o => { if (o.value) o.disabled = +o.value > mx; }); if (d > mx){ d = mx; sd.value = mx; } } hid.value = y && m && d ? y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
+    [sy, sm, sd].forEach(s => { s.onchange = sync; row.appendChild(s); }); box.appendChild(row); box.appendChild(hid); sync();
     p.parentNode.insertBefore(box, S3$('spRow'));
   },
   show(n, b, r){
     const t = (n ? n + '，' : '') + r.sign + '・屬' + r.zod + '・生命靈數 ' + r.lp + '\n\n今日盤運：' + r.lv + '（' + r.score + ' 分）\n「' + r.say + '。」\n\n幸運色 ' + r.col + '　幸運方位 ' + r.dir + '\n\n' + (r.pct ? '龍婆加持：今天第一場有賺的關卡，獲利多 ' + r.pct + '%。' : '今天沒有加持。明天再來。') + '\n\n純娛樂，不是投資依據。生肖以國曆年計。';
     SPOP.open('全知的龍婆', t, ['https://aboutlife-production.up.railway.app/', '看完整命盤（旺來開運所）'], [['謝謝龍婆', 'btn-g'], ['換個生日重算', 'btn-o', () => setTimeout(() => LONGPO.ask({n, b}), 0)]]);
-    S3$('spP').style.whiteSpace = 'pre-line';
+    S3$('spP').style.whiteSpace = 'pre-line'; S3$('spA').className = 'lp-full'; S3$('spA').textContent = '看完整命盤'; document.querySelector('#s3Pop .dcard').classList.add('lp');
   },
   /* 結算前呼叫：今天有加持、還沒用過、這場有賺 → 獲利多 pct% */
   boost(){
