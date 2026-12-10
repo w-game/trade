@@ -271,7 +271,7 @@ const META = {
     META.gain = {xp: 0, ach: [], lv0: LV.of(PROF.xp), bank0: PROF.bank};
     PROF.live = {eq: PROF.bank}; saveProf();
   },
-  onTick(){ if (!G || !G.ep || G.duel) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
+  onTick(){ if (!G || !G.ep || G.duel || G.cup) return; PROF.live = {eq: Math.max(0, Math.round(equity(price())))}; saveProf(); },
   onTrade(ev){
     if (!ev || !ev.closed) return;
     PROF.trades++; META.unlock('first');

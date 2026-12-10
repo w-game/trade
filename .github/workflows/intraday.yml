@@ -15,9 +15,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/build_intraday.py
+      - run: python tools/seal.py   # v7.31: seal any level that still carries real dates / names
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/intra
+          git add data/intra data/daily data/range
           git diff --cached --quiet || git commit -m "intraday pack $(date -u +%F)"
           git push

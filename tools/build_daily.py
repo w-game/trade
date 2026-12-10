@@ -6,6 +6,7 @@ build_daily.py  —  交易挑戰賽「波段場」關卡產生器
 從旺來台股資料庫（wanglai.sqlite）切出一段一段的日K關卡，
 每一關 = 前情 LEAD 根（一開場就看得到）＋ 回放 PLAY 根（一根一根走）。
 生命線的數值直接從資料庫帶出來寫進關卡檔，前端不計算、也不出現參數。
+v7.31 起關卡檔不寫真實日期和股名：兩樣都封進 "x"（tools/seal.py），結算揭曉才解開。
 
 只用 Python 標準函式庫。
 
@@ -25,12 +26,14 @@ build_daily.py  —  交易挑戰賽「波段場」關卡產生器
     python build_daily.py --append --kind boom --n 40 --must 2327   # 只加大爆發（站回生命線後一口氣噴出去）
 """
 import argparse
-import base64
 import json
 import os
 import random
 import sqlite3
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from seal import answer as _answer, seal_ep  # noqa: E402  關卡答案封起來（v7.31）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -97,12 +100,6 @@ def is_crash(ep):
         mdd = min(mdd, v / peak - 1)
     end = c[-1] / c[0] - 1
     return end <= CRASH_END or (mdd <= CRASH_DD and end <= -0.10)
-
-
-def mask(code, name):
-    """股名代號做個簡單遮罩（倒序 base64），避免玩家打開檔案一眼看到答案。"""
-    raw = json.dumps({"c": code, "n": name}, ensure_ascii=False).encode("utf-8")
-    return base64.b64encode(raw).decode("ascii")[::-1]
 
 
 def load_stock(con, code, cache):
@@ -214,8 +211,8 @@ def main(argv=None):
             try:
                 txt = open(os.path.join(a.out, fn), encoding="utf-8").read()
                 ep0 = json.loads(txt[txt.index("(") + 1: txt.rindex(")")])
-                c0 = json.loads(base64.b64decode(ep0["k"][::-1]).decode("utf-8"))["c"]
-                old_at.setdefault(c0, []).append(ep0["t"][0])
+                ans0 = _answer(ep0)          # 舊格式（k、t）和封好的（x）都讀得懂
+                old_at.setdefault(ans0["c"], []).append(ans0["t"][0])
                 old_ids.append(fn[:-3])
             except Exception:
                 pass
@@ -295,7 +292,7 @@ def main(argv=None):
     ids = list(old_ids)
     for i, (code, ep) in enumerate(out, first):
         eid = pre + "%04d" % i
-        ep = dict({"v": 1, "m": "d", "id": eid, "lead": LEAD, "k": mask(code, names[code])}, **ep)
+        ep = seal_ep(dict({"v": 1, "m": "d", "id": eid, "lead": LEAD}, **ep), code, names[code])   # 日期、股名封進 x
         with open(os.path.join(a.out, eid + ".js"), "w", encoding="utf-8", newline="\n") as f:
             f.write("__EP(" + json.dumps(ep, ensure_ascii=False, separators=(",", ":")) + ");\n")
         ids.append(eid)

@@ -17,7 +17,6 @@ build_intraday.py  —  交易挑戰賽「當沖場」關卡產生器（5分K）
 （每行「6462.TWO 神盾」）就改用那份。
 """
 import argparse
-import base64
 import datetime as dt
 import hashlib
 import json
@@ -29,6 +28,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from seal import seal_ep  # noqa: E402  關卡答案封起來（v7.31）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -125,11 +127,6 @@ def parse_5m(data):
     return [rows[k] for k in sorted(rows)]
 
 
-def mask(code, name):
-    raw = json.dumps({"c": code, "n": name}, ensure_ascii=False).encode("utf-8")
-    return base64.b64encode(raw).decode("ascii")[::-1]
-
-
 def episodes(symbol, name, bars, today=None):
     """把一檔的 5 分 K 切成多關。today（yyyymmdd）當天還沒收盤，不拿來當回放日。"""
     if not bars:
@@ -160,14 +157,14 @@ def episodes(symbol, name, bars, today=None):
         if not fl or sum(fl) / len(fl) < MIN_FLUCT_MEAN or max(fl) < MIN_FLUCT_MAX:
             continue
         eid = "i" + hashlib.sha1(("%s|%d" % (code, win[LEAD_DAYS])).encode()).hexdigest()[:10]
-        out.append({
-            "v": 1, "m": "i", "id": eid, "lead": lead, "k": mask(code, name),
+        out.append(seal_ep({
+            "v": 1, "m": "i", "id": eid, "lead": lead,
             "t": [bars[i][0] * 10000 + bars[i][1] for i in idx],
             "o": [round(bars[i][2], 2) for i in idx], "h": [round(bars[i][3], 2) for i in idx],
             "l": [round(bars[i][4], 2) for i in idx], "c": [round(bars[i][5], 2) for i in idx],
             "q": [round(bars[i][6] / 1000, 1) for i in idx],
             "g": [long_ma[i] for i in idx],
-        })
+        }, code, name))     # v7.31：日期、股名封進 x，檔案裡看不到
     return out
 
 
