@@ -215,6 +215,11 @@ const LOBBY = {
   GDX: 316, GDY: 62,
   /* 六面旗子：擂台前面，地毯左邊三面藍、右邊三面紅。第 0 面（最左邊那面藍旗）是會動的 */
   flags6(G){ const cx = G.rx + G.rw / 2, y = G.ry + G.rh + 44; return [[cx - 82, y, 0], [cx - 60, y, 0], [cx - 38, y, 0], [cx + 22, y, 1], [cx + 44, y, 1], [cx + 66, y, 1]]; },
+  /* 冰火地板的美術圖：載好之後把擂台底圖重畫一次 */
+  floorImg(){
+    if (!LOBBY._fi){ const im = new Image(); LOBBY._fi = im; im.onload = () => { im.ok = true; delete LOBBY.blockCv.plaza; }; im.src = 'img/s3_floor.jpg?v=1'; }
+    return LOBBY._fi.ok ? LOBBY._fi : null;
+  },
   /* 冰火交界線在第 yy 列的 x（每 10 列換一格，鋸齒） */
   seamX(yy){ return 280 + [0, 6, -4, 8, -7, 3, -6, 5][Math.floor(Math.max(0, yy) / 10) % 8]; },
   /* 一面旗子：kind 0＝冰（藍底白雪花）、1＝火（紅底黃火焰）。gust 0＝垂著不動 */
@@ -1147,6 +1152,10 @@ const LOBBY = {
       /* 冰火戰場：左邊冰、右邊火，在正中間的擂台交會。公園的東西（石板、長椅、路燈、花圃、攤販、鴿子、噴水）都拿掉了 */
       const h = b.h, G = LOBBY.plazaGeo(h), fy = G.fy, FX = G.fx, cx = G.rx + G.rw / 2;
       b.fy = fy; b.geo = G;
+      /* 地板：有載到美術圖（img/s3_floor.jpg，Gemini 畫的冰火地板）就鋪那張；還沒載到或載失敗就用下面程式畫的冰磚＋熔岩 */
+      const FI = LOBBY.floorImg();
+      if (FI){ const sh = FI.height * h / 300, sy = (FI.height - sh) / 2; x.imageSmoothingEnabled = true; x.drawImage(FI, 0, sy, FI.width, sh, 0, 0, b.w, h); x.imageSmoothingEnabled = false; }
+      else {
       /* 地板：左邊冰磚（淺藍、有裂紋），右邊熔岩地（黑岩、裂縫發紅）。交界是一條鋸齒 */
       for (let yy = 0; yy < h; yy += 10){
         const off = ((yy / 10) % 2) * 8, sx = LOBBY.seamX(yy);
@@ -1162,6 +1171,7 @@ const LOBBY = {
         R(sx - 4, yy, 4, hh, '#eaf7ff'); R(sx - 7, yy, 3, hh, '#b5dcf3'); R(sx, yy, 4, hh, '#ff7a2a'); R(sx + 4, yy, 3, hh, '#a8321a'); R(sx - 1, yy, 2, hh, '#fff6d8');
         if (yy + 10 < h){ const x0 = Math.min(sx, nx), x1 = Math.max(sx, nx); R(x0 - 1, yy + 9, x1 - x0 + 2, 2, '#fff6d8'); }
         R(sx - 12, yy + 3, 5, 1, '#eaf7ff'); R(sx - 10, yy + 4, 3, 1, '#ffffff'); R(sx + 7, yy + 6, 5, 1, '#ff7a2a'); R(sx + 7, yy + 7, 3, 1, '#ffd24a');
+      }
       }
       /* 最下面兩段台階，對著交易所牆上的兩個拱門 */
       LOBBY.ARCH.forEach(ax => { for (let k = 0; k < 3; k++){ R(ax - 22, h - 12 + k * 4, 44, 4, ['#a39d92', '#8f8a80', '#7a756c'][k]); R(ax - 22, h - 12 + k * 4, 44, .5, '#c9c2b4'); } R(ax - 21, h - 24, 42, 10, '#100c07'); R(ax - 20, h - 23, 40, 8, '#2a2018'); ctext('往交易所', ax, h - 22, 5, '#ffd978'); });
@@ -1293,7 +1303,7 @@ const LOBBY = {
       const GP = b.geo || LOBBY.plazaGeo(b.h), fy = GP.fy;
       for (let k = 0; k < 16; k++){ const yy = (now / (42 + (k % 5) * 6) + k * 37) % b.h, xx = (k * 53 + Math.sin(now / 900 + k) * 6 + 400) % 268; X.globalAlpha = .75; R(xx, yy, k % 4 ? 1 : 1.5, k % 4 ? 1 : 1.5, '#ffffff'); }
       for (let k = 0; k < 16; k++){ const t = ((now / (2600 + (k % 4) * 500)) + k * .173) % 1, xx = 292 + (k * 47) % 262 + Math.sin(now / 500 + k * 2) * 3, yy = b.h - t * b.h; X.globalAlpha = (1 - t) * .9; R(xx, yy, 1, 1, k % 3 ? '#ff8a2a' : '#ffd24a'); }
-      for (let k = 0; k < 7; k++){ const yy = (now / 16 + k * 61) % b.h, sx = LOBBY.seamX(yy), fl = Math.sin(now / 70 + k * 1.9); if (fl > .2){ X.globalAlpha = fl * .9; R(sx - 2 + (k % 3) - 1, yy, 2, 2, k % 2 ? '#bfe6ff' : '#ffd24a'); R(sx - 6 + k % 2 * 10, yy + 1, 1, 1, '#ffffff'); } }
+      for (let k = 0; k < 7; k++){ const yy = (now / 16 + k * 61) % b.h, sx = LOBBY._fi && LOBBY._fi.ok ? 281 + Math.round(Math.sin(yy * .3) * 3) : LOBBY.seamX(yy), fl = Math.sin(now / 70 + k * 1.9); if (fl > .2){ X.globalAlpha = fl * .9; R(sx - 2 + (k % 3) - 1, yy, 2, 2, k % 2 ? '#bfe6ff' : '#ffd24a'); R(sx - 6 + k % 2 * 10, yy + 1, 1, 1, '#ffffff'); } }
       for (let k = 0; k < 4; k++){ const tw = Math.sin(now / 260 + k * 1.7); if (tw > .6){ X.globalAlpha = (tw - .6) * 2.5; const sx2 = GP.fx + [-14, 9, -3, 16][k], sy2 = fy + [-1, 2, -38, -4][k]; R(sx2, sy2 - 1, 1, 3, '#ffffff'); R(sx2 - 1, sy2, 3, 1, '#ffffff'); } }
       X.globalAlpha = 1;
       /* 扭蛋機的燈：今天還沒轉過的話一閃一閃 */

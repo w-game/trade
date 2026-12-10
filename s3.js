@@ -931,36 +931,8 @@ const LEAF = {
 const HOOKED = {
   ms: 0, last: 0, LIMIT: 20 * 60 * 1000,
   day: () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
-  /* 可愛的圖：一個有臉的沙漏，旁邊兩顆星星 */
-  art(){
-    const M = [
-      '....BBBBBBBBBBBB....',
-      '....BGGGGGGGGGGB....',
-      '....BBBBBBBBBBBB....',
-      '.....BwwwwwwwwB.....',
-      '.....BwssssssWB.....',
-      '.....BwssssssWB.....',
-      '......BwssssWB......',
-      '.......BwssWB.......',
-      '........BsWB........',
-      '.......BwsWWB.......',
-      '......BwWsWWWB......',
-      '.....BwWWsWWWWB.....',
-      '.....BwEWWWWEWB.....',
-      '.....BwEWWWWEWB.....',
-      '.....BpWWmmWWpB.....',
-      '.....BwssssssWB.....',
-      '....BBBBBBBBBBBB....',
-      '....BGGGGGGGGGGB....',
-      '....BBBBBBBBBBBB....'
-    ], C = {B: '#1a1405', G: '#f0b429', w: '#ffffff', W: '#d9f1ff', s: '#ffd24a', E: '#1a1405', p: '#ff9ab0', m: '#c8302a'};
-    const cv = document.createElement('canvas'), k = 6; cv.width = 28 * k; cv.height = 21 * k; cv.className = 'sp-img';
-    cv.style.cssText = 'display:block;margin:0 auto 8px;image-rendering:pixelated;width:' + (28 * 6) + 'px;height:' + (21 * 6) + 'px';
-    const x = cv.getContext('2d');
-    M.forEach((row, r) => { for (let c = 0; c < row.length; c++){ const ch = row[c]; if (C[ch]){ x.fillStyle = C[ch]; x.fillRect((c + 4) * k, (r + 1) * k, k, k); } } });
-    [[2, 4], [25, 9], [3, 15]].forEach(q => { x.fillStyle = '#ffd978'; x.fillRect(q[0] * k, (q[1] - 1) * k, k, 3 * k); x.fillRect((q[0] - 1) * k, q[1] * k, 3 * k, k); x.fillStyle = '#ffffff'; x.fillRect(q[0] * k, q[1] * k, k, k); });
-    return cv;
-  },
+  /* 可愛的圖：有笑臉的金色沙漏（img/s3_glass.png，Gemini 畫的） */
+  art(){ const im = new Image(); im.className = 'sp-img'; im.alt = ''; im.src = 'img/s3_glass.png?v=1'; im.style.cssText = 'display:block;margin:0 auto 8px;width:104px;height:auto;image-rendering:pixelated'; return im; },
   show(){
     store.set('hook_day', HOOKED.day());
     const give = () => {
