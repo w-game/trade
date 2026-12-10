@@ -705,6 +705,7 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 #closed .cl-hours{margin-top:8px;font-size:13px;color:var(--dim)}
 #closed .lines1{font-size:15px;line-height:1.7;color:var(--text);margin-top:10px}
 #closed .lines1 span{white-space:pre-line;margin-bottom:6px}
+#closed .lines1 span img{display:block;width:min(240px,70%);height:auto;margin:6px auto 2px;box-shadow:0 0 0 2px var(--line2)}
 #closed .lines1 .big{font-size:18px;color:var(--gold2)}
 #closed .lines1 .top1{color:#ffd978}
 #closed .cl-btns{display:grid;gap:10px;margin:18px auto 0;width:min(340px,100%)}
@@ -2895,7 +2896,7 @@ const LOAN = {
 /* 一句一句浮出來 */
 function lines1(box, arr, gap){
   box.textContent = '';
-  arr.forEach((t, i) => { const sp = document.createElement('span'); if (typeof t === 'object'){ sp.textContent = t.t; if (t.c) sp.className = t.c; } else sp.textContent = t; sp.style.animationDelay = (i * (gap || 1.1)) + 's'; box.appendChild(sp); });
+  arr.forEach((t, i) => { const sp = document.createElement('span'); if (typeof t === 'object'){ sp.textContent = t.t || ''; if (t.c) sp.className = t.c; if (t.img){ const im = document.createElement('img'); im.src = t.img; im.alt = t.alt || ''; im.loading = 'lazy'; sp.appendChild(im); } } else sp.textContent = t; sp.style.animationDelay = (i * (gap || 1.1)) + 's'; box.appendChild(sp); });
 }
 /* 身價榜第一名（拿不到就算了） */
 async function top1Name(){ try { const j = await LB.call('/rank'); const r = (j.rows || [])[0]; return r && r.n ? String(r.n).slice(0, 12) : ''; } catch (_) { return ''; } }
@@ -2997,7 +2998,7 @@ const CLOSED = {
     /* lines 可以是字串，也可以是 {t, c} 自己指定樣式 */
     /* 有 until 的那一行，過了時間就不顯示 */
     const L = (CLOSED.cfg.lines || []).filter(t => !(t && typeof t === 'object' && t.until && CLOSED.t() >= Date.parse(t.until)));
-    const arr = L.map(t => t && typeof t === 'object' ? {t: String(t.t || ''), c: String(t.c || '')} : {t: String(t), c: ''});
+    const arr = L.map(t => t && typeof t === 'object' ? {t: String(t.t || ''), c: String(t.c || ''), img: t.img ? String(t.img) : '', alt: String(t.alt || '')} : {t: String(t), c: ''});
     lines1($('clLines'), arr, .5);
     const h = CLOSED.cfg.hours; $('clHours').textContent = h && h.open && h.close ? '開盤時間：每天 ' + h.open + ' ～ ' + h.close : '';
     $('clPop').hidden = true; $('closed').hidden = false; CLOSED.cd(); HYPE.paint(); HYPE.sync();
@@ -3766,7 +3767,7 @@ const UPD = {
     try {
       const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
       const j = await r.json(); if (!j) return;
-      if (j.close && typeof j.close === 'object'){ const c = Object.assign({}, CLOSED.cfg, j.close); if (!j.close.v3){ c.lines = CLOSED.cfg.lines; } CLOSED.cfg = c; CLOSED.check(); }
+      if (j.close && typeof j.close === 'object'){ const c = Object.assign({}, CLOSED.cfg, j.close); if (!j.close.v3){ c.lines = CLOSED.cfg.lines; } const chg = JSON.stringify(c.lines) !== JSON.stringify(CLOSED.cfg.lines); CLOSED.cfg = c; if (chg && CLOSED.on) CLOSED.on = false; /* 公告換了：等待頁重畫一次 */ CLOSED.check(); }
       if (!j.v || UPD.cmp(j.v, VER) <= 0) return;
       UPD.show(j);
     } catch (_) {}
