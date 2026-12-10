@@ -901,6 +901,21 @@ button.look:hover{background:#3a3222}
 #duelBan span b{font-weight:400;color:var(--gold2)}
 #duelBan button{flex:none;height:34px;padding:0 12px;font-size:14px;color:#1a1405;background:var(--gold);box-shadow:var(--btn)}
 .dov{position:fixed;inset:0;z-index:52;display:grid;place-items:center;padding:16px;background:rgba(6,4,3,.86)}
+/* v7.31 每日同題賽、旺來覆盤、雲端備份 */
+.cupbox{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.22)}
+.cup-h{display:flex;justify-content:space-between;align-items:baseline}.cup-h b{color:var(--gold2,var(--gold));font-size:16px;font-weight:400}.cup-h span{font-size:12px;color:var(--dim)}
+.cupbox p{font-size:12px;color:var(--dim);margin-top:4px;line-height:1.6}
+.cup-top{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.cup-top li{display:flex;gap:6px;align-items:center;padding:2px 0}.cup-top li b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cup-top li.none{color:var(--dim)}
+.cup-me{font-size:12px;color:var(--text);margin-top:6px}
+.cup-row{display:flex;gap:8px;margin-top:8px;align-items:stretch}.cup-row .go{flex:2;font-size:16px;padding:10px;margin:0}.cup-row .go2{flex:1;margin:0}
+.bkbtn{margin-top:10px}
+.cuplb{width:100%;margin-top:10px}.cuplb tr.me td{color:var(--gold)}
+.bk-p{font-size:14px;color:var(--text);margin-top:10px;line-height:1.6}.bk-dim{font-size:12px;color:var(--dim);margin-top:6px}
+.bk-code{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px;background:var(--ink);border-radius:8px}.bk-code span{font-size:12px;color:var(--dim)}.bk-code b{flex:1;font-size:20px;letter-spacing:.08em;color:var(--gold)}.bk-code button{height:36px;padding:0 12px}
+.bk-get{display:flex;gap:8px;margin-top:8px}.bk-get input{flex:1;min-width:0;height:44px;padding:0 10px;font-size:18px;letter-spacing:.08em;background:var(--ink);color:var(--text);border:1px solid var(--line);border-radius:8px;text-transform:uppercase}.bk-get button{height:44px;padding:0 16px}
+.wl{margin-top:12px;padding:10px 12px;border-left:3px solid #ffd24a;background:rgba(255,210,74,.06);border-radius:6px;text-align:left}
+.wl b{font-size:13px;color:#ffd24a;font-weight:400}.wl ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.65;color:var(--text)}
+.wl a{display:inline-block;margin-top:4px;font-size:11px;color:var(--dim);text-decoration:underline}
 .dcard{width:min(400px,100%);padding:18px 16px 16px;text-align:center;background:#1a140c;--fc:#ff6b6b;box-shadow:var(--frame)}
 .dcard h3{margin:6px 0 0;font-family:var(--f-title);font-weight:400;font-size:30px;color:#ff8a7a}
 .dcard p{margin:8px 0 0;font-size:16px;line-height:1.7;color:var(--text)}
@@ -1164,6 +1179,14 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
       <label class="chk"><input type="checkbox" id="hints"><span>開啟圖上提示（只描述位置和動能，不告訴你該怎麼做）</span></label>
       <button type="button" class="go" id="goLobby">進入大廳</button>
       <button type="button" class="go2" id="go">不逛大廳，直接開打</button>
+      <div class="cupbox" aria-label="每日同題賽">
+        <div class="cup-h"><b>每日同題賽</b><span>不動身價</span></div>
+        <p>今晚全服打同一檔波段，只比報酬率。一晚一次，每天中午 12 點換題。</p>
+        <ol class="cup-top" id="cupTop"></ol>
+        <div class="cup-me" id="cupMe">讀取中⋯</div>
+        <div class="cup-row"><button type="button" class="go cup-go" id="cupGo" disabled>開打今晚這題</button><button type="button" class="go2" id="cupRank">看今晚排名</button></div>
+      </div>
+      <button type="button" class="go2 bkbtn" id="bkBtn">雲端備份：關</button>
       <div class="mine" id="mine"></div>
       <button hidden type="button" class="rbbtn" id="meRb">身價破十兆：轉生</button>
     </section>
@@ -1388,6 +1411,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
       <div>這關損益<b class="num" id="revPf"></b></div>
     </div>
     <div class="line" id="revLine"></div>
+    <div class="wl" id="revWl" hidden><b>旺來覆盤</b><ul id="revWlL"></ul><a id="revWlA" target="_blank" rel="noopener"></a></div>
     <div class="row"><button type="button" class="btn-g" id="revNext">下一關</button></div>
   </div>
 </div>
@@ -1419,7 +1443,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
   <header class="lh">
     <div class="lh-me" id="lhMe" role="button" tabindex="0" title="看自己的戰績"><b id="lhName"></b><span id="lhLv"></span><div class="xp"><i id="lhBar"></i></div></div>
     <div class="lh-bank">身價<b class="num" id="lhBank"></b></div>
-    <div class="lh-r"><span id="lhOnline"></span><button hidden type="button" class="musBtn">音樂開</button><button hidden type="button" id="lbRb" class="rbbtn">轉生</button><button hidden type="button" id="lbNews" class="lbnews">放消息</button><button type="button" id="lbAch">成就</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
+    <div class="lh-r"><span id="lhOnline"></span><button hidden type="button" class="musBtn">音樂開</button><button hidden type="button" id="lbRb" class="rbbtn">轉生</button><button hidden type="button" id="lbNews" class="lbnews">放消息</button><button type="button" id="lbAch">成就</button><button type="button" id="lbCup">同題賽</button><button type="button" id="lbRank">身價榜</button><button type="button" id="lbHome">回首頁</button></div>
   </header>
   <footer class="lf">
     <div class="lf-go">
@@ -1524,6 +1548,30 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
   <div class="stage"><canvas id="arCv"></canvas><div class="tag"><span class="q" id="arQ">? ? ? ?</span></div><div class="ar-none" id="arNone" hidden></div><div class="ar-fx" id="arFx" aria-hidden="true"></div></div>
   <div class="ar-bet" id="arBet"></div>
 </div>
+<!-- v7.31 每日同題賽排名 -->
+<div class="ov" id="cupOv" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="cupT">
+    <h3 id="cupT">每日同題賽・今晚排名</h3>
+    <table class="lb cuplb"><thead><tr><th>名次</th><th>玩家</th><th>報酬率</th><th>筆數</th></tr></thead><tbody id="cupBody"></tbody></table>
+    <div class="line" id="cupNote"></div>
+    <div class="row"><button type="button" class="btn-g" id="cupPlay" hidden>開打今晚這題</button><button type="button" class="btn-o" id="cupX">關閉</button></div>
+  </div>
+</div>
+<!-- v7.31 雲端備份 -->
+<div class="ov" id="bkOv" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="bkT">
+    <h3 id="bkT">雲端備份</h3>
+    <p class="bk-p" id="bkState"></p>
+    <div class="bk-code" id="bkCode" hidden><span>你的備份碼</span><b class="num" id="bkCodeV"></b><button type="button" class="btn-o" id="bkCopy">複製</button></div>
+    <p class="bk-p bk-dim" id="bkAt"></p>
+    <p class="bk-p bk-dim">備份碼就是鑰匙，沒有帳號密碼。請自己記好，不要給別人，拿到的人可以把存檔拿走。</p>
+    <div class="row"><button type="button" class="btn-g" id="bkOn">開啟備份</button><button type="button" class="btn-o" id="bkNow">現在備份</button><button type="button" class="btn-o" id="bkOff">關掉備份</button></div>
+    <h4>換手機：從備份拿回存檔</h4>
+    <div class="bk-get"><input id="bkIn" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button type="button" class="btn-o" id="bkGet">拿回</button></div>
+    <p class="bk-p bk-dim" id="bkMsg"></p>
+    <div class="row"><button type="button" class="btn-o" id="bkX">關閉</button></div>
+  </div>
+</div>
 <div id="s3Pop" hidden><div class="dcard" role="dialog" aria-modal="true"><h3 id="spT"></h3><p id="spP"></p><a id="spA" target="_blank" rel="noopener" hidden></a><div class="row" id="spRow"></div></div></div>
 
 <div id="unlock" role="status"><i class="ul-g"></i><div><small>成就解鎖</small><b class="ul-n"></b><span class="ul-d"></span></div></div>
@@ -1531,7 +1579,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <div id="toast" role="status"></div>
 
 <script src="pixel.js?v=7.29.0"></script>
-<script src="meta.js?v=7.29.0"></script>
+<script src="meta.js?v=7.31.0"></script>
 <script src="lobby.js?v=7.30.2"></script>
 <script src="s3.js?v=7.30.2"></script>
 <script>
@@ -1541,7 +1589,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.30.2';
+const VER = '7.31.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1610,12 +1658,35 @@ async function loadEpisodeNow(m, remember, forceId){
 }
 const sma = (a, n) => { const o = new Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++){ s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
 const ema = (a, n) => { const o = new Array(a.length), k = 2 / (n + 1); o[0] = a[0]; for (let i = 1; i < a.length; i++) o[i] = a[i] * k + o[i - 1] * (1 - k); return o; };
+/* v7.31 關卡答案封起來：檔案裡沒有日期和股名，只有一串 x（tools/seal.py 封的），
+   要用到股名、日期（結算揭曉）那一刻才解開。兩邊的 SEAL_PEPPER 要一樣。 */
+const SEAL_PEPPER = 'wl-pineapple-7.31';
+function sealOpen(id, lead, x){
+  let h = 0x811c9dc5; for (const b of new TextEncoder().encode(SEAL_PEPPER + '|' + id + '|' + (lead | 0))){ h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
+  const raw = atob(String(x)), out = new Uint8Array(raw.length); let a = h;
+  for (let i = 0; i < raw.length; i++){
+    a = (a + 0x6D2B79F5) >>> 0; let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    out[i] = raw.charCodeAt(i) ^ (((t ^ (t >>> 14)) >>> 0) & 255);
+  }
+  return JSON.parse(new TextDecoder().decode(out));
+}
 function prep(ep){
-  try {
-    const raw = atob(String(ep.k).split('').reverse().join(''));
-    const who = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, ch => ch.charCodeAt(0))));
-    ep.code = String(who.c); ep.name = String(who.n);
-  } catch (_) { ep.code = '????'; ep.name = '未知'; }
+  if (ep.x != null){
+    const x = ep.x; delete ep.x; let ans = null;
+    const get = () => { if (!ans){ try { ans = sealOpen(ep.id, ep.lead, x); } catch (_) { ans = {c: '????', n: '未知', t: []}; } } return ans; };
+    Object.defineProperty(ep, 'code', {get: () => String(get().c), configurable: true});
+    Object.defineProperty(ep, 'name', {get: () => String(get().n), configurable: true});
+    Object.defineProperty(ep, 't', {get: () => get().t || [], configurable: true});
+  } else {
+    /* 舊格式（v1）：倒過來的 base64 */
+    try {
+      const raw = atob(String(ep.k).split('').reverse().join(''));
+      const who = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, ch => ch.charCodeAt(0))));
+      ep.code = String(who.c); ep.name = String(who.n);
+    } catch (_) { ep.code = '????'; ep.name = '未知'; }
+    delete ep.k;
+  }
   ep.n = ep.c.length;
   return inds(ep);
 }
@@ -1629,7 +1700,8 @@ function inds(ep){
   return ep;
 }
 function fmtT(ep, i){
-  const s = String(ep.t[i]);
+  const v = ep.t[i]; if (v == null) return '';
+  const s = String(v);
   return ep.m === 'd' ? s.slice(0, 4) + '/' + s.slice(4, 6) + '/' + s.slice(6, 8)
                       : s.slice(0, 4) + '/' + s.slice(4, 6) + '/' + s.slice(6, 8) + ' ' + s.slice(8, 10) + ':' + s.slice(10, 12);
 }
@@ -1740,6 +1812,17 @@ function drawChart(cv, ep, o){
       x.fillRect(X(i) - 1, s > 0 ? Y(ep.l[i]) + 8 : Y(ep.h[i]) - 10, 3, 3); x.globalAlpha = 1;
     }
   }
+  /* v7.31 旺來覆盤：價格站回／跌破生命線（長均線）的那幾根，在線上點一個小方塊 */
+  let crossLast = -99;
+  if (o.cross && ep.g) o.cross.forEach((c, k) => {
+    if (c.i < from || c.i > to || ep.g[c.i] == null) return;
+    const nx = o.cross[k + 1], crowd = (nx && nx.i - c.i < 5) || c.i - crossLast < 5; if (!crowd) crossLast = c.i;
+    const cx = X(c.i), cy = Y(ep.g[c.i]), col = c.up ? COL.up : COL.down;
+    x.fillStyle = '#000'; x.fillRect(cx - 5, cy - 5, 11, 11); x.fillStyle = '#ffd24a'; x.fillRect(cx - 4, cy - 4, 9, 9); x.fillStyle = col; x.fillRect(cx - 2, cy - 2, 5, 5);
+    /* 擠在一起（5 根內來回）就只畫方塊，不寫字，免得疊成一團 */
+    if (!bare && !crowd){ const t = c.up ? '站回' : '跌破', tw = Math.ceil(x.measureText(t).width) + 6, ty = c.up ? cy + 8 : cy - 24, tx = Math.min(W - axW - tw - 2, Math.max(2, cx - tw / 2));
+      x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(tx, ty, tw, 16); pxText(x, t, tx + 3, ty + 2, '#ffd24a'); }
+  });
   /* 買賣記號：那一根整條淡淡打亮、成交價一小橫線、最近 8 筆加「買／賣＋價格」標籤，再加像素箭頭 */
   const MK = (o.marks || []).filter(m => m.i >= from && m.i <= to), lastN = MK.length - 8;
   MK.forEach((m, n) => {
@@ -2185,7 +2268,7 @@ function order(side, lots, closeOnly, quiet){
   if (did && !quiet && ag) G.nextOrd = tnow + ag * 2000;
   if (did && !quiet && Math.round(lots) !== 1) G.bigLot = true;
   if (did && G.margin && G.cash < 0){ G.mUsed = true; if (G.cash <= -MARGIN * .97) META.unlock('maxlev'); }
-  if (did){ G.marks.push({i: G.i, s: side}); render(); if (!quiet) FX.trade(ev); else if (ev.closed) G.streak = ev.pnl > 0 ? (G.streak || 0) + 1 : 0; META.onTrade(ev); STREAK.trade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
+  if (did){ G.marks.push({i: G.i, s: side, o: ev.opened ? 1 : 0, c: ev.closed ? 1 : 0, r: ev.closed ? Math.round(ev.roi * 100) / 100 : null}); render(); if (!quiet) FX.trade(ev); else if (ev.closed) G.streak = ev.pnl > 0 ? (G.streak || 0) + 1 : 0; META.onTrade(ev); STREAK.trade(ev); G.mile = G.pos ? Math.max(0, Math.floor((p / G.avg - 1) * Math.sign(G.pos) * 10)) : 0; }
   return did;
 }
 function addLog(what, p, pnl, roi){
@@ -3167,7 +3250,7 @@ const ADM = {
     seen.push(x.i); store.set('news_seen', seen.slice(-60));
     if (Date.now() / 1000 - (x.ts || x.i / 1000) > 30) return;
     const side = x.s > 0 ? 'bull' : 'bear', nw = NEWS[side][x.k]; if (!nw) return;
-    const inGame = G && G.ep && !G.busy && !G.duel && !$('game').hidden;
+    const inGame = G && G.ep && !G.busy && !G.duel && !G.cup && !$('game').hidden;
     if (inGame && G.i < G.ep.n - 3){
       const i0 = G.i + 1;
       if (ADM.shock(G.ep, i0, nw[1], nw[2])){ (G.ep.nw = G.ep.nw || []).push([i0, x.s, x.k]); G.ep.nwNow = true; }
@@ -3240,7 +3323,7 @@ function render(){
   const done = G.i - (ep.lead - 1), all = ep.n - ep.lead;
   $('prog').style.width = (done / all * 100).toFixed(1) + '%';
   $('left').textContent = '剩 ' + (all - done) + ' 根';
-  $('rd').textContent = '第 ' + G.round + ' / ' + ROUNDS + ' 關';
+  $('rd').textContent = G.cup ? '每日同題賽' : '第 ' + G.round + ' / ' + ROUNDS + ' 關';
   if (G.hints) $('hint').textContent = hintText(ep, G.i);
   if (G.duel) DUEL.paint();
 }
@@ -3260,6 +3343,8 @@ function tick(){
   /* 護身符：這關賠到 20% 就自動出場 */
   if (G.amp && eqN < G.roundStart * .8){ BAG.ampHit(); return; }
   if (eqN <= 0 && G.duel){ G.pos = 0; G.avg = 0; G.cash = 0; }
+  /* 每日同題賽：沒有融資也沒有道具，賠光就直接收這一題 */
+  else if (eqN <= 0 && G.cup){ G.pos = 0; G.avg = 0; G.cash = 0; render(); settle(true); return; }
   else if (eqN <= (G.duel ? 0 : debt())){
     /* 欠錢莊錢的人：資產賠到只剩借來的那些，就算破產（不能拿借來的錢一直凹） */
     /* 免死金牌：這一關的虧損一筆勾銷 */
@@ -3282,11 +3367,12 @@ function countdown(){
 }
 async function startRound(){
   G.busy = true; setPlaying(false); MUSIC.set('game');
-  try { G.ep = await loadEpisode(G.mode); }
-  catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; META.onQuit(G.cash); goHub(); return; }
+  try { G.ep = G.cup ? await loadEpisodeById('d', G.cup.ep) : await loadEpisode(G.mode); }
+  catch (err){ toast(err.message || '關卡載入失敗'); G.busy = false; if (!G.cup) META.onQuit(G.cash); goHub(); return; }
   G.i = G.ep.lead - 1; G.pos = 0; G.avg = 0; G.marks = []; G.log = []; G.roundStart = G.cash; FX.clear(); $('newsBan').hidden = true;
   G.snaps = []; G.amp = false; G.peekEnd = 0; G.rc = 0;
-  try { ADM.apply(G.ep); } catch (_) { G.ep.nw = []; }
+  /* 同題賽每個人的盤要一模一樣，不套旺來放的消息 */
+  if (G.cup) G.ep.nw = []; else try { ADM.apply(G.ep); } catch (_) { G.ep.nw = []; }
   $('log').innerHTML = '<div class="none">還沒有交易</div>';
   const lg = $('legend'); lg.textContent = '';
   const add = (c, t) => { const i = document.createElement('i'); i.style.background = c; lg.appendChild(i); lg.appendChild(document.createTextNode(t)); };
@@ -3306,6 +3392,8 @@ function settle(auto){
   if (G.pos) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true, true);
   /* 股感對決：不走一般結算，成績交給裁判 */
   if (G.duel){ DUEL.finish(); return; }
+  /* 每日同題賽：只交報酬率，不動身價 */
+  if (G.cup){ CUP.settle(auto); return; }
   G.busy = true; FX.clear(); G.peekEnd = 0;
   try { BAG.roundAch(); } catch (_) {}
   try { LONGPO.boost(); } catch (_) {}
@@ -3327,11 +3415,13 @@ function showReveal(ep, me, pf, eq, auto){
   ln.appendChild(document.createTextNode('目前資產 ')); ln.appendChild(bb);
   $('revNext').textContent = G.round >= ROUNDS ? '看最終成績' : '帶著資產進下一關';
   $('rev').hidden = false;
-  requestAnimationFrame(() => drawChart($('revCv'), ep, {from: Math.max(0, ep.lead - 40), to: G.i, gap: 1, marks: G.marks, dates: true}));
+  let cross = null; try { cross = REVIEW.show(ep, G.marks, G.i); } catch (_) { $('revWl').hidden = true; }
+  requestAnimationFrame(() => drawChart($('revCv'), ep, {from: Math.max(0, ep.lead - 40), to: G.i, gap: 1, marks: G.marks, dates: true, cross}));
 }
 function nextAfterReveal(){
   $('rev').hidden = true;
   if (!G) return;
+  if (G.cup){ CUP.done(); return; }
   if (G.round >= ROUNDS){ finish(false); return; }
   G.round++; G.busy = false; startRound();
 }
@@ -3412,6 +3502,7 @@ function goHub(){
   G = null; FX.clear();
   $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true;
   MUSIC.set('lobby');
+  try { BACKUP.after(); } catch (_) {}
   if (UI.hub === 'lobby'){
     $('lobby').hidden = false; NET.st = 'l'; NET.start(); LOBBY.hud();
     if (LOBBY.ok) LOBBY.resume(); else if (LOBBY.failed) LOBBY.list();
@@ -3422,6 +3513,7 @@ function goHome(){
   G = null; FX.clear(); UI.hub = 'home'; NET.stop(); LOBBY.pause(); WATCH.key = ''; NET.watchKey = '';
   $('game').hidden = true; $('rev').hidden = true; $('fin').hidden = true; $('count').hidden = true; $('lobby').hidden = true; $('watch').hidden = true; $('home').hidden = false;
   paintMine(); LB.show(); hero.start(); MUSIC.set('lobby');
+  try { CUP.paintHome(); } catch (_) {}
 }
 function saveNick(){
   const nick = ($('nick').value || '').trim().slice(0, 12) || '旺來';
@@ -3447,6 +3539,7 @@ function paintLobbyMode(){
 function quitGame(){
   if (!G) return;
   if (G.duel){ DUEL.abort(); return; }      /* 對決中離開＝認輸，不拿對決的資產去結算身價 */
+  if (G.cup){ CUP.quit(); return; }        /* 同題賽中途離開：用當下報酬率交卷，不動身價 */
   setPlaying(false);
   if (G.ep && G.pos && !G.busy) order(-Math.sign(G.pos), Math.abs(G.pos) / 1000, true, true);
   const eq = G.ep ? equity(price()) : G.cash, grad = META.onQuit(eq);
@@ -3990,7 +4083,7 @@ $('newsClose').onclick = () => ADM.close();
 $('step').onclick = () => { if (G && !G.busy && !G.duel){ setPlaying(false); tick(); } };
 $('speed').onclick = () => { if (!G || G.duel) return; G.speed = (G.speed + 1) % SPEEDS.length; store.set('speed', G.speed); $('speed').textContent = SPEEDS[G.speed][1]; if (G.playing) setPlaying(true); };
 $('settle').onclick = () => settle(false);
-$('quit').onclick = () => { if (!G) return; if (G.quitArm){ quitGame(); return; } G.quitArm = true; toast(G.duel ? '再按一次離開：對決中離開算認輸' : '再按一次離開：會用現在的資產結算身價'); setTimeout(() => { if (G) G.quitArm = false; }, 2500); };
+$('quit').onclick = () => { if (!G) return; if (G.quitArm){ quitGame(); return; } G.quitArm = true; toast(G.duel ? '再按一次離開：對決中離開算認輸' : G.cup ? '再按一次離開：用現在的報酬率交卷，今晚就不能再打這題' : '再按一次離開：會用現在的資產結算身價'); setTimeout(() => { if (G) G.quitArm = false; }, 2500); };
 document.querySelectorAll('.musBtn').forEach(b => b.onclick = MUSIC.toggle); MUSIC.paint();
 $('snd').onclick = () => { SFX.on = !SFX.on; store.set('snd', SFX.on); SFX.paint(); SFX.beep(false); };
 $('revNext').onclick = nextAfterReveal;
@@ -4048,5 +4141,6 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   hero.start();
 })();
 </script>
+<script src="cup.js?v=7.31.0"></script>
 </body>
 </html>
