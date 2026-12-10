@@ -1005,3 +1005,62 @@ const A2HS = {
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); A2HS.ev = e; });
 window.addEventListener('appinstalled', () => { try { S3$('a2hs').hidden = true; toast('裝好了，主畫面上找「台股倖存者」'); } catch (_) {} });
 setTimeout(() => { try { A2HS.init(); } catch (_) {} }, 0);
+
+
+/* =====================================================================
+   全知的龍婆（旺來開運所的遊戲版）。名人堂右下角。
+   名字可留可不留，生日和結果只存在這台裝置（tg_lp），不上傳。
+   每天一卦（看台北日期）；運勢 50 分以上，今天第一場有賺的關卡獲利多 1～5%（對決不算）。
+   現在還沒開放：只有管理員看得到、點得動；其他人看到的是全黑的剪影，點了沒反應。
+   純娛樂，不是投資依據。
+   ===================================================================== */
+const LONGPO = {
+  can: () => { try { return ADM.on(); } catch (_) { return false; } },
+  day: () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
+  hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; },
+  SIGN: [[120, '水瓶座'], [219, '雙魚座'], [321, '牡羊座'], [420, '金牛座'], [521, '雙子座'], [622, '巨蟹座'], [723, '獅子座'], [823, '處女座'], [923, '天秤座'], [1024, '天蠍座'], [1123, '射手座'], [1222, '魔羯座']],
+  read(name, bd){
+    const [y, m, d] = bd.split('-').map(Number), md = m * 100 + d, day = LONGPO.day();
+    let sign = '魔羯座'; LONGPO.SIGN.forEach(q => { if (md >= q[0]) sign = q[1]; });
+    const zod = '鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y - 4) % 12 + 12) % 12];
+    let lp = String(y) + m + d; while (lp.length > 1 && lp !== '11' && lp !== '22') lp = String([...lp].reduce((a, c) => a + +c, 0));
+    const h = LONGPO.hash(bd + '|' + (name || '') + '|' + day), score = h % 101, pct = score >= 90 ? 5 : score >= 80 ? 4 : score >= 70 ? 3 : score >= 60 ? 2 : score >= 50 ? 1 : 0;
+    const lv = score >= 90 ? '大吉' : score >= 75 ? '吉' : score >= 50 ? '小吉' : score >= 30 ? '平' : '凶';
+    const say = {大吉: '盤面跟你有緣。今天你看得比平常清楚', 吉: '氣順。別人猶豫的地方，你比較沉得住氣', 小吉: '平穩中帶一點好運，手不要太癢', 平: '今天不好不壞，慢慢看就好', 凶: '今天心浮。龍婆看到你一直想按按鈕'}[lv];
+    const col = ['金色', '冰藍', '火紅', '墨綠', '米白', '紫色'][(h >>> 8) % 6], dir = ['東', '南', '西', '北', '東南', '西北'][(h >>> 12) % 6];
+    return {day, sign, zod, lp, score, pct, lv, say, col, dir};
+  },
+  tap(){
+    if (!LONGPO.can()) return;                      /* 還沒開放：全黑的剪影，點了沒反應 */
+    const sv = store.get('lp', null);
+    if (sv && sv.day === LONGPO.day() && sv.r) return LONGPO.show(sv.n, sv.b, sv.r);
+    LONGPO.ask(sv);
+  },
+  ask(sv){
+    SPOP.open('全知的龍婆', '「報上生日，龍婆幫你看今天的盤運。名字可留可不留。」\n\n你填的東西只存在這台裝置，不會上傳。', null, [['請龍婆看', 'btn-g', () => {
+      const b = document.getElementById('lpB').value, n = document.getElementById('lpN').value.trim().slice(0, 8);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(b)){ setTimeout(() => { LONGPO.ask({n, b: ''}); try { toast('生日要填'); } catch (_) {} }, 0); return; }
+      const r = LONGPO.read(n, b); store.set('lp', {n, b, day: r.day, r});
+      if (r.pct) store.set('lp_buff', {day: r.day, pct: r.pct, used: false});
+      setTimeout(() => LONGPO.show(n, b, r), 0);
+    }], ['不用了', 'btn-o']]);
+    const p = S3$('spP'); p.style.whiteSpace = 'pre-line';
+    const box = document.createElement('div'); box.className = 'sp-img'; box.style.cssText = 'display:grid;gap:8px;margin:0 0 10px;text-align:left';
+    const mk = (id, type, ph, val) => { const i = document.createElement('input'); i.id = id; i.type = type; i.placeholder = ph; i.value = val || ''; i.setAttribute('aria-label', ph); i.style.cssText = 'width:100%;height:44px;padding:0 10px;font-size:16px;color:#f4ecd9;background:#0b0a07;border:0;box-shadow:inset 0 0 0 2px #8f7fe0;-webkit-user-select:text;user-select:text'; return i; };
+    box.appendChild(mk('lpN', 'text', '名字（可以不填）', sv && sv.n)); box.appendChild(mk('lpB', 'date', '生日', sv && sv.b));
+    p.parentNode.insertBefore(box, S3$('spRow'));
+  },
+  show(n, b, r){
+    const t = (n ? n + '，' : '') + r.sign + '・屬' + r.zod + '・生命靈數 ' + r.lp + '\n\n今日盤運：' + r.lv + '（' + r.score + ' 分）\n「' + r.say + '。」\n\n幸運色 ' + r.col + '　幸運方位 ' + r.dir + '\n\n' + (r.pct ? '龍婆加持：今天第一場有賺的關卡，獲利多 ' + r.pct + '%。' : '今天沒有加持。明天再來。') + '\n\n純娛樂，不是投資依據。生肖以國曆年計。';
+    SPOP.open('全知的龍婆', t, ['https://aboutlife-production.up.railway.app/', '看完整命盤（旺來開運所）'], [['謝謝龍婆', 'btn-g'], ['換個生日重算', 'btn-o', () => setTimeout(() => LONGPO.ask({n, b}), 0)]]);
+    S3$('spP').style.whiteSpace = 'pre-line';
+  },
+  /* 結算前呼叫：今天有加持、還沒用過、這場有賺 → 獲利多 pct% */
+  boost(){
+    if (!G || G.duel || !LONGPO.can()) return;
+    const f = store.get('lp_buff', null); if (!f || f.used || f.day !== LONGPO.day()) return;
+    const pf = G.cash - G.roundStart; if (!(pf > 0)) return;
+    const add = Math.round(pf * f.pct / 100); G.cash += add; f.used = true; store.set('lp_buff', f);
+    setTimeout(() => { try { toast('龍婆加持：獲利多 ' + f.pct + '%（+' + money(add) + '）'); } catch (_) {} }, 600);
+  }
+};
