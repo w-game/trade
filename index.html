@@ -682,7 +682,8 @@ table.lb td,.lb th{border-bottom:2px solid #2a2418}
 .lines1 span{display:block;opacity:0;transform:translateY(6px);animation:line1 .6s forwards}
 @keyframes line1{to{opacity:1;transform:none}}
 /* 閉關（休息時間） */
-#closed{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2210,#0a0805 65%);user-select:none;-webkit-user-select:none}
+/* 內容比畫面長（公告加了圖）時要能往下捲，不然下面的按鈕按不到 */
+#closed{position:fixed;inset:0;z-index:60;display:grid;place-items:safe center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2210,#0a0805 65%);user-select:none;-webkit-user-select:none}
 #closed .cl{max-width:560px;width:100%}
 #closed .clpine{margin:0 auto 6px;width:max-content;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:rbfloat 1.8s steps(8) infinite alternate}
 #closed .clpine.boing canvas{animation:clboing .35s steps(5)}
