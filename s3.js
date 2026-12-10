@@ -1044,7 +1044,7 @@ const LONGPO = {
       if (r.pct) store.set('lp_buff', {day: r.day, pct: r.pct, used: false});
       setTimeout(() => LONGPO.show(n, b, r), 0);
     }], ['不用了', 'btn-o']]);
-    const p = S3$('spP'); p.style.whiteSpace = 'pre-line'; document.querySelector('#s3Pop .dcard').classList.add('lp');
+    const p = S3$('spP'); p.style.whiteSpace = 'pre-line';
     const box = document.createElement('div'); box.className = 'sp-img'; box.style.cssText = 'display:grid;gap:8px;margin:0 0 10px;text-align:left';
     const mk = (id, type, ph, val) => { const i = document.createElement('input'); i.id = id; i.type = type; i.placeholder = ph; i.value = val || ''; i.setAttribute('aria-label', ph); i.style.cssText = 'width:100%;height:44px;padding:0 10px;font-size:16px;color:#f4ecd9;background:#0b0a07;border:0;box-shadow:inset 0 0 0 2px #8f7fe0;-webkit-user-select:text;user-select:text'; return i; };
     box.appendChild(mk('lpN', 'text', '名字（可以不填）', sv && sv.n));
@@ -1060,7 +1060,7 @@ const LONGPO = {
   show(n, b, r){
     const t = (n ? n + '，' : '') + r.sign + '・屬' + r.zod + '・生命靈數 ' + r.lp + '\n\n今日盤運：' + r.lv + '（' + r.score + ' 分）\n「' + r.say + '。」\n\n幸運色 ' + r.col + '　幸運方位 ' + r.dir + '\n\n' + (r.pct ? '龍婆加持：今天第一場有賺的關卡，獲利多 ' + r.pct + '%。' : '今天沒有加持。明天再來。') + '\n\n純娛樂，不是投資依據。生肖以國曆年計。';
     SPOP.open('全知的龍婆', t, ['https://aboutlife-production.up.railway.app/', '看完整命盤（旺來開運所）'], [['謝謝龍婆', 'btn-g'], ['換個生日重算', 'btn-o', () => setTimeout(() => LONGPO.ask({n, b}), 0)]]);
-    S3$('spP').style.whiteSpace = 'pre-line'; S3$('spA').className = 'lp-full'; S3$('spA').textContent = '看完整命盤'; document.querySelector('#s3Pop .dcard').classList.add('lp');
+    S3$('spP').style.whiteSpace = 'pre-line'; S3$('spA').className = 'lp-full'; S3$('spA').textContent = '看完整命盤';
   },
   /* 結算前呼叫：今天有加持、還沒用過、這場有賺 → 獲利多 pct% */
   boost(){
