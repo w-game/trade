@@ -185,7 +185,7 @@ const LOBBY = {
         const win = d.res && d.res.w === sd, lose = d.res && d.res.w && d.res.w !== sd, fin = !!d.res;
         const bob = fin ? (win ? Math.round(Math.abs(Math.sin(now / 180)) * 5) : 0) : live ? (Math.floor(now / 220 + k) % 2) : 0;
         /* 打完了：兩個人下台，站到擂台前面的地毯兩邊。贏的在笑（跳、舉手），輸的在哭（低頭、掉眼淚） */
-        const spr = PX.avatar(c.d, {face: lose ? 'sad' : 'happy', hy: lose ? 1 : win ? Math.floor(now / 120) % 2 : 0, arm: win || (live && Math.floor(now / 300 + k) % 3 === 0) ? 'up' : 'n'}), ax = fin ? cx + (k ? 1 : -1) * 16 : cx + (k ? 1 : -1) * G.rw * .21, px = ax - 20 + bx, py = (fin ? G.ry + G.rh + 34 : G.ry + G.rh * .72) - 38 - bob + by;
+        const spr = PX.avatar(c.d, {face: lose ? 'sad' : 'happy', hy: lose ? 1 : win ? Math.floor(now / 120) % 2 : 0, arm: win || (live && Math.floor(now / 300 + k) % 3 === 0) ? 'up' : 'n'}), ax = fin ? cx + (k ? 1 : -1) * 13 : cx + (k ? 1 : -1) * G.rw * .21, px = ax - 20 + bx, py = (fin ? G.ry + G.rh + 34 - (win ? 7 : lose ? 3 : 0) : G.ry + G.rh * .72) - 38 - bob + by;
         if (fin) LOBBY.afterDuel.push({ax, y: (fin ? G.ry + G.rh + 34 : 0), win, lose, k});
         X.save(); if (k){ X.translate(px + 20, 0); X.scale(-1, 1); X.translate(-(px + 20), 0); }
         X.drawImage(spr, px, py, 40, 40); X.restore(); X.globalAlpha = 1;
@@ -206,6 +206,9 @@ const LOBBY = {
     /* 打完下台的兩個人：贏的頭上「哈哈哈」＋彩帶，輸的掉眼淚「嗚嗚」；台下一圈歡呼聲 */
     LOBBY.afterDuel.forEach(q => {
       X.font = '7px ' + LOBBY.FONT; X.textBaseline = 'top';
+      /* 頒獎台：贏的站一號台（高）、輸的站二號台（矮） */
+      { const ph = q.win ? 7 : 3; R(q.ax - 9, q.y - ph + 1, 18, ph + 2, '#100c07'); R(q.ax - 8, q.y - ph + 1.5, 16, ph + 1, q.win ? '#f0b429' : '#9aa4b0'); R(q.ax - 8, q.y - ph + 1.5, 16, .5, q.win ? '#ffe08a' : '#d7dbe2'); X.fillStyle = '#1a1405'; X.fillText(q.win ? '1' : '2', q.ax - 2 + bx, q.y - ph + 1.5 + by); }
+      if (q.win){ const ty = q.y - 60 - Math.round(Math.sin(now / 260) * 2); R(q.ax - 5, ty, 10, 1, '#100c07'); R(q.ax - 4.5, ty + .5, 9, 5, '#f0b429'); R(q.ax - 4.5, ty + .5, 9, .5, '#fff1b8'); R(q.ax - 7, ty + 1, 2.5, 3, '#c9962a'); R(q.ax + 4.5, ty + 1, 2.5, 3, '#c9962a'); R(q.ax - 1, ty + 5.5, 2, 2.5, '#c9962a'); R(q.ax - 3.5, ty + 8, 7, 1.5, '#8a5a12'); if (Math.sin(now / 180) > .7){ R(q.ax + 6, ty - 2, 1, 3, '#ffffff'); R(q.ax + 5, ty - 1, 3, 1, '#ffffff'); } }
       if (q.win){
         for (let i = 0; i < 14; i++){ const t = ((now / 900) + i * .137) % 1, xx = q.ax - 22 + (i * 37 % 44) + Math.sin(now / 200 + i) * 3, yy = q.y - 44 + t * 40; X.globalAlpha = 1 - t * .6; R(xx, yy, 2, 2, ['#ffd978', '#ff8a7a', '#7fd0ff', '#ffffff'][i % 4]); } X.globalAlpha = 1;
         const t = '哈哈哈', tw = X.measureText(t).width, yy = q.y - 36 - Math.round(Math.sin(now / 150) * 1.5); R(q.ax - tw / 2 - 2, yy - 1, tw + 4, 9, '#100c07'); X.fillStyle = '#ffd978'; X.fillText(t, q.ax - tw / 2 + bx, yy + by);
@@ -245,7 +248,7 @@ const LOBBY = {
   },
   sitAtArena(side){ const m = LOBBY.me; if (!m) return; const s = LOBBY.arenaSeat(side); m.x = m.tx = s[0]; m.z = m.tz = s[1]; m.door = ''; m.back = true; },
   /* 六面旗子：擂台前面，地毯左邊三面藍、右邊三面紅。第 0 面（最左邊那面藍旗）是會動的 */
-  flags6(G){ const cx = G.rx + G.rw / 2, y = G.ry + G.rh + 44; return [[cx - 82, y, 0], [cx - 60, y, 0], [cx - 38, y, 0], [cx + 22, y, 1], [cx + 44, y, 1], [cx + 66, y, 1]]; },
+  flags6(G){ const cx = G.rx + G.rw / 2, y = G.ry + G.rh + 44; return [[cx - 146, y, 0], [cx - 128, y, 0], [cx - 110, y, 0], [cx + 96, y, 1], [cx + 114, y, 1], [cx + 132, y, 1]]; },
   /* 冰火地板的美術圖：載好之後把擂台底圖重畫一次 */
   floorImg(){
     if (!LOBBY._fi){ const im = new Image(); LOBBY._fi = im; im.onload = () => { im.ok = true; delete LOBBY.blockCv.plaza; }; im.src = 'img/s3_floor.jpg?v=1'; }
@@ -678,6 +681,8 @@ const LOBBY = {
       /* 擂台：點擂台或招牌，走到台前就打開觀戰 */
       if (pl.x >= GP.rx - 6 && pl.x <= GP.rx + GP.rw + 6 && pl.y >= GP.ry - 38 && pl.y <= GP.ry + GP.rh + 12){ m.tx = (PZ.x + GP.rx + GP.rw / 2 - 280) / 16; m.tz = (PZ.y + GP.ry + GP.rh + 20 - 160) / 12; m.door = 'arena'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     }
+    /* 點在牆上的拱門（往擂台的入口）：直接穿過去，走到拱門另一邊；原本會被當成點牆、停在牆下面 */
+    { const ax = LOBBY.ARCH.find(c => Math.abs(p.x - c) <= 26); if (ax != null && p.y >= -2 && p.y <= 74){ const me = LOBBY.wy(m.z) >= 36; m.tx = (ax - 280) / 16; m.tz = ((me ? -26 : 96) - 160) / 12; m.door = ''; return; } }
     /* 賭場左邊（名人堂右上角）的龍婆 */
     if (p.x >= -560 + 510 && p.x <= -560 + 552 && p.y >= 60 && p.y <= 114){ try { LONGPO.tap(); } catch (_) {} return; }
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
@@ -1265,6 +1270,11 @@ const LOBBY = {
 
       /* 兩排旗子：冰這邊一排藍旗、火那邊一排紅旗。直的兩排，貼著左右兩邊。都不會動，只有左排最下面那面（每幀畫）點了會飄 */
       { const F6 = LOBBY.flags6(G); F6.forEach((q, k) => { if (k) LOBBY.flagDraw(R, q[0], q[1], q[2], 0, 0); }); }
+      /* 觀眾席：擂台前面左右各三排、一排六張椅子（左邊藍、右邊紅）。比賽開始時押注或觀戰的人會自動坐上來 */
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 6; col++) [-1, 1].forEach(sg => {
+        const sx = cx + sg * (28 + col * 13), sy = Math.min(h - 6, G.ry + G.rh + 28 + row * 11), C = sg < 0 ? ['#1f4f8a', '#5aa9e6'] : ['#7a1d22', '#e0533b'];
+        R(sx - 5, sy - 1, 10, 3, '#100c07'); R(sx - 4.5, sy - 0.5, 9, 2, C[0]); R(sx - 4.5, sy - 0.5, 9, .5, C[1]); R(sx - 4.5, sy - 5, 9, 4.5, '#100c07'); R(sx - 4, sy - 4.5, 8, 3.5, C[0]); R(sx - 4, sy - 4.5, 8, .5, C[1]); R(sx - 4, sy + 1.5, 1, 2, '#100c07'); R(sx + 3, sy + 1.5, 1, 2, '#100c07');
+      });
     } else if (b.id === 'west'){
       wall(b.w, false);
       checker(72, b.h, b.w, '#2a2a33', '#23232b', 12);

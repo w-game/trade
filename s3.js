@@ -750,6 +750,12 @@ const DUEL = {
   ui(){
     const el = S3$('duelBan'), d = DUEL.cur;
     /* 有人要對決了：每一場對全服喊一次（正在打自己那一關的人也看得到），叫大家去擂台看高手 */
+    /* 開打的那一刻：有押注、或正在看擂台、或幫某邊加油過的人，自動坐到擂台前的觀眾席（押哪邊坐哪邊） */
+    if (d && d.st === 'live' && DUEL.satId !== d.id){
+      DUEL.satId = d.id;
+      const betOn = PROF.bet && PROF.bet.id === d.id, watching = !S3$('arena').hidden;
+      if (!DUEL.side(d) && (betOn || watching || ARENA.fan) && !G){ try { LOBBY.sitAtArena(ARENA.mySide()); toast(betOn ? '開打了，你坐在押的那一邊' : '開打了，幫你找了個位子'); } catch (_) {} }
+    }
     if (d && d.st === 'pre' && DUEL.ann !== d.id){
       DUEL.ann = d.id;
       if (!DUEL.side(d) && S3$('closed').hidden && S3$('arena').hidden){ try { toast('高手要對決了：' + DUEL.name(d.a) + ' vs ' + DUEL.name(d.b) + '　快去擂台看'); clearTimeout(toast.t); toast.t = setTimeout(() => S3$('toast').classList.remove('on'), 4500); SFX.arp([523, 659, 784, 1047, 1319], 0, .08, 'square', .05); buzz(30); } catch (_) {} }
