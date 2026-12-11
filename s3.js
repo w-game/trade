@@ -261,6 +261,14 @@ const S3 = {
     } else { [[-1, 0], [1, 0], [0, -1]].forEach(o => body(o[0], o[1], '#3a2c66')); body(0, 0, '#040308'); }
     R(cx - 16 * u, base - 1, 32 * u, 2, 'rgba(0,0,0,.6)');
     /* 水晶球：「看穿萬物」那一句出來的時候亮起來 */
+    if (LA){
+      /* 影子狀態：只有眼睛發光。一開始暗暗的，「一眼就能看穿萬物」那一句出來的時候整個亮起來 */
+      const hh0 = Math.round(44 * u), ww0 = Math.round(hh0 * LA.w / LA.h), ex0 = cx - ww0 / 2, ey = base - hh0 + 1 + hh0 * .297, ew = Math.max(2, Math.round(ww0 * .07)), eh = Math.max(1, Math.round(hh0 * .022)), pu = (.35 + .65 * glow) * (.85 + .15 * Math.sin(now / 300));
+      [.345, .542].forEach(f => { const ex = Math.round(ex0 + ww0 * f - ew / 2);
+        if (glow > 0){ x.globalAlpha = glow * .13; for (let q = 0; q < 3; q++){ const rr = ew * (1.2 + q * .9); for (let yy = -rr; yy <= rr; yy += 2){ const w = Math.sqrt(Math.max(0, rr * rr - yy * yy)); R(ex + ew / 2 - w, ey + eh / 2 + yy, w * 2, 2, '#8f7fe0'); } } }
+        x.globalAlpha = pu; R(ex, ey, ew, eh, '#d8c2ff'); R(ex + Math.floor(ew / 3), ey, Math.max(1, Math.round(ew / 3)), eh, '#ffffff'); });
+      x.globalAlpha = 1;
+    } else
     { /* 有圖的話，水晶球就是她手上捧的那顆 */
       const hh0 = Math.round(44 * u), ww0 = LA ? Math.round(hh0 * LA.w / LA.h) : 0, bx = LA ? cx - ww0 / 2 + ww0 * .575 : cx - 15 * u, by = LA ? base - hh0 + hh0 * .585 : base - 5 * u, r = LA ? hh0 * .075 : 4 * u;
       if (!LA) R(bx - r * .8, base - 2 * u, r * 1.6, 2 * u, '#040308');
@@ -1095,7 +1103,9 @@ setTimeout(() => { try { A2HS.init(); } catch (_) {} }, 0);
    純娛樂，不是投資依據。
    ===================================================================== */
 const LONGPO = {
-  can: () => { try { return ADM.on(); } catch (_) { return false; } },
+  can: () => { try { return LONGPO.unlocked() || ADM.on(); } catch (_) { return false; } },
+  /* 對所有人解鎖了沒。解鎖前她是影子，只有眼睛發光；解鎖後才露出彩色的樣子、大家都能點。要開放就把這裡改成 true */
+  unlocked: () => false,
   day: () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
   hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; },
   SIGN: [[120, '水瓶座'], [219, '雙魚座'], [321, '牡羊座'], [420, '金牛座'], [521, '雙子座'], [622, '巨蟹座'], [723, '獅子座'], [823, '處女座'], [923, '天秤座'], [1024, '天蠍座'], [1123, '射手座'], [1222, '魔羯座']],
