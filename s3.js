@@ -41,7 +41,8 @@ const S3 = {
     ['觀戰', '看別人的盤變即時了，一根一根跟著跑，出手有特效'],
     ['題庫', '多了空方盤，還有一口氣噴出去的大爆發走勢'],
     ['英雄昇華', '名人堂左邊的地板，身價到了踩上去就轉生'],
-    ['開盤時間', '每天 22:00～01:00，其他時間休息']
+    ['開盤時間', '每天 22:00～01:00，其他時間休息'],
+    ['龍婆', '賭場旁邊的牆角站著一個婆婆，全身黑的，背後的數字一直跳。現在還不理人']
   ],
   raf: 0, t0: 0, shown: false, beep: {},
   /* 開盤後第一次進來播一次；新玩家先看開場動畫，不用看改版畫面 */
@@ -62,7 +63,7 @@ const S3 = {
     S3.t0 = performance.now(); S3.shown = false; S3.beep = {}; S3.auOk = false; S3.mute = false; S3.seek = null;
     S3$('s3Box').hidden = true; S3$('s3Skip').hidden = false; S3$('s3').hidden = false;
     let red = false; try { red = REDUCE; } catch (_) {}
-    if (red) S3.t0 -= S3.END * 1000;
+    if (red) S3.t0 -= S3.END2 * 1000;
     else S3.sound(0);
     cancelAnimationFrame(S3.raf); S3.raf = requestAnimationFrame(S3.frame);
   },
@@ -84,8 +85,9 @@ const S3 = {
   skip(){
     if (S3.shown) return;
     const t = S3.now(), cuts = [S3.T1, S3.T2, S3.TF]; for (let k = 1; k <= 6; k++) cuts.push(S3.TF + k * S3.FD); cuts.push(S3.TL, S3.END);
-    const nx = cuts.find(c => c > t + .25); if (nx == null || nx >= S3.END){ S3.box(); return; }
+    const nx = cuts.find(c => c > t + .25); if (nx == null){ S3.box(); return; }
     S3.t0 = performance.now() - nx * 1000;
+    if (nx >= S3.END){ S3.quiet(); return; }      /* 跳到片尾的龍婆：那段沒有配樂 */
     /* 音樂跳到同一個位置。跳的那半秒先照時鐘走；半秒後檢查，音樂沒跳成功（有些伺服器不給跳）就關掉音樂、畫面照走 */
     if (S3.auOk && S3.au){ try { S3.au.currentTime = nx; } catch (_) {} S3.seek = {to: nx, at: performance.now()}; }
     else if (!S3.mute) S3.sound(nx);
@@ -208,6 +210,8 @@ const S3 = {
   /* 時間軸（秒），對著配樂的重拍：3.81 第一下重拍換幕、5.67 王者眼睛亮、7.52 閃電劈下來、
      9.80 起每 5 拍（2.32 秒）一條更新、26.0 最後一下重拍出標題、29.88 結束 */
   T1: 3.81, T2: 6.9, TF: 9.8, FD: 2.32, TE: 23.72, TL: 26, END: 29.88, BEAT: .4644,
+  /* 配樂放完之後多一段 6 秒的片尾：龍婆的背影（沒有配樂，只有數字往下掉的滴答聲） */
+  END2: 35.88,
   tonight: () => Date.now() < Date.parse('2026-12-09T22:00:00+08:00'),
   spr: {},
   frame(now){
@@ -216,8 +220,69 @@ const S3 = {
     if (S3.seek && performance.now() - S3.seek.at > 500){ const want = S3.seek.to + (performance.now() - S3.seek.at) / 1000; let ok = false; try { ok = Math.abs(S3.au.currentTime - want) < 1.2; } catch (_) {} S3.seek = null; if (!ok) S3.quiet(); }
     let t = S3.now();
     if (S3.auOk && !S3.seek && S3.au && !S3.au.paused) S3.t0 = now - t * 1000;      /* 音樂在放：時鐘跟著音樂對齊 */
-    if (t >= S3.END - .03 && !S3.shown) S3.box();
-    S3.draw(Math.max(0, Math.min(S3.END, t)), now);
+    if (t >= S3.END2 - .03 && !S3.shown) S3.box();
+    /* 片尾的聲音：數字往下掉的滴答、掉到底的一聲悶響、水晶球亮起來的一聲 */
+    if (t >= S3.END && !S3.shown && S3.fixed == null){ const lt = t - S3.END; try {
+      if (lt > .3 && lt < 3){ const k = 'lp' + Math.floor(lt / .17); if (!S3.beep[k]){ S3.beep[k] = 1; SFX.tone(1000 - lt * 220, 0, .03, 'square', .02); } }
+      if (lt >= 3 && !S3.beep.lpEnd){ S3.beep.lpEnd = 1; SFX.tone(110, 0, .6, 'sine', .09, 50); }
+      if (lt >= 4.3 && !S3.beep.lpName){ S3.beep.lpName = 1; SFX.tone(660, 0, .7, 'triangle', .04, 990); }
+    } catch (_) {} }
+    S3.draw(Math.max(0, Math.min(S3.END2, t)), now);
+  },
+  /* 片尾：龍婆的背影。她站在牆角，背後一個大數字從 12682 一路往下掉到 2485（1990 年那次崩盤），掉到底之後還在跳。
+     lt＝這一段開始後過了幾秒 */
+  longpo(x, W, VH, lt, now){
+    const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); };
+    const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+    const txt = (s2, cx2, y, size, c) => { x.font = size + 'px ' + S3_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; [[2, 2], [-1, 0], [1, 0], [0, -1]].forEach(o => x.fillText(s2, Math.round(cx2) + o[0], Math.round(y) + o[1])); x.fillStyle = c; x.fillText(s2, Math.round(cx2), Math.round(y)); x.textAlign = 'left'; };
+    const land = VH < 320, u = Math.max(1.2, Math.min(4.4, VH / 150)), cx = W / 2, base = Math.round(VH * (land ? .8 : .72)), tk = Math.floor(now / 110);
+    const rnd = i => { let h = (i * 374761393 + tk * 668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h >>> 8) / 16777216; };
+    R(0, 0, W, VH, '#07060b');
+    /* 牆：一格一格很暗的磚，越靠近中間越亮一點 */
+    for (let yy = 0; yy < base; yy += 12) for (let xx = -((yy / 12) % 2) * 12; xx < W; xx += 24){ const d = Math.abs(xx + 12 - cx) / W; R(xx, yy, 23, 11, d < .22 ? '#15121d' : d < .4 ? '#100e17' : '#0b0a11'); }
+    R(0, base, W, VH - base, '#0a0810'); R(0, base, W, 1, '#1d1830');
+    /* 背後的小數字：整面牆都在跳 */
+    x.textBaseline = 'middle'; x.textAlign = 'center';
+    for (let i = 0; i < (land ? 10 : 18); i++){
+      const px = (i * 61 + 23) % W, py = Math.round(VH * .1) + (i * 47) % Math.max(20, base - Math.round(VH * .14)), up = rnd(i) > .5, v = (2485 + Math.floor(rnd(i + 50) * 10197));
+      x.globalAlpha = .16 + rnd(i + 99) * .2; x.font = (land ? 7 : 9) + 'px ' + S3_FONT; x.fillStyle = up ? '#c8463c' : '#2f9a68'; x.fillText(String(v), px, py);
+    }
+    /* 背後的大數字：12682 → 2485，掉到底之後最後一位還在跳 */
+    const k = ease((lt - .3) / 2.7), end = lt >= 3;
+    let val = Math.round(12682 - (12682 - 2485) * k * k); if (!end && lt > .3) val = Math.max(2485, val - Math.floor(rnd(7) * 37)); if (end) val = 2485 + [0, 0, 3, 0, -2, 0, 1, 0, 0, -4][tk % 10];
+    const ny = Math.round(VH * (land ? .32 : .3)), ns = land ? 44 : 66, shake = !end && lt > .3 ? Math.round((rnd(3) - .5) * 4) : 0;
+    x.globalAlpha = .9; x.font = ns + 'px ' + S3_FONT; x.fillStyle = '#0c2a1d'; x.fillText(String(val), cx + 3, ny + 3 + shake); x.fillStyle = end ? '#2f9a68' : (tk % 2 ? '#3dbd82' : '#2f9a68'); x.fillText(String(val), cx, ny + shake);
+    x.globalAlpha = .7; x.font = (land ? 9 : 11) + 'px ' + S3_FONT; x.fillStyle = '#8f89a6'; x.fillText('1990　加權指數', cx, ny - ns * .62);
+    if (!end && lt > .3){ x.globalAlpha = .8; for (let i = 0; i < 4; i++) R(cx + ns * 1.55, ny - 12 + ((now / 30 + i * 9) % 30), 3, 5, '#2f9a68'); }
+    x.globalAlpha = 1; x.textAlign = 'left';
+    /* 龍婆的背影：駝著背、披著斗篷、右手拄拐杖，左邊地上一顆水晶球。先畫一圈紫色的邊光，再蓋全黑 */
+    const glow = ease((lt - 4.1) / .6);
+    const body = (dx, dy, c) => {
+      for (let i = 0; i < 27; i++){ const w = (9 + i * .52) * u; R(cx - w / 2 + dx - (i < 8 ? u : 0), base - (27 - i) * u + dy, w, u + .6, c); }                       /* 斗篷 */
+      R(cx - 5.5 * u + dx - u, base - 37 * u + dy, 11 * u, 11 * u, c); R(cx - 7 * u + dx - u, base - 34 * u + dy, 14 * u, 7 * u, c); R(cx - 3.5 * u + dx - u, base - 39 * u + dy, 7 * u, 3 * u, c);   /* 兜帽 */
+      R(cx + 10 * u + dx, base - 41 * u + dy, 1.6 * u, 41 * u, c); R(cx + 8 * u + dx, base - 43 * u + dy, 5 * u, 2.4 * u, c);                                          /* 拐杖 */
+      R(cx + 6 * u + dx, base - 22 * u + dy, 5 * u, 3 * u, c);                                                                                                           /* 握拐杖的手 */
+    };
+    [[-1, 0], [1, 0], [0, -1]].forEach(o => body(o[0], o[1], '#2c2150')); body(0, 0, '#040308');
+    R(cx - 16 * u, base - 1, 32 * u, 2, 'rgba(0,0,0,.6)');
+    /* 水晶球：平常只有一點點光，最後亮起來 */
+    { const bx = cx - 15 * u, by = base - 5 * u, r = 4 * u;
+      R(bx - r * .8, base - 2 * u, r * 1.6, 2 * u, '#040308');
+      for (let yy = -r; yy <= r; yy += 1){ const w = Math.sqrt(Math.max(0, r * r - yy * yy)); R(bx - w, by + yy, w * 2, 1, '#0b0916'); }
+      const g = .18 + .1 * Math.sin(now / 400) + glow * .7; x.globalAlpha = Math.min(1, g);
+      for (let yy = -r + 1.5; yy <= r - 1.5; yy += 1){ const w = Math.sqrt(Math.max(0, (r - 1.5) * (r - 1.5) - yy * yy)); R(bx - w, by + yy, w * 2, 1, glow > .3 ? '#b9a2ff' : '#5b4aa8'); }
+      x.globalAlpha = Math.min(1, g * 1.2); R(bx - r * .45, by - r * .5, Math.max(1, r * .3), Math.max(1, r * .3), '#ffffff');
+      if (glow > 0){ x.globalAlpha = glow * .16; for (let q = 0; q < 3; q++){ const rr = r * (1.7 + q * .9); for (let yy = -rr; yy <= rr; yy += 2){ const w = Math.sqrt(Math.max(0, rr * rr - yy * yy)); R(bx - w, by + yy, w * 2, 2, '#8f7fe0'); } } }
+      x.globalAlpha = 1; }
+    /* 字：兩句身世，最後是名字 */
+    const ty = base + Math.round((VH * .93 - base) * (land ? .42 : .34)), fs = land ? 11 : 13;
+    const line = (s2, t0, t1) => { const a = Math.min(ease((lt - t0) / .3), 1 - ease((lt - t1) / .3)); if (a > 0){ x.globalAlpha = a; txt(s2, cx, ty + (1 - ease((lt - t0) / .3)) * 5, fs, '#f4ecd9'); x.globalAlpha = 1; } };
+    line('1990 年，大盤從 12682 跌到 2485', .6, 2.5);
+    line('她賠光了。後來不看盤，只看人', 2.7, 4.1);
+    if (lt > 4.3){ const a = ease((lt - 4.3) / .4); x.globalAlpha = a; txt('全知的龍婆', cx, ty - 2, land ? 18 : 22, '#c9a8ff'); txt('還沒開口', cx, ty + (land ? 15 : 22), land ? 10 : 12, '#8f89a6'); x.globalAlpha = 1; }
+    /* 進場：從黑畫面淡進來 */
+    if (lt < .5){ x.globalAlpha = 1 - lt / .5; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
+    const bar = Math.round(VH * .07); R(0, 0, W, bar, '#000'); R(0, VH - bar, W, bar, '#000');
   },
   draw(t, now){
     if (S3.fixed != null) now = 5000 + t * 1000;
@@ -458,6 +523,8 @@ const S3 = {
     const bar = Math.round(VH * .07); R(0, 0, W, bar, '#000'); R(0, VH - bar, W, bar, '#000');
     /* 最後淡出 */
     if (t > 28.6){ x.globalAlpha = Math.min(1, (t - 28.6) / 1.2); R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
+    /* 片尾：龍婆 */
+    if (t >= S3.END) S3.longpo(x, W, VH, t - S3.END, now);
     if (S3.shown){ x.globalAlpha = .68; R(0, 0, W, VH, '#000'); x.globalAlpha = 1; }
   }
 };

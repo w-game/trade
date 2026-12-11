@@ -1442,13 +1442,19 @@ const LOBBY = {
     } else if (b.id === 'west'){
       /* 全知的龍婆：名人堂右上角，緊貼在賭場門的左邊。現在還是全黑的剪影（只有眼睛和水晶球偶爾亮一下），一般玩家點了沒反應 */
       { const qx = 530, qy = 110, open = (() => { try { return LONGPO.can(); } catch (_) { return false; } })(), K = '#050406';
+        /* 她背後的數字一直跳：中間那個從 12682 往下掉到 2485（1990 年），掉到底停一下再重來；旁邊幾個小的亂跳 */
+        { const tk = Math.floor(now / 120), hs = i => { let h = (i * 374761393 + tk * 668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h >>> 8) / 16777216; };
+          const cyc = (now % 9000) / 9000, kk = Math.min(1, cyc / .7), big = cyc < .7 ? Math.max(2485, Math.round(12682 - 10197 * kk * kk) - Math.floor(hs(1) * 23)) : 2485 + [0, 0, 2, 0, -3, 0][tk % 6];
+          X.textBaseline = 'top'; X.font = '6px ' + LOBBY.FONT;
+          [[-22, -64], [14, -70], [-30, -44], [20, -52], [-8, -78]].forEach((q, i) => { X.globalAlpha = .25 + hs(i + 9) * .3; X.fillStyle = hs(i + 20) > .5 ? '#c8463c' : '#2f9a68'; const t = String(2485 + Math.floor(hs(i + 40) * 10197)); X.fillText(t, qx + q[0] + bx - X.measureText(t).width / 2, qy + q[1] + by); });
+          X.globalAlpha = .95; X.font = '9px ' + LOBBY.FONT; const t = String(big), tw = X.measureText(t).width; X.fillStyle = '#0c2a1d'; X.fillText(t, qx - tw / 2 + bx + 1, qy - 60 + by + 1); X.fillStyle = cyc < .7 && tk % 2 ? '#3dbd82' : '#2f9a68'; X.fillText(t, qx - tw / 2 + bx, qy - 60 + by); X.globalAlpha = 1; }
         X.globalAlpha = .35; R(qx - 16, qy - 1, 32, 3, '#000'); X.globalAlpha = 1;
         for (let i = 0; i < 26; i++){ const w = 6 + i * .75; R(qx - w / 2, qy - 30 + i, w, 1.2, K); }   /* 斗篷 */
         R(qx - 6, qy - 40, 12, 11, K); R(qx - 8, qy - 36, 16, 6, K); R(qx - 4, qy - 43, 8, 4, K);             /* 兜帽 */
         R(qx + 9, qy - 46, 2, 44, K); R(qx + 7, qy - 49, 6, 4, K);                                              /* 拐杖 */
         R(qx - 15, qy - 9, 10, 8, K); R(qx - 13, qy - 11, 6, 2, K);                                             /* 水晶球 */
         const gl = Math.sin(now / 900); if (gl > .55 || open){ X.globalAlpha = open ? .9 : (gl - .55) * 2; R(qx - 3, qy - 35, 1.5, 1, '#c9a8ff'); R(qx + 1.5, qy - 35, 1.5, 1, '#c9a8ff'); R(qx - 12, qy - 7, 2, 2, '#8f7fe0'); X.globalAlpha = 1; }
-        if (open){ X.font = '6px ' + LOBBY.FONT; X.textBaseline = 'top'; const t = '全知的龍婆', tw = X.measureText(t).width; R(qx - tw / 2 - 2, qy - 58, tw + 4, 8, '#100c07'); X.fillStyle = '#c9a8ff'; X.fillText(t, qx - tw / 2 + bx, qy - 57 + by); } }
+        if (open){ X.font = '6px ' + LOBBY.FONT; X.textBaseline = 'top'; const t = '全知的龍婆', tw = X.measureText(t).width; R(qx - tw / 2 - 2, qy - 92, tw + 4, 8, '#100c07'); X.fillStyle = '#c9a8ff'; X.fillText(t, qx - tw / 2 + bx, qy - 91 + by); } }
       /* 英雄昇華的地板：平常慢慢呼吸，身價到了就整塊亮起來、往上冒光點 */
       { let ok = false; try { ok = RB.can(); } catch (_) {}
         X.globalAlpha = ok ? .28 + .2 * Math.sin(now / 180) : .08 + .06 * Math.sin(now / 700); R(73, 199, 54, 32, ok ? '#ffd978' : '#8f7fe0'); X.globalAlpha = 1;
