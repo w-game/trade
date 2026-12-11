@@ -684,7 +684,7 @@ const LOBBY = {
     /* 點在牆上的拱門（往擂台的入口）：直接穿過去，走到拱門另一邊；原本會被當成點牆、停在牆下面 */
     { const ax = LOBBY.ARCH.find(c => Math.abs(p.x - c) <= 26); if (ax != null && p.y >= -2 && p.y <= 74){ const me = LOBBY.wy(m.z) >= 36; m.tx = (ax - 280) / 16; m.tz = ((me ? -26 : 96) - 160) / 12; m.door = ''; return; } }
     /* 賭場左邊（名人堂右上角）的龍婆 */
-    if (p.x >= -560 + 510 && p.x <= -560 + 552 && p.y >= 60 && p.y <= 114){ try { LONGPO.tap(); } catch (_) {} return; }
+    if (p.x >= -560 + 510 && p.x <= -560 + 552 && p.y >= 60 && p.y <= 114){ LOBBY.lpTap = performance.now(); try { LONGPO.tap(); } catch (_) {} return; }
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
     if (p.x >= -560 + 66 && p.x <= -560 + 134 && p.y >= 192 && p.y <= 236){ m.tx = (-560 + 100 - 280) / 16; m.tz = (216 - 160) / 12; m.door = 'rb'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     /* 藏在左邊那排藍旗裡的那一面 */
@@ -1446,13 +1446,16 @@ const LOBBY = {
         { const tk = Math.floor(now / 120), hs = i => { let h = (i * 374761393 + tk * 668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h >>> 8) / 16777216; };
           const cyc = (now % 9000) / 9000, kk = Math.min(1, cyc / .7), big = cyc < .7 ? Math.max(2485, Math.round(12682 - 10197 * kk * kk) - Math.floor(hs(1) * 23)) : 2485 + [0, 0, 2, 0, -3, 0][tk % 6];
           X.textBaseline = 'top'; X.font = '6px ' + LOBBY.FONT;
-          [[-22, -64], [14, -70], [-30, -44], [20, -52], [-8, -78]].forEach((q, i) => { X.globalAlpha = .25 + hs(i + 9) * .3; X.fillStyle = hs(i + 20) > .5 ? '#c8463c' : '#2f9a68'; const t = String(2485 + Math.floor(hs(i + 40) * 10197)); X.fillText(t, qx + q[0] + bx - X.measureText(t).width / 2, qy + q[1] + by); });
-          X.globalAlpha = .95; X.font = '9px ' + LOBBY.FONT; const t = String(big), tw = X.measureText(t).width; X.fillStyle = '#0c2a1d'; X.fillText(t, qx - tw / 2 + bx + 1, qy - 60 + by + 1); X.fillStyle = cyc < .7 && tk % 2 ? '#3dbd82' : '#2f9a68'; X.fillText(t, qx - tw / 2 + bx, qy - 60 + by); X.globalAlpha = 1; }
+          [[-24, -66], [16, -90], [-30, -44], [22, -48], [-10, -94]].forEach((q, i) => { X.globalAlpha = .25 + hs(i + 9) * .3; X.fillStyle = hs(i + 20) > .5 ? '#c8463c' : '#2f9a68'; const t = String(2485 + Math.floor(hs(i + 40) * 10197)); X.fillText(t, qx + q[0] + bx - X.measureText(t).width / 2, qy + q[1] + by); });
+          X.globalAlpha = .95; X.font = '9px ' + LOBBY.FONT; const t = String(big), tw = X.measureText(t).width; X.fillStyle = '#0c2a1d'; X.fillText(t, qx - tw / 2 + bx + 1, qy - 78 + by + 1); X.fillStyle = cyc < .7 && tk % 2 ? '#3dbd82' : '#2f9a68'; X.fillText(t, qx - tw / 2 + bx, qy - 78 + by); X.globalAlpha = 1; }
         X.globalAlpha = .35; R(qx - 16, qy - 1, 32, 3, '#000'); X.globalAlpha = 1;
         for (let i = 0; i < 26; i++){ const w = 6 + i * .75; R(qx - w / 2, qy - 30 + i, w, 1.2, K); }   /* 斗篷 */
         R(qx - 6, qy - 40, 12, 11, K); R(qx - 8, qy - 36, 16, 6, K); R(qx - 4, qy - 43, 8, 4, K);             /* 兜帽 */
         R(qx + 9, qy - 46, 2, 44, K); R(qx + 7, qy - 49, 6, 4, K);                                              /* 拐杖 */
         R(qx - 15, qy - 9, 10, 8, K); R(qx - 13, qy - 11, 6, 2, K);                                             /* 水晶球 */
+        /* 有人走過她旁邊（或點她）：她只會冒出「．．．」 */
+        { let near = false; try { near = [LOBBY.me].concat(Array.from(LOBBY.peers.values())).some(a => a && Math.hypot(LOBBY.wx(a.x) - (-560 + qx), LOBBY.wy(a.z) - (qy + 6)) < 46); } catch (_) {}
+          if ((near || now - (LOBBY.lpTap || -9e9) < 2200) && !open){ const n = 1 + Math.floor(now / 380) % 3; R(qx - 2, qy - 64, 20, 11, '#100c07'); R(qx - 1, qy - 63, 18, 9, '#f4ecd9'); R(qx + 2, qy - 53, 3, 2, '#100c07'); R(qx + 2, qy - 54, 2, 2, '#f4ecd9'); for (let i = 0; i < n; i++) R(qx + 2.5 + i * 5, qy - 59.5, 2, 2, '#1a1405'); } }
         const gl = Math.sin(now / 900); if (gl > .55 || open){ X.globalAlpha = open ? .9 : (gl - .55) * 2; R(qx - 3, qy - 35, 1.5, 1, '#c9a8ff'); R(qx + 1.5, qy - 35, 1.5, 1, '#c9a8ff'); R(qx - 12, qy - 7, 2, 2, '#8f7fe0'); X.globalAlpha = 1; }
         if (open){ X.font = '6px ' + LOBBY.FONT; X.textBaseline = 'top'; const t = '全知的龍婆', tw = X.measureText(t).width; R(qx - tw / 2 - 2, qy - 92, tw + 4, 8, '#100c07'); X.fillStyle = '#c9a8ff'; X.fillText(t, qx - tw / 2 + bx, qy - 91 + by); } }
       /* 英雄昇華的地板：平常慢慢呼吸，身價到了就整塊亮起來、往上冒光點 */
