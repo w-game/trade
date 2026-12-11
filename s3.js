@@ -253,18 +253,24 @@ const S3 = {
       R(cx + 10 * u + dx, base - 41 * u + dy, 1.6 * u, 41 * u, c); R(cx + 8 * u + dx, base - 43 * u + dy, 5 * u, 2.4 * u, c);
       R(cx + 6 * u + dx, base - 22 * u + dy, 5 * u, 3 * u, c);
     };
-    [[-1, 0], [1, 0], [0, -1]].forEach(o => body(o[0], o[1], '#3a2c66')); body(0, 0, '#040308');
+    const LA = LONGPO.art();
+    if (LA){
+      if (!LA.rim){ const c = document.createElement('canvas'); c.width = LA.w; c.height = LA.h; const g = c.getContext('2d'); g.drawImage(LA.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a3a86'; g.fillRect(0, 0, c.width, c.height); LA.rim = c; }
+      const hh = Math.round(44 * u), ww = Math.round(hh * LA.w / LA.h), px = Math.round(cx - ww / 2), py = base - hh + 1, o = Math.max(1, Math.round(u * .45));
+      x.imageSmoothingEnabled = false; [[-o, 0], [o, 0], [0, -o]].forEach(q => x.drawImage(LA.rim, px + q[0], py + q[1], ww, hh)); x.drawImage(LA.dark, px, py, ww, hh);
+    } else { [[-1, 0], [1, 0], [0, -1]].forEach(o => body(o[0], o[1], '#3a2c66')); body(0, 0, '#040308'); }
     R(cx - 16 * u, base - 1, 32 * u, 2, 'rgba(0,0,0,.6)');
     /* 水晶球：「看穿萬物」那一句出來的時候亮起來 */
-    { const bx = cx - 15 * u, by = base - 5 * u, r = 4 * u;
-      R(bx - r * .8, base - 2 * u, r * 1.6, 2 * u, '#040308');
-      if (glow > 0){ x.globalAlpha = glow * .16; for (let q = 0; q < 3; q++){ const rr = r * (1.7 + q * .9); for (let yy = -rr; yy <= rr; yy += 2){ const w = Math.sqrt(Math.max(0, rr * rr - yy * yy)); R(bx - w, by + yy, w * 2, 2, '#8f7fe0'); } } x.globalAlpha = 1; }
+    { /* 有圖的話，水晶球就是她手上捧的那顆 */
+      const hh0 = Math.round(44 * u), ww0 = LA ? Math.round(hh0 * LA.w / LA.h) : 0, bx = LA ? cx - ww0 / 2 + ww0 * .575 : cx - 15 * u, by = LA ? base - hh0 + hh0 * .585 : base - 5 * u, r = LA ? hh0 * .075 : 4 * u;
+      if (!LA) R(bx - r * .8, base - 2 * u, r * 1.6, 2 * u, '#040308');
+      if (glow > 0){ x.globalAlpha = glow * .14; for (let q = 0; q < 3; q++){ const rr = r * (1.5 + q * .6); for (let yy = -rr; yy <= rr; yy += 2){ const w = Math.sqrt(Math.max(0, rr * rr - yy * yy)); R(bx - w, by + yy, w * 2, 2, '#8f7fe0'); } } x.globalAlpha = 1; }
       for (let yy = -r; yy <= r; yy += 1){ const w = Math.sqrt(Math.max(0, r * r - yy * yy)); R(bx - w, by + yy, w * 2, 1, '#0b0916'); }
       const g = .18 + .1 * Math.sin(now / 400) + glow * .7; x.globalAlpha = Math.min(1, g);
       for (let yy = -r + 1.5; yy <= r - 1.5; yy += 1){ const w = Math.sqrt(Math.max(0, (r - 1.5) * (r - 1.5) - yy * yy)); R(bx - w, by + yy, w * 2, 1, glow > .3 ? '#b9a2ff' : '#5b4aa8'); }
       x.globalAlpha = Math.min(1, g * 1.2); R(bx - r * .45, by - r * .5, Math.max(1, r * .3), Math.max(1, r * .3), '#ffffff'); x.globalAlpha = 1; }
     /* 頭上的「．．．」：她不講話 */
-    if (lt > 2.3){ const n = Math.min(3, 1 + Math.floor((lt - 2.3) / .26)), bw2 = 13 * u, bh2 = 7 * u, qx = cx + 5 * u, qy = base - 50 * u;
+    if (lt > 2.3){ const n = Math.min(3, 1 + Math.floor((lt - 2.3) / .26)), bw2 = 13 * u, bh2 = 7 * u, qx = cx + 5 * u, qy = base - (LA ? 53 : 50) * u;
       R(qx - 1, qy - 1, bw2 + 2, bh2 + 2, '#000'); R(qx, qy, bw2, bh2, '#f4ecd9'); R(qx + 2 * u, qy + bh2, 2 * u, u, '#000'); R(qx + 2 * u, qy + bh2 - 1, 2 * u - 1, u, '#f4ecd9');
       for (let i = 0; i < n; i++) R(qx + (2.5 + i * 3.5) * u, qy + bh2 / 2 - u * .75, 1.5 * u, 1.5 * u, '#1a1405'); }
     /* 三行字，一行一行出來 */
@@ -1102,7 +1108,8 @@ const LONGPO = {
     const lv = score >= 90 ? '大吉' : score >= 75 ? '吉' : score >= 50 ? '小吉' : score >= 30 ? '平' : '凶';
     const say = {大吉: '盤面跟你有緣。今天你看得比平常清楚', 吉: '氣順。別人猶豫的地方，你比較沉得住氣', 小吉: '平穩中帶一點好運，手不要太癢', 平: '今天不好不壞，慢慢看就好', 凶: '今天心浮。龍婆看到你一直想按按鈕'}[lv];
     const col = ['金色', '冰藍', '火紅', '墨綠', '米白', '紫色'][(h >>> 8) % 6], dir = ['東', '南', '西', '北', '東南', '西北'][(h >>> 12) % 6];
-    return {day, sign, zod, lp, score, pct, lv, say, col, dir};
+    const b3 = k => 20 + ((h >>> k) % 81);
+    return {day, sign, zod, lp, score, pct, lv, say, col, dir, foc: b3(3), pat: b3(9), itch: b3(15), num: 1 + (h >>> 20) % 9, hour: ['22 點', '23 點', '半夜 12 點'][(h >>> 24) % 3]};
   },
   tap(){
     if (!LONGPO.can()) return;                      /* 還沒開放：全黑的剪影，點了沒反應 */
@@ -1131,10 +1138,51 @@ const LONGPO = {
     [sy, sm, sd].forEach(s => { s.onchange = sync; row.appendChild(s); }); box.appendChild(row); box.appendChild(hid); sync();
     p.parentNode.insertBefore(box, S3$('spRow'));
   },
+  /* 生命靈數 → 個性（名字、個性、強項、要小心、看盤的樣子） */
+  LP: {
+    1: ['帶頭的人', '想到就做，不喜歡等別人點頭。做決定很快，錯了也認。', '敢自己決定', '聽不進別人講的', '常常是第一個動手的人'],
+    2: ['細心的人', '很會看臉色，習慣先想別人。做事穩，但要想很久。', '觀察得很細', '想太多、一拖再拖', '看很久才出手，出手之後又開始怕'],
+    3: ['開心果', '點子多、愛講話，到哪裡都熱鬧。喜歡新鮮的東西。', '反應快', '三分鐘熱度', '看到大家在講哪一檔，就想跟著看'],
+    4: ['老實人', '一步一步來，討厭意外。答應的事一定做到。', '有紀律', '太固執、不肯變', '照自己的規矩走，不太理消息'],
+    5: ['坐不住的人', '愛自由、愛新鮮，最怕無聊。適應力很強。', '轉得快', '沒耐心', '一檔還沒走完，就想換下一檔'],
+    6: ['照顧人的人', '責任感很重，家人朋友的事都放心上。', '穩，靠得住', '把別人的事都往身上扛', '賺了先想到家人，賠了自己吞'],
+    7: ['想很多的人', '喜歡自己研究，不太相信別人講的。需要一個人靜一靜。', '看得深', '鑽牛角尖', '一張圖可以看一個晚上'],
+    8: ['做大事的人', '目標很大，要看到結果。壓力越大越有精神。', '扛得住壓力', '太好勝，輸不起', '要嘛不玩，要玩就玩大的'],
+    9: ['心軟的人', '想得遠、同情心強，常常幫別人想。', '看得到大方向', '捨不得放手', '抱最久的常常是你'],
+    11: ['直覺很準的人', '很敏感，別人還沒講，你就感覺到了。', '氣氛不對，你最先知道', '情緒起伏大', '說不出理由，但就是覺得怪怪的'],
+    22: ['蓋房子的人', '想做長久的事，願意慢慢堆。', '有耐心又有計畫', '給自己的壓力太大', '看的是好幾年以後']
+  },
+  ELEM: {牡羊座: 0, 獅子座: 0, 射手座: 0, 金牛座: 1, 處女座: 1, 魔羯座: 1, 雙子座: 2, 天秤座: 2, 水瓶座: 2, 巨蟹座: 3, 天蠍座: 3, 雙魚座: 3},
+  ELEMT: [['火象', '個性急，想到就衝，熱得快也冷得快'], ['土象', '慢熱，要看到東西才信，一旦認定就不太變'], ['風象', '腦筋動得快，想法也變得快，很需要有人聊'], ['水象', '靠感覺過日子，記恩也記仇，心事不太講']],
+  ZODT: {鼠: '機靈，風吹草動都知道', 牛: '耐磨，慢但是不會停', 虎: '膽子大，不喜歡被管', 兔: '小心，不打沒把握的仗', 龍: '愛面子，喜歡被看見', 蛇: '沉得住氣，話不多', 馬: '停不下來，說走就走', 羊: '心軟，不愛跟人爭', 猴: '鬼點子多，學得快', 雞: '愛計較細節，嘴巴直', 狗: '講義氣，認定了就挺到底', 豬: '想得開，吃得下睡得著'},
+  PAL: {鼠: '龍、猴', 龍: '鼠、猴', 猴: '鼠、龍', 牛: '蛇、雞', 蛇: '牛、雞', 雞: '牛、蛇', 虎: '馬、狗', 馬: '虎、狗', 狗: '虎、馬', 兔: '羊、豬', 羊: '兔、豬', 豬: '兔、羊'},
   show(n, b, r){
-    const t = (n ? n + '，' : '') + r.sign + '・屬' + r.zod + '・生命靈數 ' + r.lp + '\n\n今日盤運：' + r.lv + '（' + r.score + ' 分）\n「' + r.say + '。」\n\n幸運色 ' + r.col + '　幸運方位 ' + r.dir + '\n\n' + (r.pct ? '龍婆加持：今天第一場有賺的關卡，獲利多 ' + r.pct + '%。' : '今天沒有加持。明天再來。') + '\n\n純娛樂，不是投資依據。生肖以國曆年計。';
-    SPOP.open('全知的龍婆', t, ['https://aboutlife-production.up.railway.app/', '看完整命盤（旺來開運所）'], [['謝謝龍婆', 'btn-g'], ['換個生日重算', 'btn-o', () => setTimeout(() => LONGPO.ask({n, b}), 0)]]);
-    S3$('spP').style.whiteSpace = 'pre-line'; S3$('spA').className = 'lp-full'; S3$('spA').textContent = '看完整命盤';
+    const P = LONGPO.LP[r.lp] || LONGPO.LP[9], E = LONGPO.ELEMT[LONGPO.ELEM[r.sign] || 0];
+    SPOP.open('全知的龍婆', (n ? n + '，' : '') + '龍婆看到的你：', ['https://aboutlife-production.up.railway.app/', '看完整命盤'], [['謝謝龍婆', 'btn-g'], ['換個生日重算', 'btn-o', () => setTimeout(() => LONGPO.ask({n, b}), 0)]]);
+    S3$('spA').className = 'lp-full';
+    const box = document.createElement('div'); box.className = 'sp-img lp-rep'; box.tabIndex = 0;
+    const h4 = t => { const e = document.createElement('h4'); e.textContent = t; box.appendChild(e); };
+    const p = (label, t) => { const e = document.createElement('p'); if (label){ const bb = document.createElement('b'); bb.textContent = label + '　'; e.appendChild(bb); } e.appendChild(document.createTextNode(t)); box.appendChild(e); };
+    const bar = (label, v) => { const e = document.createElement('div'); e.className = 'lp-bar'; const a = document.createElement('em'); a.style.fontStyle = 'normal'; a.textContent = label; const i = document.createElement('i'), u = document.createElement('u'); u.style.width = v + '%'; i.appendChild(u); const sp = document.createElement('span'); sp.textContent = v; e.appendChild(a); e.appendChild(i); e.appendChild(sp); box.appendChild(e); };
+    h4('你是哪一種人');
+    p('', '生命靈數 ' + r.lp + '：' + P[0] + '。' + P[1]);
+    p('強項', P[2] + '。'); p('要小心', P[3] + '。'); p('看盤的樣子', P[4] + '。');
+    h4(r.sign + '（' + E[0] + '）'); p('', E[1] + '。');
+    h4('屬' + r.zod); p('', LONGPO.ZODT[r.zod] + '。'); p('合得來', '屬' + LONGPO.PAL[r.zod].replace('、', '、屬') + '的人。');
+    h4('今天的你'); p('', '盤運 ' + r.lv + '（' + r.score + ' 分）。' + r.say + '。');
+    bar('專注', r.foc == null ? 50 : r.foc); bar('耐心', r.pat == null ? 50 : r.pat); bar('手癢', r.itch == null ? 50 : r.itch);
+    p('', (r.itch >= 70 ? '今天手特別癢，按之前先數到三。' : r.pat >= 70 ? '今天坐得住，慢慢看。' : r.foc >= 70 ? '今天看得很清楚，相信自己的眼睛。' : '今天普普通通，當作練習就好。'));
+    h4('今天的幸運'); p('', '顏色 ' + r.col + '　方位 ' + r.dir + (r.num ? '　數字 ' + r.num + '　時段 ' + r.hour : ''));
+    h4('龍婆給的'); p('', r.pct ? '今天第一場有賺的關卡，獲利多 ' + r.pct + '%。' : '今天沒有加持，明天再來。');
+    p('', '純娛樂，不是投資依據。生肖用國曆年算。');
+    S3$('spP').parentNode.insertBefore(box, S3$('spA'));
+  },
+  /* 龍婆的圖（img/longpo.png）。回傳 {img, dark, w, h}；dark 是整張塗黑、只留眼睛一點紫光的影子版。還沒載到回傳 null */
+  art(){
+    if (!LONGPO._a){ const im = new Image(); LONGPO._a = {img: im, ok: false};
+      im.onload = () => { const A = LONGPO._a, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#050406'; g.fillRect(0, 0, c.width, c.height); A.dark = c; A.w = im.width; A.h = im.height; A.ok = true; };
+      im.src = 'img/longpo.png?v=1'; }
+    return LONGPO._a.ok ? LONGPO._a : null;
   },
   /* 結算前呼叫：今天有加持、還沒用過、這場有賺 → 獲利多 pct% */
   boost(){

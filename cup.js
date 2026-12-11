@@ -266,7 +266,7 @@ const BACKUP = {
   },
   say(t){ const e = $('bkMsg'); if (e) e.textContent = t; },
   paint(){
-    const b = $('bkBtn'); if (b) b.textContent = '雲端備份：' + (BACKUP.on() ? '開' : '關');
+    const b = $('bkBtn'), st = $('bkSt'); if (b && st){ const on = BACKUP.on(); b.classList.toggle('on', on); st.textContent = on ? '開' : '關'; b.setAttribute('aria-label', '雲端備份：' + (on ? '開' : '關')); }
   },
   open(msg){
     const on = BACKUP.on();

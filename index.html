@@ -909,7 +909,28 @@ button.look:hover{background:#3a3222}
 .cup-top{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.cup-top li{display:flex;gap:6px;align-items:center;padding:2px 0}.cup-top li b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cup-top li.none{color:var(--dim)}
 .cup-me{font-size:12px;color:var(--text);margin-top:6px}
 .cup-row{display:flex;gap:8px;margin-top:8px;align-items:stretch}.cup-row .go{flex:2;font-size:16px;padding:10px;margin:0}.cup-row .go2{flex:1;margin:0}
-.bkbtn{margin-top:10px}
+.bkcard{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 12px;text-align:left;color:var(--text);background:linear-gradient(#2a2110,#1a140c);box-shadow:0 -3px 0 0 var(--gold),0 3px 0 0 var(--gold),-3px 0 0 0 var(--gold),3px 0 0 0 var(--gold),0 6px 0 0 rgba(0,0,0,.5)}
+.bkcard:active{transform:translateY(2px)}
+.bkcard .bk-ic{flex:none;width:34px;height:22px;position:relative;color:var(--gold2)}
+.bkcard .bk-ic i{position:absolute;left:3px;top:3px;width:3px;height:3px;background:transparent;box-shadow:6px 0px 0 0 currentColor,9px 0px 0 0 currentColor,3px 3px 0 0 currentColor,6px 3px 0 0 currentColor,9px 3px 0 0 currentColor,12px 3px 0 0 currentColor,18px 3px 0 0 currentColor,21px 3px 0 0 currentColor,0px 6px 0 0 currentColor,3px 6px 0 0 currentColor,6px 6px 0 0 currentColor,9px 6px 0 0 currentColor,12px 6px 0 0 currentColor,15px 6px 0 0 currentColor,18px 6px 0 0 currentColor,21px 6px 0 0 currentColor,24px 6px 0 0 currentColor,0px 9px 0 0 currentColor,3px 9px 0 0 currentColor,6px 9px 0 0 currentColor,9px 9px 0 0 currentColor,12px 9px 0 0 currentColor,15px 9px 0 0 currentColor,18px 9px 0 0 currentColor,21px 9px 0 0 currentColor,24px 9px 0 0 currentColor,3px 12px 0 0 currentColor,6px 12px 0 0 currentColor,9px 12px 0 0 currentColor,12px 12px 0 0 currentColor,15px 12px 0 0 currentColor,18px 12px 0 0 currentColor,21px 12px 0 0 currentColor}
+.bkcard .bk-tx{flex:1;min-width:0}
+.bkcard .bk-tx b{display:block;font-family:var(--f-title);font-size:18px;color:var(--gold2);line-height:1.2}
+.bkcard .bk-tx small{display:block;margin-top:3px;font-size:12px;color:var(--dim);line-height:1.4}
+.bkcard .bk-st{flex:none;min-width:44px;padding:6px 8px;font-size:16px;text-align:center;color:#fff;background:#c8302a;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
+.bkcard.on .bk-st{background:#2aa66d}
+.bkcard:not(.on) .bk-st{animation:bkblink 1.6s steps(2) infinite}
+@keyframes bkblink{50%{background:#7a1d22}}
+@media (prefers-reduced-motion:reduce){.bkcard:not(.on) .bk-st{animation:none}}
+/* 龍婆的分析報告 */
+#s3Pop .lp-rep{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 0 10px;padding:2px 4px 2px 2px;text-align:left}
+#s3Pop .lp-rep h4{margin:12px 0 4px;font-family:var(--f-title);font-size:15px;font-weight:400;color:#c9a8ff}
+#s3Pop .lp-rep h4:first-child{margin-top:0}
+#s3Pop .lp-rep p{margin:0 0 4px;font-size:14px;line-height:1.65;color:var(--text);white-space:normal}
+#s3Pop .lp-rep p b{color:var(--gold2);font-weight:400}
+#s3Pop .lp-rep .lp-bar{display:grid;grid-template-columns:44px 1fr 34px;align-items:center;gap:8px;margin:5px 0;font-size:13px;color:var(--dim)}
+#s3Pop .lp-rep .lp-bar i{display:block;height:8px;background:#2a2238}
+#s3Pop .lp-rep .lp-bar i u{display:block;height:100%;background:#8f7fe0}
+#s3Pop .lp-rep .lp-bar span{text-align:right;color:var(--text)}
 .cuplb{width:100%;margin-top:10px}.cuplb tr.me td{color:var(--gold)}
 .bk-p{font-size:14px;color:var(--text);margin-top:10px;line-height:1.6}.bk-dim{font-size:12px;color:var(--dim);margin-top:6px}
 .bk-code{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px;background:var(--ink);border-radius:8px}.bk-code span{font-size:12px;color:var(--dim)}.bk-code b{flex:1;font-size:20px;letter-spacing:.08em;color:var(--gold)}.bk-code button{height:36px;padding:0 12px}
@@ -1165,6 +1186,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
     </section>
 
     <section class="start" aria-label="開始遊戲">
+      <button type="button" class="bkcard" id="bkBtn"><span class="bk-ic" aria-hidden="true"><i></i></span><span class="bk-tx"><b>雲端備份</b><small>換手機、清掉瀏覽器，存檔都拿得回來</small></span><span class="bk-st" id="bkSt">關</span></button>
       <div class="me-look"><div id="meAv"></div><div><b id="meLv"></b><span id="meNext"></span></div></div>
       <label for="nick">你的綽號</label>
       <input id="nick" type="text" maxlength="12" autocomplete="off" placeholder="旺來">
@@ -1187,7 +1209,6 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
         <div class="cup-me" id="cupMe">讀取中⋯</div>
         <div class="cup-row"><button type="button" class="go cup-go" id="cupGo" disabled>開打今晚這題</button><button type="button" class="go2" id="cupRank">看今晚排名</button></div>
       </div>
-      <button type="button" class="go2 bkbtn" id="bkBtn">雲端備份：關</button>
       <div class="mine" id="mine"></div>
       <button hidden type="button" class="rbbtn" id="meRb">身價破十兆：轉生</button>
     </section>
@@ -1581,8 +1602,8 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 
 <script src="pixel.js?v=7.29.0"></script>
 <script src="meta.js?v=7.31.0"></script>
-<script src="lobby.js?v=7.34.0"></script>
-<script src="s3.js?v=7.34.0"></script>
+<script src="lobby.js?v=7.35.0"></script>
+<script src="s3.js?v=7.35.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1590,7 +1611,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.34.0';
+const VER = '7.35.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -4142,6 +4163,6 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   hero.start();
 })();
 </script>
-<script src="cup.js?v=7.31.0"></script>
+<script src="cup.js?v=7.35.0"></script>
 </body>
 </html>
