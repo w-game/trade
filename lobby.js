@@ -403,6 +403,95 @@ const LOBBY = {
     return LOBBY.loading;
   },
 
+  /* ---------------- 各場景的小裝飾（都只是畫上去的，不擋路、點了沒反應） ----------------
+     每個函式吃 R（畫方塊）、disc（畫橢圓）和位置（px＝中心、py＝腳底） */
+  DECO: {
+    sh(R, px, py, w){ R(px - w / 2, py - .5, w, 1.5, 'rgba(0,0,0,.32)'); },
+    /* 金牛：大理石座＋金色的牛 */
+    bull(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 26); R(px - 12, py - 5, 24, 5, '#100c07'); R(px - 11.5, py - 4.5, 23, 4, '#a89d8b'); R(px - 11.5, py - 4.5, 23, .5, '#d8cdb8'); R(px - 5, py - 3.5, 10, 2, '#c9962a');
+      const K = '#100c07', G1 = '#c9962a', G2 = '#ffd978', G3 = '#8a5a12';
+      R(px - 10, py - 16, 18, 9, K); R(px + 5, py - 19, 8, 8, K); R(px - 9, py - 8, 4, 4, K); R(px - 3, py - 8, 4, 4, K); R(px + 3, py - 8, 4, 4, K); R(px - 12, py - 16, 2, 6, K);
+      R(px - 9, py - 15, 16, 7, G1); R(px - 9, py - 15, 16, 1.5, G2); R(px - 9, py - 9.5, 16, 1.5, G3); R(px + 6, py - 18, 6, 6, G1); R(px + 6, py - 18, 6, 1, G2);
+      R(px - 8, py - 8, 2, 3, G1); R(px - 2, py - 8, 2, 3, G1); R(px + 4, py - 8, 2, 3, G1); R(px - 11, py - 15, 1, 4, G1);
+      R(px + 5, py - 21, 1.5, 3, '#fff1b8'); R(px + 11, py - 21, 1.5, 3, '#fff1b8'); R(px + 10, py - 16, 1, 1, K); R(px + 11, py - 14, 1.5, 1, G3);
+    },
+    /* 銅熊：跟金牛一對 */
+    bear(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 26); R(px - 12, py - 5, 24, 5, '#100c07'); R(px - 11.5, py - 4.5, 23, 4, '#a89d8b'); R(px - 11.5, py - 4.5, 23, .5, '#d8cdb8'); R(px - 5, py - 3.5, 10, 2, '#8a5a2c');
+      const K = '#100c07', B1 = '#8a5a2c', B2 = '#b88350', B3 = '#5a3818';
+      R(px - 8, py - 17, 18, 10, K); R(px - 13, py - 19, 8, 8, K); R(px - 7, py - 8, 4, 4, K); R(px - 1, py - 8, 4, 4, K); R(px + 5, py - 8, 4, 4, K);
+      R(px - 7, py - 16, 16, 8, B1); R(px - 7, py - 16, 16, 1.5, B2); R(px - 7, py - 9.5, 16, 1.5, B3); R(px - 12, py - 18, 6, 6, B1); R(px - 12, py - 18, 6, 1, B2);
+      R(px - 12, py - 20, 2, 2, B1); R(px - 8, py - 20, 2, 2, B1); R(px - 6, py - 8, 2, 3, B1); R(px, py - 8, 2, 3, B1); R(px + 6, py - 8, 2, 3, B1);
+      R(px - 11, py - 16, 1, 1, K); R(px - 13, py - 14, 1.5, 1, B3);
+    },
+    /* 飲水機 */
+    cooler(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 12); R(px - 5, py - 17, 10, 17, '#100c07'); R(px - 4.5, py - 16.5, 9, 16, '#e3e9ee'); R(px - 4.5, py - 16.5, 1.5, 16, '#ffffff'); R(px + 3, py - 16.5, 1.5, 16, '#aab4bd');
+      R(px - 4, py - 26, 8, 10, '#100c07'); R(px - 3.5, py - 25.5, 7, 9, '#7fd0ff'); R(px - 3.5, py - 25.5, 1.5, 9, '#d9f1ff'); R(px - 3.5, py - 21, 7, .5, '#3a8ec0');
+      R(px - 3, py - 12, 2, 2, '#c8302a'); R(px + 1, py - 12, 2, 2, '#2f6fd0'); R(px - 3.5, py - 8, 7, 1, '#8a96a0');
+    },
+    /* 報紙架 */
+    news(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 16); R(px - 7, py - 15, 14, 15, '#100c07'); R(px - 6.5, py - 14.5, 13, 14, '#5e3d22'); R(px - 6.5, py - 14.5, 13, .5, '#8a5f38');
+      [0, 1, 2].forEach(k => { R(px - 5.5, py - 13 + k * 4.5, 11, 3.5, '#f4f1ea'); R(px - 5.5, py - 13 + k * 4.5, 11, 1, ['#c8302a', '#1f4f8a', '#2aa66d'][k]); R(px - 4.5, py - 11.5 + k * 4.5, 7, .5, '#8a8a8a'); });
+    },
+    /* 掛在牆上的框：裡面一張小 K 線 */
+    frame(R, disc, px, py, w, h, rnd){
+      R(px - 1, py - 1, w + 2, h + 2, '#100c07'); R(px, py, w, h, '#c9962a'); R(px + 1, py + 1, w - 2, h - 2, '#0b1016'); let v = h / 2;
+      for (let i = 0; i * 3 + 3 < w - 2; i++){ const d = Math.floor(rnd() * 5) - 2; v = Math.max(3, Math.min(h - 4, v - d)); R(px + 2.5 + i * 3, py + v - .5, .5, Math.abs(d) + 2, d >= 0 ? '#ec5148' : '#2aa66d'); R(px + 2 + i * 3, py + v, 1.5, Math.max(1, Math.abs(d)), d >= 0 ? '#ec5148' : '#2aa66d'); }
+    },
+    /* 掛旗：桿子＋布（下面尖的）＋中間一顆星 */
+    banner(R, disc, px, py, h, c1, c2){
+      R(px - 7, py - 1, 14, 2, '#100c07'); R(px - 6.5, py - .5, 13, 1, '#ffd978'); R(px - 5.5, py + 1, 11, h, '#100c07'); R(px - 5, py + 1, 10, h - .5, c1); R(px - 5, py + 1, 1.5, h - .5, c2);
+      for (let k = 0; k < 5; k++){ R(px - 5 + k, py + h + k, 10 - k * 2, 1, c1); } R(px - 5, py + 3, 10, .5, '#ffd978'); R(px - 5, py + h - 2, 10, .5, '#ffd978');
+      R(px - .5, py + h / 2 - 2.5, 1, 5, '#ffd978'); R(px - 2.5, py + h / 2 - .5, 5, 1, '#ffd978'); R(px - 1.5, py + h / 2 - 1.5, 3, 3, '#fff1b8');
+    },
+    /* 紅龍柱 */
+    post(R, disc, px, py){ R(px - 2.5, py - 1.5, 5, 2, '#100c07'); R(px - 2, py - 1, 4, 1, '#8a5a12'); R(px - 1, py - 10, 2, 9, '#100c07'); R(px - .5, py - 10, 1, 9, '#c9962a'); R(px - 1.5, py - 12, 3, 2.5, '#100c07'); R(px - 1, py - 11.5, 2, 1.5, '#ffd978'); },
+    /* 玻璃櫃裡的獎盃 */
+    showcase(R, disc, px, py, col){
+      LOBBY.DECO.sh(R, px, py, 18); R(px - 8, py - 9, 16, 9, '#100c07'); R(px - 7.5, py - 8.5, 15, 8, '#3a2a1c'); R(px - 7.5, py - 8.5, 15, .5, '#6b4a2c'); R(px - 4, py - 6, 8, 3, '#c9962a');
+      R(px - 7, py - 25, 14, 16, 'rgba(170,225,255,.16)'); R(px - 7, py - 25, 14, .5, '#cfeaff'); R(px - 7, py - 25, .5, 16, '#cfeaff'); R(px + 6.5, py - 25, .5, 16, '#7fa8c4'); R(px - 5, py - 23, 1, 10, 'rgba(255,255,255,.35)');
+      R(px - 3, py - 20, 6, 4, col); R(px - 3, py - 20, 6, .5, '#fff1b8'); R(px - 4.5, py - 19.5, 1.5, 2.5, col); R(px + 3, py - 19.5, 1.5, 2.5, col); R(px - .5, py - 16, 1, 3, col); R(px - 2.5, py - 13, 5, 1.5, col);
+    },
+    /* 花籃 */
+    flowers(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 14); R(px - 5, py - 6, 10, 6, '#100c07'); R(px - 4.5, py - 5.5, 9, 5, '#a0703a'); R(px - 4.5, py - 5.5, 9, .5, '#d6a063'); R(px - 4.5, py - 3, 9, .5, '#6b4420');
+      [[-4, -10, '#ff6b8a'], [0, -12, '#ffd24a'], [4, -10, '#ff8a3c'], [-2, -8, '#f4f1ea'], [2, -8, '#c77dff']].forEach(q => { R(px + q[0] - 1.5, py + q[1] - 1.5, 3, 3, '#100c07'); R(px + q[0] - 1, py + q[1] - 1, 2, 2, q[2]); });
+      R(px - 5, py - 7.5, 2, 1.5, '#3f9a5e'); R(px + 3, py - 7.5, 2, 1.5, '#3f9a5e');
+    },
+    /* 沙發 */
+    sofa(R, disc, px, py, c1, c2){
+      LOBBY.DECO.sh(R, px, py, 28); R(px - 13, py - 15, 26, 15, '#100c07'); R(px - 12.5, py - 14.5, 25, 7, c2); R(px - 12.5, py - 14.5, 25, .5, c1); R(px - 12.5, py - 8, 25, 6, c1); R(px - 12.5, py - 8, 25, .5, '#ffffff33');
+      R(px - 12.5, py - 10, 3, 9, c2); R(px + 9.5, py - 10, 3, 9, c2); R(px - .25, py - 8, .5, 6, c2); R(px - 11, py - 1.5, 2, 1.5, '#3a2a1c'); R(px + 9, py - 1.5, 2, 1.5, '#3a2a1c');
+    },
+    /* 雪人（冰那邊） */
+    snowman(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 16); disc(px, py - 5, 7.5, 6, '#100c07'); disc(px, py - 5, 7, 5.5, '#eef8ff'); disc(px - 1.5, py - 6.5, 4, 3, '#ffffff'); disc(px, py - 14, 5.5, 4.8, '#100c07'); disc(px, py - 14, 5, 4.3, '#eef8ff'); disc(px, py - 21, 4, 3.8, '#100c07'); disc(px, py - 21, 3.5, 3.3, '#f8fcff');
+      R(px - 2, py - 22.5, 1, 1, '#100c07'); R(px + 1, py - 22.5, 1, 1, '#100c07'); R(px, py - 21, 3.5, 1, '#ff8a2a'); R(px - 4, py - 18, 8, 1.5, '#c8302a'); R(px + 2.5, py - 17, 1.5, 4, '#c8302a');
+      R(px - 4, py - 25.5, 8, 1, '#100c07'); R(px - 2.5, py - 29, 5, 4, '#100c07'); R(px - 2.5, py - 26.5, 5, .5, '#c8302a'); R(px - .5, py - 14, 1, 1, '#100c07'); R(px - .5, py - 11, 1, 1, '#100c07');
+      R(px - 9, py - 16, 4, .5, '#5e3d22'); R(px + 5, py - 16, 4, .5, '#5e3d22');
+    },
+    /* 冰柱燈：一根冰柱，上面一團藍光 */
+    icelamp(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 10); R(px - 3, py - 20, 6, 20, '#100c07'); R(px - 2.5, py - 19.5, 5, 19, '#a9daf5'); R(px - 2.5, py - 19.5, 1.5, 19, '#eef8ff'); R(px + 1, py - 19.5, 1.5, 19, '#6fb4dc');
+      disc(px, py - 23, 6, 5, 'rgba(127,208,255,.22)'); disc(px, py - 23, 3.5, 3.2, '#100c07'); disc(px, py - 23, 3, 2.7, '#7fd0ff'); R(px - 1.5, py - 24.5, 1.5, 1.5, '#ffffff');
+    },
+    /* 黑曜石火柱（火那邊） */
+    totem(R, disc, px, py){
+      LOBBY.DECO.sh(R, px, py, 12); R(px - 4.5, py - 22, 9, 22, '#100c07'); R(px - 4, py - 21.5, 8, 21, '#261814'); R(px - 4, py - 21.5, 1.5, 21, '#4a3026'); R(px + 2.5, py - 21.5, 1.5, 21, '#120b09');
+      R(px - 2, py - 17, 1, 6, '#d8431b'); R(px - 1, py - 12, 3, 1, '#ff8a2a'); R(px + 1, py - 8, 1, 5, '#d8431b'); R(px - 5.5, py - 23, 11, 2, '#100c07'); R(px - 5, py - 22.5, 10, 1, '#4a3026');
+      disc(px, py - 27, 7, 6, 'rgba(255,138,42,.2)'); R(px - 3, py - 27, 6, 4, '#d8431b'); R(px - 2, py - 30, 4, 5, '#ff8a2a'); R(px - 1, py - 32, 2, 5, '#ffd24a'); R(px - .5, py - 29, 1, 3, '#fff1b8');
+    },
+    /* 戰鼓 */
+    drum(R, disc, px, py, c1, c2){
+      LOBBY.DECO.sh(R, px, py, 18); R(px - 7, py - 3, 1.5, 3, '#5e3d22'); R(px + 5.5, py - 3, 1.5, 3, '#5e3d22');
+      R(px - 8.5, py - 13, 17, 10, '#100c07'); R(px - 8, py - 12.5, 16, 9, c1); R(px - 8, py - 12.5, 2, 9, c2); R(px - 8, py - 9, 16, .5, '#ffd978'); [-5, -1, 3].forEach(k => R(px + k, py - 12, 1, 8, '#ffd97855'));
+      disc(px, py - 13, 8.5, 3.2, '#100c07'); disc(px, py - 13, 8, 2.7, '#e9dcc0'); disc(px - 1, py - 13.3, 4, 1.2, '#fff6e0'); R(px + 6, py - 20, 1, 7, '#8a5f38'); R(px + 5.5, py - 21.5, 2, 2, '#c8302a');
+    }
+  },
+
   /* ---------------- 背景（只畫一次，兩倍細：座標用世界像素，0.5 是最小一格） ---------------- */
   paintBg(){
     const PX0 = LOBBY.PADX, PY0 = LOBBY.PADY, W = LOBBY.W, H = LOBBY.H, T = PX.tone;
@@ -581,6 +670,14 @@ const LOBBY = {
       [[-150, 12, 2.6, '#2f7a4a'], [-30, 12, 2.6, '#2f7a4a'], [-125, 16, 3.2, '#3f9a5e'], [-55, 16, 3.2, '#3f9a5e'], [-105, 20, 3.4, '#4cb06c'], [-78, 19, 3.2, '#45a565'], [-92, 14, 2.6, '#5fc47e']].forEach(l => leaf(l[0], l[1], l[2], l[3]));
     };
     plant(186, 86); plant(374, 86);
+    /* 交易所的裝飾：左右兩條走道上的金牛、銅熊、飲水機、報紙架、盆栽；牆上幾張掛框和掛旗 */
+    { const D = LOBBY.DECO;
+      D.frame(R, disc, 112, 30, 24, 16, rnd); D.frame(R, disc, 404, 30, 24, 16, rnd); D.frame(R, disc, 430, 50, 18, 13, rnd); D.frame(R, disc, 118, 52, 18, 13, rnd);
+      D.banner(R, disc, 46, 22, 30, '#7a1d22', '#a3232a'); D.banner(R, disc, 514, 22, 30, '#7a1d22', '#a3232a');
+      D.bull(R, disc, 160, 150); D.bear(R, disc, 364, 150);
+      plant(150, 112); plant(372, 112);
+      D.cooler(R, disc, 150, 196); D.news(R, disc, 372, 196);
+      D.flowers(R, disc, 150, 236); D.flowers(R, disc, 372, 236); }
     /* 左牆小門（賭場）：木門、金門把；右牆鐵門（地下錢莊）：鉚釘、鐵窗、生鏽 */
     R(7, 41, 26, 32, '#100c07'); R(8, 42, 24, 30, '#5e3d22');
     for (let k = 0; k < 4; k++){ R(9 + k * 6, 43, 5, 28, k % 2 ? '#6b4728' : '#734f2d'); R(9 + k * 6, 43, 5, .5, '#8a5f38'); }
@@ -1289,6 +1386,12 @@ const LOBBY = {
         const sx = cx + sg * (28 + col * 13), sy = Math.min(h - 6, G.ry + G.rh + 28 + row * 11), C = sg < 0 ? ['#1f4f8a', '#5aa9e6'] : ['#7a1d22', '#e0533b'];
         R(sx - 5, sy - 1, 10, 3, '#100c07'); R(sx - 4.5, sy - 0.5, 9, 2, C[0]); R(sx - 4.5, sy - 0.5, 9, .5, C[1]); R(sx - 4.5, sy - 5, 9, 4.5, '#100c07'); R(sx - 4, sy - 4.5, 8, 3.5, C[0]); R(sx - 4, sy - 4.5, 8, .5, C[1]); R(sx - 4, sy + 1.5, 1, 2, '#100c07'); R(sx + 3, sy + 1.5, 1, 2, '#100c07');
       });
+      /* 擂台的裝飾：擂台兩邊的戰鼓；冰那邊的雪人、冰柱燈；火那邊的火柱 */
+      { const D = LOBBY.DECO, big = h >= 240;
+        D.drum(R, disc, G.rx - 28, G.ry + 22, '#1f4f8a', '#5aa9e6'); D.drum(R, disc, G.rx + G.rw + 28, G.ry + 22, '#7a1d22', '#e0533b');
+        (big ? [[40, 124], [150, 60]] : [[40, 100]]).forEach(q => D.snowman(R, disc, q[0], q[1]));
+        (big ? [[24, 60], [176, 110], [30, 200], [130, 215], [252, 262]] : [[150, 70], [24, 60]]).forEach(q => D.icelamp(R, disc, q[0], q[1]));
+        (big ? [[536, 60], [384, 110], [530, 210], [430, 215], [308, 262]] : [[410, 130], [536, 60]]).forEach(q => D.totem(R, disc, q[0], q[1])); }
     } else if (b.id === 'west'){
       wall(b.w, false);
       checker(72, b.h, b.w, '#2a2a33', '#23232b', 12);
@@ -1305,6 +1408,15 @@ const LOBBY = {
       [[78, 219], [122, 219], [100, 210.5], [100, 227.5]].forEach(q => R(q[0] - 1, q[1] - 1, 2, 2, '#ffd978'));
       ctext('英雄昇華', 100, 200, 6, '#ffd978', '#000');
       [80, 250].forEach(py => { R(548, py - 30, 12, 30, '#8f8576'); R(548, py - 30, 12, 1, '#c9bfa6'); });
+      /* 名人堂的裝飾：牆上的金旗和掛框、紅毯兩邊的紅龍柱、頒獎台前的花籃、右下角的獎盃櫃、左下角的沙發 */
+      { const D = LOBBY.DECO;
+        [60, 130, 430, 478].forEach((bx2, k) => D.banner(R, disc, bx2, 14, 34, k % 2 ? '#1f2f5a' : '#5a1418', k % 2 ? '#2f4f9a' : '#8a1428'));
+        D.frame(R, disc, 84, 22, 26, 18, rnd); D.frame(R, disc, 392, 22, 26, 18, rnd);
+        for (let yy = 96; yy <= 256; yy += 32){ D.post(R, disc, 234, yy); D.post(R, disc, 326, yy); }
+        for (let yy = 96; yy < 256; yy += 32){ R(233.5, yy - 9, 1, 30, '#8a1428'); R(325.5, yy - 9, 1, 30, '#8a1428'); }
+        D.flowers(R, disc, 150, 196); D.flowers(R, disc, 204, 196); D.flowers(R, disc, 356, 196); D.flowers(R, disc, 410, 196);
+        D.showcase(R, disc, 420, 250, '#ffd978'); D.showcase(R, disc, 452, 250, '#d7dbe2'); D.showcase(R, disc, 484, 250, '#c98a4a');
+        D.sofa(R, disc, 176, 252, '#7a1d22', '#5a1418'); D.sofa(R, disc, 36, 120, '#1f2f5a', '#16224a'); }
     } else if (b.id === 'info'){
       /* 旺來台股情報站：牆比較高（0~112），市場脈動六張卡掛在牆上；地上放生命線、營收、今日快訊 */
       const br = ['#4a4134', '#453c30', '#504639', '#473e32', '#4d4336'];
@@ -1337,6 +1449,8 @@ const LOBBY = {
       for (let k = 0; k < 9; k++){ const lx = 26 + k * 63.5; R(lx - 1.5, 15, 3, 2, '#c9962a'); R(lx - 1, 17, 2, 2, '#fff1b8'); R(lx - 4, 19, 8, 6, 'rgba(255,241,184,.12)'); }
       [[10, 44], [b.w - 10, 44], [10, b.h - 6], [b.w - 10, b.h - 6], [258, b.h - 6], [302, b.h - 6]].forEach(q => { R(q[0] - 5, q[1] - 1, 10, 2, 'rgba(0,0,0,.3)'); R(q[0] - 4, q[1] - 7, 8, 7, '#8a4f2c'); R(q[0] - 4, q[1] - 7, 8, 1, '#b07a48'); [[-4, 6], [-2, 9], [0, 11], [2, 9], [4, 6]].forEach(l => { for (let yy = 0; yy < l[1]; yy++) R(q[0] + l[0] * (.4 + yy / l[1] * .6) - .5, q[1] - 7 - yy, 1.5, 1, yy > l[1] - 3 ? '#7ab860' : '#3d7330'); }); });
       disc(280, b.h / 2, 16, 10, '#c9962a'); disc(280, b.h / 2, 14, 8.5, '#5a1418'); x.drawImage(PX.pineArt(44, 60, false), 274, b.h / 2 - 9, 12, 16);
+      /* 看盤廳多一點東西：門口兩邊的飲水機和報紙架、最下面兩組沙發、掛旗 */
+      { const D = LOBBY.DECO; D.cooler(R, disc, 28, 46); D.news(R, disc, b.w - 30, 46); D.sofa(R, disc, 60, b.h - 4, '#1f4f8a', '#153a66'); D.sofa(R, disc, b.w - 60, b.h - 4, '#7a1d22', '#5a1418'); D.flowers(R, disc, 88, b.h - 4); D.flowers(R, disc, b.w - 88, b.h - 4); }
     }
     return (LOBBY.blockCv[b.id] = cv);
   },
