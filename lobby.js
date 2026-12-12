@@ -351,7 +351,8 @@ const LOBBY = {
   },
   plazaH(){ return 150 + Math.min(150, Math.floor(Math.max(0, LOBBY.peak - 30) / 20) * 30); },
   /* 擂台廣場的座標（都是廣場自己的座標）：許願池 fx/fy/frx/fry、擂台墊子 rx/ry/rw/rh。廣場長大之後擂台也變大、往下移 */
-  plazaGeo(h){ const big = h >= 240; return {fx: 134, fy: big ? 150 : 113, frx: big ? 36 : 30, fry: big ? 15 : 12, rx: big ? 196 : 218, ry: 56, rw: big ? 168 : 124, rh: big ? 50 : 38}; },
+  /* 冰泉（鳳梨噴泉）：廣場夠高（270 以上）就放在左邊觀眾席的正下方；比較矮的時候下面放不下，留在左邊 */
+  plazaGeo(h){ const big = h >= 240, low = h >= 270; return {fx: low ? 220 : 134, fy: low ? Math.min(222, h - 50) : big ? 150 : 113, frx: big ? 36 : 30, fry: big ? 15 : 12, rx: big ? 196 : 218, ry: 56, rw: big ? 168 : 124, rh: big ? 50 : 38}; },
   growPlaza(){
     const b = LOBBY.BLOCKS[1], h = LOBBY.plazaH(); if (b.h === h) return false;
     b.h = h; b.y = -h; delete LOBBY.blockCv.plaza; return true;
@@ -1260,7 +1261,7 @@ const LOBBY = {
       const crystal = (qx, qy, sc) => { R(qx - 6 * sc, qy - 1, 12 * sc, 2, 'rgba(40,90,130,.3)'); [[-4, 7, '#8fc8ea'], [0, 13, '#cdeeff'], [4, 9, '#a9daf5'], [-1.5, 6, '#ffffff']].forEach(q => { for (let yy = 0; yy < q[1] * sc; yy++){ const w = Math.max(1, 3 * sc * (1 - yy / (q[1] * sc))); R(qx + q[0] * sc - w / 2, qy - yy, w, 1, q[2]); } }); R(qx - .5, qy - 11 * sc, 1, 3 * sc, '#ffffff'); };
       const lava = (qx, qy, rx2, ry2) => { disc(qx, qy, rx2 + 2, ry2 + 1.5, '#170e0b'); disc(qx, qy, rx2, ry2, '#d8431b'); disc(qx, qy, rx2 - 2, ry2 - 1, '#ff8a2a'); disc(qx - 1, qy - .5, rx2 - 5, Math.max(1, ry2 - 2), '#ffd24a'); };
       const rock = (qx, qy) => { R(qx - 5, qy - 1, 11, 2, 'rgba(0,0,0,.4)'); R(qx - 4, qy - 6, 8, 6, '#1a1210'); R(qx - 3, qy - 8, 5, 3, '#1a1210'); R(qx - 3, qy - 7, 2, 1, '#5a3a30'); R(qx + 2, qy - 3, 1, 2, '#ff6a2a'); };
-      (h >= 240 ? [[70, 96, 1], [60, 215, 1.2], [150, 250, 1], [200, 200, .9], [250, 270, .8]] : [[80, 60, .9], [196, 40, .8]]).forEach(q => crystal(q[0], q[1], q[2]));
+      (h >= 240 ? [[70, 96, 1], [60, 215, 1.2], [140, 262, 1], [120, 160, .9], [70, 150, .8]] : [[80, 60, .9], [196, 40, .8]]).forEach(q => crystal(q[0], q[1], q[2]));
       (h >= 240 ? [[400, 190, 14, 5], [480, 235, 16, 6], [340, 262, 11, 4]] : [[384, 40, 11, 3.5]]).forEach(q => lava(q[0], q[1], q[2], q[3]));
       (h >= 240 ? [[480, 50], [500, 185], [390, 230], [440, 275]] : [[500, 60]]).forEach(q => rock(q[0], q[1]));
       /* 冰泉（原本的許願池，結冰了）＋凍在冰裡的鳳梨雕像 */
