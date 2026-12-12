@@ -699,6 +699,11 @@ const LOBBY = {
     { const PZ2 = LOBBY.BLOCKS[1], q = LOBBY.flags6(PZ2.geo || LOBBY.plazaGeo(PZ2.h))[0], fy2 = PZ2.y + q[1]; if (p.x >= q[0] - 4 && p.x <= q[0] + 19 && p.y >= fy2 - 32 && p.y <= fy2 + 3){ try { LEAF.touch(); } catch (_) {} return; } }
     /* 廣場的道具販賣機：走到前面就打開 */
     if (p.x >= 94 + LOBBY.GDX && p.x <= 130 + LOBBY.GDX && p.y >= LOBBY.BLOCKS[1].y + 6 + LOBBY.GDY && p.y <= LOBBY.BLOCKS[1].y + 54 + LOBBY.GDY){ m.tx = (112 + LOBBY.GDX - 280) / 16; m.tz = (LOBBY.BLOCKS[1].y + 60 + LOBBY.GDY - 160) / 12; m.door = 'vend'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+    /* 人在情報站裡、往上點（點在上半部的看板那一帶）：直接走回交易所。
+       以前會被夾在看板下面那條線，再怎麼往上點都上不去；交易所的地板又被上面的資訊列擋住點不到，所以卡住 */
+    { const IB = LOBBY.BLOCKS.find(b => b.id === 'info'), my = LOBBY.wy(m.z);
+      if (IB && my >= IB.y - 2 && p.x >= IB.x && p.x <= IB.x + IB.w && p.y >= IB.y && p.y < IB.y + IB.pad[1] && p.y < my - 6){
+        const vip = LOBBY.canVip(); m.tx = ((vip ? clamp(p.x, 180, 380) : 150) - 280) / 16; m.tz = ((vip ? 250 : 248) - 160) / 12; m.door = ''; m.em = -1; document.getElementById('peerCard').hidden = true; return; } }
     m.door = '';
     const c = LOBBY.clampW((p.x - 280) / 16, (p.y - 160) / 12);
     if (!c){ const b = LOBBY.blockAt(p.x, p.y); try { toast(b.name + '：線上 ' + b.need + ' 人才開放'); } catch (_) {} return; }
