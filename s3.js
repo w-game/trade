@@ -836,7 +836,7 @@ const DUEL = {
     if (d && d.st === 'live' && DUEL.satId !== d.id){
       DUEL.satId = d.id;
       const betOn = PROF.bet && PROF.bet.id === d.id, watching = !S3$('arena').hidden;
-      if (!DUEL.side(d) && (betOn || watching || ARENA.fan) && !G){ try { LOBBY.sitAtArena(ARENA.mySide()); toast(betOn ? '開打了，你坐在押的那一邊' : '開打了，幫你找了個位子'); } catch (_) {} }
+      if (!DUEL.side(d) && (betOn || watching || ARENA.fan) && !G){ try { if (LOBBY.sitAtArena(ARENA.mySide())) toast(betOn ? '開打了，你坐在押的那一邊' : '開打了，幫你找了個位子'); } catch (_) {} }
     }
     if (d && d.st === 'pre' && DUEL.ann !== d.id){
       DUEL.ann = d.id;

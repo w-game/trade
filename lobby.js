@@ -246,7 +246,14 @@ const LOBBY = {
     const px = cx + sgn2 * (28 + col * 13), py = Math.min(PZ.h - 6, G.ry + G.rh + 28 + row * 11);
     return [(PZ.x + px - 280) / 16, (PZ.y + py - 160) / 12];
   },
-  sitAtArena(side){ const m = LOBBY.me; if (!m) return; const s = LOBBY.arenaSeat(side); m.x = m.tx = s[0]; m.z = m.tz = s[1]; m.door = ''; m.back = true; },
+  /* 兩條腿都押給錢莊的人不搬去觀眾席：照樣看得到對決、押得了注，人留在錢莊門口（搬過去會卡在那邊，鐵門也點不到）。有坐過去才回 true */
+  sitAtArena(side){ const m = LOBBY.me; if (!m || LOBBY.stuck()) return false; const s = LOBBY.arenaSeat(side); m.x = m.tx = s[0]; m.z = m.tz = s[1]; m.door = ''; m.back = true; return true; },
+  /* 沒有腳的人只能待在錢莊門口：人不在那邊（被傳去別的地方），就送回來。有送回來才回 true */
+  homeIfStuck(){
+    const m = LOBBY.me, L = LOBBY.LEGLESS; if (!m || !LOBBY.stuck()) return false;
+    if (Math.hypot(m.x - L[0], m.z - L[1]) < .3 && Math.hypot(m.tx - L[0], m.tz - L[1]) < .3) return false;
+    m.x = m.tx = L[0]; m.z = m.tz = L[1]; m.door = ''; return true;
+  },
   /* 六面旗子：擂台前面，地毯左邊三面藍、右邊三面紅。第 0 面（最左邊那面藍旗）是會動的 */
   flags6(G){ const cx = G.rx + G.rw / 2, y = G.ry + G.rh + 44; return [[cx - 146, y, 0], [cx - 128, y, 0], [cx - 110, y, 0], [cx + 96, y, 1], [cx + 114, y, 1], [cx + 132, y, 1]]; },
   /* 冰火地板的美術圖：載好之後把擂台底圖重畫一次 */
@@ -659,7 +666,8 @@ const LOBBY = {
     { const ax = LOBBY.wx(m.x), ay = LOBBY.wy(m.z); if (p.x >= ax - 9 && p.x <= ax + 9 && p.y >= ay - 30 && p.y <= ay + 3){ LOBBY.card('me'); return; } }
     /* 點門：走過去，到了就進門 */
     const door = p.y >= 26 && p.y <= 100 ? (p.x >= 2 && p.x <= 38 ? 0 : p.x >= 522 && p.x <= 558 ? 1 : -1) : -1;
-    /* 兩條腿都押掉了：只能點錢莊的門 */
+    /* 兩條腿都押掉了：只能點錢莊的門。人如果不在錢莊門口（舊版看對決會被傳去觀眾席），先送回門口，鐵門才點得到 */
+    if (LOBBY.homeIfStuck()){ try { toast('兩條腿都押給錢莊了，先送你回錢莊門口。點鐵門進去贖回才能走。'); } catch (_) {} return; }
     if (LOBBY.stuck() && door !== 1){ try { toast('兩條腿都押給錢莊了，走不動。點鐵門進去贖回才能走。'); } catch (_) {} return; }
     if (LOBBY.stuck() && door === 1){ try { SCENE.open('loan'); } catch (_) {} return; }
     /* 情報站大螢幕：直接開情報站 */
@@ -1735,6 +1743,7 @@ const LOBBY = {
   },
   resume(){
     if (!LOBBY.ok || LOBBY.running) return;
+    LOBBY.homeIfStuck();
     LOBBY.running = true; LOBBY.last = 0; LOBBY.hud(); LOBBY.sync(); LOBBY.raf = requestAnimationFrame(LOBBY.frame);
   },
   pause(){
