@@ -365,7 +365,7 @@ const LPSTORY = {
     [4800, '被她救的人，紛紛棄她而去。'],
     [5400, '她就卡在那一年，\n像是被石化了一樣。'],
     [7000, LPSTORY.yearsN() + ' 年後，一群勇者回來了。\n龍婆有機會解放她的預知能力嗎？\n據說，她能看透所有人。'],
-    [0, '世界任務：拯救龍婆\n讓指數回到 12682，解除當年的遺憾，\n重獲自由。']
+    [0, '世界任務：拯救龍婆\n讓指數回到 12682，\n解除當年的遺憾，重獲自由。']
   ]; },
   yearsN(){ return Math.max(30, Math.min(99, new Date(Date.now() + 8 * 3600e3).getUTCFullYear() - 1990)); },
   years(){ const n = LPSTORY.yearsN(), C = '零一二三四五六七八九'; return C[Math.floor(n / 10)] + '十' + (n % 10 ? C[n % 10] : '') + '年'; },
