@@ -1103,7 +1103,7 @@ setTimeout(() => { try { A2HS.init(); } catch (_) {} }, 0);
    純娛樂，不是投資依據。
    ===================================================================== */
 const LONGPO = {
-  can: () => { try { return LONGPO.unlocked() || ADM.on(); } catch (_) { return false; } },
+  can: () => { try { return LONGPO.unlocked(); } catch (_) { return false; } },      /* 解鎖之後才有，管理者也一樣 */
   /* 對所有人解鎖了沒。解鎖前她是影子，只有眼睛發光；解鎖後才露出彩色的樣子、大家都能點。
      全服把數字還回 12682（lp.js 的拯救龍婆）就解鎖 */
   unlocked: () => { try { return RESCUE.done(); } catch (_) { return false; } },

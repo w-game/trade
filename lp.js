@@ -247,7 +247,7 @@ const RESCUE = {
     (s.top || []).forEach((t, i) => { const li = document.createElement('li'), a = document.createElement('i'), b = document.createElement('b'), c = document.createElement('span');
       a.textContent = i + 1; b.textContent = t.n || '無名氏'; c.textContent = money(t.amt); if (t.k === k) li.className = 'me'; li.appendChild(a); li.appendChild(b); li.appendChild(c); ol.appendChild(li); });
     LP$('lpNo').hidden = !!(s.top || []).length;
-    LP$('lpAdm').hidden = !demo; LP$('lpRead').hidden = !RESCUE.adm() || done;
+    LP$('lpAdm').hidden = !demo; LP$('lpRead').hidden = true;
   },
 
   init(){
