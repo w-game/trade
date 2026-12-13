@@ -1627,8 +1627,6 @@ const LOBBY = {
         const gl = Math.sin(now / 900);
         /* 影子狀態：全身黑，只有兩隻眼睛發紫光（慢慢一明一暗），其他什麼都不亮 */
         if (LP){ if (!open){ const hh = 50, ww = Math.round(hh * LP.w / LP.h), x0 = qx - ww / 2, y0 = qy - hh + 1, pu = Math.min(1, (.75 + .25 * gl) * (1 + MSN * .06)), gw = 1 + MSN * .22; [.345, .542].forEach(f => { const ex = x0 + ww * f - 1, ey = y0 + hh * .297; X.globalAlpha = Math.min(.5, .16 * pu * gw); R(ex - 3, ey - 2.5, 9, 6.5, '#8f7fe0'); X.globalAlpha = Math.min(.7, .3 * pu * gw); R(ex - 1.5, ey - 1.5, 6, 4.5, '#8f7fe0'); X.globalAlpha = pu; R(ex, ey, 3, 1.5, '#d8c2ff'); R(ex + 1, ey, 1, 1.5, '#ffffff'); });
-            /* 過 10000：肩膀上那隻龍也睜開眼睛（金色，偶爾眨一下） */
-            if (MSN >= 4 && Math.floor(now / 170) % 24 !== 0) [.735, .86].forEach(f => { const ex = x0 + ww * f - .5, ey = y0 + hh * .29; X.globalAlpha = .28; R(ex - 1, ey - 1, 3.5, 3.5, '#ffd978'); X.globalAlpha = 1; R(ex, ey, 1.5, 1.5, '#ffd978'); });
             X.globalAlpha = 1; } }
         /* 拯救龍婆開放中：她左邊立一塊石碑（貢獻榜），點了看誰還最多；剛還錢的時候，錢從自己身上飛到她那邊 */
         if (RV){ const sx = qx - 46, sy = qy; X.globalAlpha = .35; R(sx - 9, sy - 1, 18, 3, '#000'); X.globalAlpha = 1;

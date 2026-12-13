@@ -1,5 +1,5 @@
 /* =====================================================================
-   拯救龍婆（全服共同任務）
+   拯救龍婆（世界任務）
    故事：1990 年大盤從 12682 跌到 2485，龍婆拿出畢生積蓄借給身邊的人，結果全沒了，
          被她救的人紛紛棄她而去，她就卡在那一年，像被石化了一樣。幾十年後一群勇者回來，一起把指數推回 12682。
    開關在後端（trade_room.py 的 _LP_OPEN）：伺服器說 open 才會對玩家出現。
@@ -364,9 +364,8 @@ const LPSTORY = {
     [5400, '結果盤沒停，一路跌到 2485。\n她借出去的錢全沒了。'],
     [4800, '被她救的人，紛紛棄她而去。'],
     [5400, '她就卡在那一年，\n像是被石化了一樣。'],
-    [5800, '她肩膀上那隻龍，\n當年大家都笑牠最爛、沒人要。\n只有她沒丟。'],
     [7000, LPSTORY.yearsN() + ' 年後，一群勇者回來了。\n龍婆有機會解放她的預知能力嗎？\n據說，她能看透所有人。'],
-    [0, '共同任務：拯救龍婆\n幫助龍婆，讓指數回到 12682。\n她在大廳的名人堂，賭場門旁邊。']
+    [0, '世界任務：拯救龍婆\n讓指數回到 12682，解除當年的遺憾，\n重獲自由。']
   ]; },
   yearsN(){ return Math.max(30, Math.min(99, new Date(Date.now() + 8 * 3600e3).getUTCFullYear() - 1990)); },
   years(){ const n = LPSTORY.yearsN(), C = '零一二三四五六七八九'; return C[Math.floor(n / 10)] + '十' + (n % 10 ? C[n % 10] : '') + '年'; },
@@ -411,20 +410,6 @@ const LPSTORY = {
     const A = (() => { try { return LONGPO.art(); } catch (_) { return null; } })(); if (!A) return null;
     if (!LPSTORY.tint[col]){ const c = document.createElement('canvas'); c.width = A.w; c.height = A.h; const g = c.getContext('2d'); g.drawImage(A.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, A.w, A.h); LPSTORY.tint[col] = c; }
     return LPSTORY.tint[col];
-  },
-  /* 龍婆圖裡那隻龍的形狀（原圖偏綠的格子），塗成暗綠色、外面一圈亮一點的綠。只給故事裡用，看得出是隻小龍、看不到細節 */
-  dragon(){
-    if (LPSTORY._dg !== undefined) return LPSTORY._dg;
-    const A = (() => { try { return LONGPO.art(); } catch (_) { return null; } })(); if (!A) return null;
-    try {
-      const c = document.createElement('canvas'); c.width = A.w; c.height = A.h; const g = c.getContext('2d'); g.drawImage(A.img, 0, 0);
-      const D = g.getImageData(0, 0, A.w, A.h), d = D.data, M = new Uint8Array(A.w * A.h);
-      for (let y = 0; y < A.h; y++) for (let x = Math.floor(A.w * .55); x < A.w; x++){ const i = (y * A.w + x) * 4; if (d[i + 3] > 40 && d[i + 1] > d[i] + 25 && d[i + 1] > d[i + 2] + 15) M[y * A.w + x] = 1; }
-      for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++){ const i = (y * A.w + x) * 4, m = M[y * A.w + x], nb = !m && ((x > 0 && M[y * A.w + x - 1]) || (x < A.w - 1 && M[y * A.w + x + 1]) || (y > 0 && M[(y - 1) * A.w + x]) || (y < A.h - 1 && M[(y + 1) * A.w + x]));
-        if (m){ d[i] = 22; d[i + 1] = 64; d[i + 2] = 40; d[i + 3] = 255; } else if (nb){ d[i] = 70; d[i + 1] = 160; d[i + 2] = 104; d[i + 3] = 255; } else d[i + 3] = 0; }
-      g.putImageData(D, 0, 0); LPSTORY._dg = c;
-    } catch (_) { LPSTORY._dg = null; }
-    return LPSTORY._dg;
   },
   heroes(){
     if (LPSTORY._h) return LPSTORY._h;
@@ -524,23 +509,15 @@ const LPSTORY = {
       const s = String(Math.round(num)); X.globalAlpha = .9; T(s, 90, 29, up ? '#ec5148' : '#2aa66d', 24); X.globalAlpha = 1;
       if (done || k === 5) [[118, 84], [150, 110], [100, 122], [160, 70], [132, 150]].forEach((q, i) => { X.globalAlpha = .2 + hs(i + 3) * .3; T(String(2485 + Math.floor(hs(i + 40) * 10197)), q[0], q[1] - ((now / 60 + i * 13) % 20), hs(i + 20) > .5 ? '#c8463c' : '#2f9a68', 7); }); X.globalAlpha = 1; }
     drawHer();
-    /* 第八段：幾十年後，一群勇者從右邊走進來，身上帶著光 */
-    if (!done && k === 7){
+    /* 第七段：幾十年後，一群勇者從右邊走進來，身上帶著光 */
+    if (!done && k === 6){
       LPSTORY.heroes().forEach((p, i) => { const go = Math.min(1, Math.max(0, u * 2.2 - i * .12)), x = W + 24 - (W + 24 - p.x) * ease(go), walking = go < 1;
         X.globalAlpha = .16; R(x - 12, p.y - 2, 24, 4, '#ffd978'); X.globalAlpha = .07; R(x - 16, p.y - 30, 32, 32, '#ffd978'); X.globalAlpha = 1;
         const spr = PX.avatar(p.d, walking ? {f: Math.floor((now + i * 50) / 140) % 4} : {arm: Math.floor((now + i * 130) / 420) % 3 === 0 ? 'up' : 'n', face: 'happy'});
         X.save(); X.translate(Math.round(x), 0); X.scale(-1, 1); X.drawImage(spr, -18, Math.round(p.y - 34), 36, 36); X.restore(); });
     }
-    /* 第七段：肩膀上那隻龍。只看得到輪廓和眼睛；旁邊是當年笑牠的話，慢慢飄走 */
-    if (!done && k === 6){
-      const A = (() => { try { return LONGPO.art(); } catch (_) { return null; } })();
-      if (A){ const ww = Math.round(hh * A.w / A.h), x0 = hx - ww / 2, y0 = hy - hh, g = LPSTORY.dragon(), a = Math.min(1, u * 3);
-        if (g){ X.globalAlpha = a * (.8 + .2 * Math.sin(now / 500)); X.drawImage(g, x0, y0, ww, hh); X.globalAlpha = 1; }
-        const bl = Math.floor(now / 160) % 22 === 0; if (!bl) [.735, .85].forEach(f => { const ex = x0 + ww * f - 1, ey = y0 + hh * .29; X.globalAlpha = .3 * a; R(ex - 2, ey - 2, 7, 6, '#ffd978'); X.globalAlpha = a; R(ex, ey, 3, 2, '#ffd978'); R(ex + 1, ey, 1, 2, '#1a1405'); }); X.globalAlpha = 1; }
-      [['哈哈', 112, 96], ['最爛', 144, 78], ['沒人要', 128, 126], ['丟掉啦', 156, 108]].forEach((q, i) => { const a = Math.max(0, 1 - u * 1.5 - i * .05); if (a > 0){ X.globalAlpha = a * .7; T(q[0], q[1] + u * 26, q[2] - u * 14, '#8a8272', 8); } }); X.globalAlpha = 1;
-    }
     /* 最後一段：進度條 */
-    if (!done && k === 8){
+    if (!done && k === 7){
       const v = (() => { try { return RESCUE.val(); } catch (_) { return 2485; } })(), kf = Math.max(0, Math.min(1, (v - 2485) / 10197));
       R(64, 96, 108, 34, '#0b0a07'); R(64, 96, 108, 1, '#8f7fe0'); R(64, 129, 108, 1, '#8f7fe0'); R(64, 96, 1, 34, '#8f7fe0'); R(171, 96, 1, 34, '#8f7fe0');
       T('拯救龍婆', 118, 100, '#d8c2ff', 9); R(72, 114, 92, 7, '#1c1711'); R(73, 115, Math.max(1, 90 * kf), 5, '#f0b429'); R(73 + Math.max(1, 90 * kf) - 1, 113, 1, 9, '#fff');
