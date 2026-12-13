@@ -1601,9 +1601,10 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <div id="toast" role="status"></div>
 
 <script src="pixel.js?v=7.29.0"></script>
-<script src="meta.js?v=7.36.1"></script>
-<script src="lobby.js?v=7.36.0"></script>
-<script src="s3.js?v=7.35.2"></script>
+<script src="meta.js?v=7.37.0"></script>
+<script src="lobby.js?v=7.37.0"></script>
+<script src="s3.js?v=7.37.0"></script>
+<script src="lp.js?v=7.37.0"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1611,7 +1612,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.36.1';
+const VER = '7.37.0';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -1820,7 +1821,7 @@ function drawChart(cv, ep, o){
       x.fillRect(cx - ch, y1, cw, Math.max(u, y2 - y1));
     }
     x.restore();
-    pxText(x, '內線', X(to + 1) - 6, Y(ep.h[to + 1]) - 18, '#c79bff', true);
+    pxText(x, o.peekTag || '內線', X(to + 1) - 6, Y(ep.h[to + 1]) - 18, '#c79bff', true);
   }
   if (ep.g){ const gw = bare ? 1 : Math.max(2, Math.round(1.5 * r)); line(ep.g, COL.gold, gw, bare ? null : '#4a3608'); }
   if (o.avg){
@@ -2515,6 +2516,7 @@ const BAG = {
       b.appendChild(itemCv(k)); b.appendChild(document.createTextNode(BAG.SHORT[k]));
       const n = document.createElement('b'); b.appendChild(n); b.onclick = () => BAG.use(k); box.appendChild(b);
     });
+    try { RESCUE.bagBtn(box); } catch (_) {}      /* 龍婆回來之後：多一顆「預知」 */
     BAG.paint();
   },
   paint(){
@@ -2525,8 +2527,9 @@ const BAG = {
       b.lastChild.textContent = '×' + n;
       b.hidden = k === 'gold' && n <= 0;
       b.disabled = n <= 0 || (k !== 'gold' && !BAG.usable(k));
-      b.classList.toggle('on', (k === 'amp' && G.amp) || (k === 'dbl' && G.dbl) || (k === 'note' && G.peekEnd > G.i) || (k === 'gold' && n > 0));
+      b.classList.toggle('on', (k === 'amp' && G.amp) || (k === 'dbl' && G.dbl) || (k === 'note' && G.peekEnd > G.i && G.lpSee !== G.peekEnd) || (k === 'gold' && n > 0));
     });
+    try { RESCUE.bagPaint(); } catch (_) {}
   },
   usable(k){
     if (!G || !G.ep || G.busy) return false;
@@ -3328,7 +3331,7 @@ function viewRange(){
 function render(){
   if (!G || !G.ep) return;
   const ep = G.ep, p = price(), eq = equity(p), v = viewRange();
-  G.geo = drawChart($('cv'), ep, {from: v.from, to: v.to, gap: v.gap, marks: G.marks, avg: G.pos ? G.avg : 0, panels: true, signals: G.hints && ep.m === 'i', peek: G.peekEnd > G.i ? G.peekEnd : 0});
+  G.geo = drawChart($('cv'), ep, {from: v.from, to: v.to, gap: v.gap, marks: G.marks, avg: G.pos ? G.avg : 0, panels: true, signals: G.hints && ep.m === 'i', peek: G.peekEnd > G.i ? G.peekEnd : 0, peekTag: G.lpSee === G.peekEnd ? '預知' : ''});
   const roi = (eq / G.s0 - 1) * 100, upl = G.pos ? (p - G.avg) * G.pos : 0, mm = money(eq).split(' ');
   FEVER.check(roi);
   const e = $('eq'); e.textContent = mm[0];
@@ -3491,7 +3494,7 @@ function finish(busted){
   if (m.grad) line(G.caught ? '融資斷頭被抓走。身價回到 ' : '資產不到十萬，畢業。身價回到 ', money(m.bank1), '');
   else line('身價 ' + money(m.bank0) + ' → ', money(m.bank1), cls(m.bank1 - m.bank0));
   line('經驗 ', '+' + m.xp);
-  const L = lookOf(m.lv1, netBank(), PROF.av, -1, 0, PROF.rb, PROF.sw), L0 = lookOf(m.lv0, m.bank0, PROF.av, -1, 0, PROF.rb, PROF.sw);
+  const L = lookOf(m.lv1, lookBank(), PROF.av, -1, 0, PROF.rb, PROF.sw), L0 = lookOf(m.lv0, m.bank0 + lookKeep(), PROF.av, -1, 0, PROF.rb, PROF.sw);
   if (m.lv1 > m.lv0){
     setTimeout(() => SFX.levelup(), 1300);
     const d = line('升級！Lv ' + m.lv0 + ' → Lv ' + m.lv1 + '（' + L.title + '）');
@@ -3644,7 +3647,7 @@ const LB = {
 const UI = {mode: 'd', hub: 'home'};
 function setMode(m){ UI.mode = m; document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false')); }
 function paintMine(){
-  const el = $('mine'), p = LV.prog(PROF.xp), L = lookOf(p.lv, netBank(), PROF.av, -1, 0, PROF.rb, PROF.sw); el.textContent = '';
+  const el = $('mine'), p = LV.prog(PROF.xp), L = lookOf(p.lv, lookBank(), PROF.av, -1, 0, PROF.rb, PROF.sw); el.textContent = '';
   const av = $('meAv'); av.textContent = ''; av.appendChild(PX.portrait(p.lv, netBank(), 2, {a: PROF.av, wr: myWear(), lb: myLb(), rb: PROF.rb, sw: PROF.sw}));
   paintAvPick();
   $('meLv').textContent = 'Lv ' + p.lv + '　' + L.title;
@@ -4027,7 +4030,7 @@ const WHEEL = {
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && WHEEL.el) WHEEL.close(); });
 /* 轉盤上的小圖：表情用自己的角色擺出那個動作 */
-const EMO_POSE = [{arm: 'wave0', face: 'happy'}, {arm: 'thumb', face: 'happy'}, {arm: 'dance0', f: 1, face: 'happy'}, {arm: 'up', face: 'happy'}, {hy: 1, face: 'happy'}, {hx: -1}, {arm: 'punch', face: 'angry'}, {face: 'x'}, {face: 'happy', hy: 1}, {face: 'sad', hy: 1}, {arm: 'up', face: 'happy'}, {face: 'angry'}, {arm: 'up', back: true}, {arm: 'up', face: 'happy'}, {arm: 'up', face: 'happy'}, {arm: 'up', face: 'happy'}];
+const EMO_POSE = [{arm: 'wave0', face: 'happy'}, {arm: 'thumb', face: 'happy'}, {arm: 'dance0', f: 1, face: 'happy'}, {arm: 'up', face: 'happy'}, {hy: 1, face: 'happy'}, {hx: -1}, {arm: 'punch', face: 'angry'}, {face: 'x'}, {face: 'happy', hy: 1}, {face: 'sad', hy: 1}, {arm: 'up', face: 'happy'}, {face: 'angry'}, {arm: 'up', back: true}, {arm: 'up', face: 'happy'}, {arm: 'up', face: 'happy'}, {arm: 'up', face: 'happy'}, {hy: 1}, {arm: 'up', face: 'happy'}];
 function emoIcon(i){
   const ML = myLook(), d = PX.dress(ML.stage, ML.gold, PROF.av, ML.lb, ML.sw), cv = document.createElement('canvas'); cv.width = 80; cv.height = 80;
   const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -4043,9 +4046,12 @@ const emoOpen = i => PROF.vip || LV.of(PROF.xp) >= EMO_LV[i];
 function emoLocked(i){
   const cv = emoIcon(i), x = cv.getContext('2d'); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#3a3326'; x.fillRect(0, 0, cv.width, cv.height); return cv;
 }
-WHEEL.bind($('emoBtn'), () => EMOTES.slice(0, EMO_N).map((e, i) => emoOpen(i) ? {label: e.label, cv: emoIcon(i)} : {label: 'Lv ' + EMO_LV[i], cv: emoLocked(i), lock: true}),
-  i => {
-    if (!emoOpen(i)){ toast('「' + EMOTES[i].label + '」要 Lv ' + EMO_LV[i] + ' 才會解鎖'); try { SFX.tone(220, 0, .12, 'square', .04); } catch (_) {} return; }
+/* 輪盤上有哪些表情：照等級解鎖的 14 個，加上拯救龍婆拿到的（16 ．．．、17 燈泡） */
+const emoIds = () => { const a = []; for (let i = 0; i < EMO_N; i++) a.push(i); try { const f = RESCUE.flags(); if (f & 1) a.push(16); if (f & 4) a.push(17); } catch (_) {} return a; };
+WHEEL.bind($('emoBtn'), () => emoIds().map(i => i >= EMO_N ? {label: EMOTES[i].label, cv: emoIcon(i)} : emoOpen(i) ? {label: EMOTES[i].label, cv: emoIcon(i)} : {label: 'Lv ' + EMO_LV[i], cv: emoLocked(i), lock: true}),
+  k => {
+    const i = emoIds()[k]; if (i == null) return;
+    if (i < EMO_N && !emoOpen(i)){ toast('「' + EMOTES[i].label + '」要 Lv ' + EMO_LV[i] + ' 才會解鎖'); try { SFX.tone(220, 0, .12, 'square', .04); } catch (_) {} return; }
     if (LOBBY.ok) LOBBY.emote(i); else { NET.emote = i; NET.es++; toast(EMOTES[i].say); }
   }, '按住往外滑，放開就比');
 WHEEL.bind($('rxBtn'), () => REACTS.map(r => ({label: r.t, cv: iconCv(r.ic, 48), ic: true, color: r.c})), i => WATCH.react(i), '送給正在交易的他');
@@ -4156,6 +4162,7 @@ window.addEventListener('resize', () => { if (G) render(); else if (!$('watch').
   else if (it && PROF.dying) setTimeout(() => DEATH.check(), 900);
   else if (it) setTimeout(() => toast(it.grad ? '上一場沒打完就離開，資產不到十萬，身價回到一百萬' : '上一場沒打完就離開，身價照當時結算：' + money(it.after)), 900);
   paintMine(); LB.show(); MUSIC.set('lobby');
+  try { RESCUE.init(); } catch (e) { console.error(e); }      /* 拯救龍婆：伺服器說開放了才會出現 */
   if (PROF.loanMsg){ const lm = PROF.loanMsg; PROF.loanMsg = ''; saveProf(); setTimeout(() => toast(lm), 2400); }
   /* 一開始：App 內建瀏覽器先建議換外部瀏覽器（一天問一次），不然才播開場 */
   const askInApp = INAPP && Date.now() - (store.get('inapp_ok', 0) || 0) > 86400000;

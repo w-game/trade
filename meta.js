@@ -61,7 +61,8 @@ const rbCol = n => n > 0 ? RB_COL[Math.min(5, n)] : '';        // 資產低於�
 const PROF = (() => {
   const d = {v: 1, bank: BASE_BANK, peak: BASE_BANK, xp: 0, games: 0, rounds: 0, trades: 0, tradeWins: 0, shortWins: 0, lifeWins: 0,
              bestRoi: 0, bestPw: 0, busts: 0, bestStreak: 0, emotes: 0, watched: 0, ach: {}, live: null, x: 0, z: 3, av: 0, vip: false, wear: -1, rb: 0, rbLog: [], loan: [0, 0, 0, 0], deaths: 0, jp: 0,
-             season: SEASON, sw: 0, s1: null, items: {glass: 0, note: 0, amp: 0, dbl: 0, gold: 0}, odd: {}};
+             season: SEASON, sw: 0, s1: null, items: {glass: 0, note: 0, amp: 0, dbl: 0, gold: 0}, odd: {},
+             lpKeep: 0, lpAll: 0, lpF: 0, lpMs: 0, lpDone: 0};   /* 拯救龍婆：還掉的錢（外觀照算）、總共還了多少、拿到的標記、領過幾個里程碑、看過結尾了沒 */
   let p = null;
   try { p = JSON.parse(localStorage.getItem('tg_prof') || 'null'); } catch (_) {}
   const o = Object.assign(d, p && typeof p === 'object' ? p : {});
@@ -135,7 +136,10 @@ function lookOf(lv, bank, av, wr, lb, rb, sw){
 }
 /* 自己現在的樣子（有解鎖就用自己挑的外觀） */
 const myWear = () => PROF.vip ? (PROF.wear | 0) : -1;
-const myLook = () => lookOf(LV.of(PROF.xp), netBank(), PROF.av, myWear(), myLb(), PROF.rb, PROF.sw);
+/* 外觀用的身價：還給龍婆的錢照樣算進去（轉生、畢業就歸零），免得還了錢身上的裝扮掉一級 */
+const lookKeep = () => Math.max(0, +PROF.lpKeep || 0);
+const lookBank = () => netBank() + lookKeep();
+const myLook = () => lookOf(LV.of(PROF.xp), lookBank(), PROF.av, myWear(), myLb(), PROF.rb, PROF.sw);
 
 /* ---------------- 密碼：全部外觀解鎖（只換衣服，不動等級、身價、身價榜） ---------------- */
 const VIP_HASH = 'ab109f8ad5cabf92e5f4dd84c36700983cb916b215d983382ba68505053086de';
@@ -261,7 +265,7 @@ const META = {
         if (PROF.items.gold > 0){ PROF.items.gold--; PROF.loan = [0, 0, 0, 0]; PROF.goldSaved = '欠錢莊的錢又破產，免死金牌替你擋下來了。債一筆勾銷，手腳也接回來了。'; META.unlock('saved'); }
         else { PROF.deaths = (PROF.deaths | 0) + 1; PROF.rb = 0; PROF.loan = [0, 0, 0, 0]; PROF.dying = true; }
       }
-      PROF.bank = BASE_BANK; return true;
+      PROF.bank = BASE_BANK; PROF.lpKeep = 0; return true;
     }
     PROF.bank = eq; META.checkBank();
     if (PROF.season >= 2 && PROF.games > 0 && netBank() < BASE_BANK) META.unlock('broke2');
@@ -311,7 +315,7 @@ const META = {
   rebirth(){
     if (netBank() < REBIRTH_AT) return false;
     PROF.rbLog.push({t: Date.now(), bank: Math.round(PROF.bank)}); PROF.rbLog = PROF.rbLog.slice(-20);
-    PROF.rb = Math.min(99, (PROF.rb | 0) + 1); PROF.bank = BASE_BANK; PROF.live = null;
+    PROF.rb = Math.min(99, (PROF.rb | 0) + 1); PROF.bank = BASE_BANK; PROF.lpKeep = 0; PROF.live = null;
     saveProf(); META.unlock('rebirth');
     try { LB.push(); } catch (_) {}
     return true;
@@ -337,7 +341,7 @@ function openAchWall(){
     const s = document.createElement('span'); s.textContent = hid ? '？？？' : a[3];
     d.appendChild(g); d.appendChild(n); d.appendChild(s); grid.appendChild(d);
   });
-  const p = LV.prog(PROF.xp), L = lookOf(p.lv, netBank(), PROF.av, -1, 0, PROF.rb, PROF.sw), W = myWear(), rbT = (PROF.rb | 0) + (PROF.sw | 0);
+  const p = LV.prog(PROF.xp), L = lookOf(p.lv, lookBank(), PROF.av, -1, 0, PROF.rb, PROF.sw), W = myWear(), rbT = (PROF.rb | 0) + (PROF.sw | 0);
   document.getElementById('achSum').textContent = 'Lv ' + p.lv + '　' + L.title + '　成就 ' + got + ' / ' + ACHS.length + (PROF.vip ? '（密碼全開）' : '') + '　身價 ' + money(PROF.bank);
   document.getElementById('achBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
   document.getElementById('achXp').textContent = '經驗 ' + p.cur + ' / ' + p.span + '，下一級 Lv ' + (p.lv + 1);
@@ -460,6 +464,8 @@ const NET = {
     p.tf = PROF.rounds > 0 ? Math.round(PROF.trades / PROF.rounds * 10) : 0; p.bs = PROF.bestStreak | 0;
     p.pw = PROF.pkW | 0; p.pl = PROF.pkL | 0; p.bw = PROF.betW | 0;
     if (G && G.duel) p.dl = G.duel.id;
+    /* 拯救龍婆：拿到的標記（稱號、光環）、還掉的錢（別人算我的外觀用） */
+    try { const f = RESCUE.flags(); if (f) p.lf = f; const kp = Math.round(lookKeep()); if (kp > 0) p.lg = kp; } catch (_) {}
     return p;
   },
   async beat(){

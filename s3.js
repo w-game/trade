@@ -1104,8 +1104,9 @@ setTimeout(() => { try { A2HS.init(); } catch (_) {} }, 0);
    ===================================================================== */
 const LONGPO = {
   can: () => { try { return LONGPO.unlocked() || ADM.on(); } catch (_) { return false; } },
-  /* 對所有人解鎖了沒。解鎖前她是影子，只有眼睛發光；解鎖後才露出彩色的樣子、大家都能點。要開放就把這裡改成 true */
-  unlocked: () => false,
+  /* 對所有人解鎖了沒。解鎖前她是影子，只有眼睛發光；解鎖後才露出彩色的樣子、大家都能點。
+     全服把數字還回 12682（lp.js 的拯救龍婆）就解鎖 */
+  unlocked: () => { try { return RESCUE.done(); } catch (_) { return false; } },
   day: () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
   hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; },
   SIGN: [[120, '水瓶座'], [219, '雙魚座'], [321, '牡羊座'], [420, '金牛座'], [521, '雙子座'], [622, '巨蟹座'], [723, '獅子座'], [823, '處女座'], [923, '天秤座'], [1024, '天蠍座'], [1123, '射手座'], [1222, '魔羯座']],

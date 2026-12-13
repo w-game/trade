@@ -63,7 +63,10 @@ const EMOTES = [
   {id: 'cheer', label: '加油', say: '加油！',  ms: 1500},
   /* 下面兩個是看對決時幫哪一邊加油用的，不放在表情輪盤裡 */
   {id: 'cheerA', label: '加油', say: '左邊加油！', ms: 1500, hide: true},
-  {id: 'cheerB', label: '加油', say: '右邊加油！', ms: 1500, hide: true}
+  {id: 'cheerB', label: '加油', say: '右邊加油！', ms: 1500, hide: true},
+  /* 拯救龍婆的獎勵：還過錢的人有「．．．」，貢獻榜前十名有燈泡。有拿到才會出現在輪盤上 */
+  {id: 'dots', label: '．．．', say: '．．．', ms: 2200, hide: true},
+  {id: 'bulb', label: '燈泡', say: '有了！', ms: 2000, hide: true}
 ];
 const LOBBY = {
   ok: false, failed: false, loading: null, running: false, raf: 0, last: 0,
@@ -181,7 +184,7 @@ const LOBBY = {
       if (live || pre){ X.globalAlpha = .12 + .06 * Math.sin(now / 160); R(cx - G.rw * .36, G.ry - 34, G.rw * .3, G.rh + 30, '#7fe0ff'); R(cx + G.rw * .06, G.ry - 34, G.rw * .3, G.rh + 30, '#ffb347'); X.globalAlpha = 1; }
       ['a', 'b'].forEach((sd, k) => {
         const p = d[sd], key = [p.lv, p.bank, p.a, p.wr, p.lb, p.rb, p.sw].join('|');
-        let c = LOBBY.duelSpr[sd]; if (!c || c.k !== key){ const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr, p.lb, p.rb, p.sw); c = LOBBY.duelSpr[sd] = {k: key, d: PX.dress(L.stage, L.gold, L.av, L.lb, L.sw)}; }
+        let c = LOBBY.duelSpr[sd]; if (!c || c.k !== key){ const L = lookOf(p.lv || 1, (p.bank || 0) + (p.lg || 0), p.a, p.wr, p.lb, p.rb, p.sw); c = LOBBY.duelSpr[sd] = {k: key, d: PX.dress(L.stage, L.gold, L.av, L.lb, L.sw)}; }
         const win = d.res && d.res.w === sd, lose = d.res && d.res.w && d.res.w !== sd, fin = !!d.res;
         const bob = fin ? (win ? Math.round(Math.abs(Math.sin(now / 180)) * 5) : 0) : live ? (Math.floor(now / 220 + k) % 2) : 0;
         /* 打完了：兩個人下台，站到擂台前面的地毯兩邊。贏的在笑（跳、舉手），輸的在哭（低頭、掉眼淚） */
@@ -790,7 +793,12 @@ const LOBBY = {
     /* 點在牆上的拱門（往擂台的入口）：直接穿過去，走到拱門另一邊；原本會被當成點牆、停在牆下面 */
     { const ax = LOBBY.ARCH.find(c => Math.abs(p.x - c) <= 26); if (ax != null && p.y >= -2 && p.y <= 74){ const me = LOBBY.wy(m.z) >= 36; m.tx = (ax - 280) / 16; m.tz = ((me ? -26 : 96) - 160) / 12; m.door = ''; return; } }
     /* 賭場左邊（名人堂右上角）的龍婆 */
-    if (p.x >= -560 + 510 && p.x <= -560 + 552 && p.y >= 60 && p.y <= 114){ LOBBY.lpTap = performance.now(); try { LONGPO.tap(); } catch (_) {} return; }
+    /* 拯救龍婆開放的時候：點她（或她左邊的石碑）會先走到她面前，再打開任務視窗；數字回到 12682 之後點她是看命盤，石碑還是看榜 */
+    { const hx = p.x + 560; let on = false, dn = false; try { on = RESCUE.on(); dn = RESCUE.done(); } catch (_) {}
+      if (p.y >= 60 && p.y <= 118 && hx >= (on ? 470 : 510) && hx <= 552){
+        LOBBY.lpTap = performance.now();
+        if (on && (!dn || hx < 510)){ m.tx = (-560 + 512 - 280) / 16; m.tz = (128 - 160) / 12; m.door = 'lp'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
+        try { LONGPO.tap(); } catch (_) {} return; } }
     /* 名人堂左邊的「英雄昇華」地板：走上去就轉生 */
     if (p.x >= -560 + 66 && p.x <= -560 + 134 && p.y >= 192 && p.y <= 236){ m.tx = (-560 + 100 - 280) / 16; m.tz = (216 - 160) / 12; m.door = 'rb'; m.em = -1; document.getElementById('peerCard').hidden = true; return; }
     /* 藏在左邊那排藍旗裡的那一面 */
@@ -883,7 +891,7 @@ const LOBBY = {
     /* key === 'me'：看自己的戰績（點自己、點自己頭上的名字、或點左上角的名字） */
     const me = key === 'me', p = me ? Object.assign({}, NET.mine(), {st: 'l'}) : NET.peers.get(key), el = document.getElementById('peerCard'); if (!p) return;
     LOBBY.cardKey = key;
-    const L = lookOf(p.lv || 1, p.bank || 0, p.a, p.wr, p.lb, p.rb, p.sw), box = document.getElementById('pcAv');
+    const L = lookOf(p.lv || 1, (p.bank || 0) + (p.lg || 0), p.a, p.wr, p.lb, p.rb, p.sw), box = document.getElementById('pcAv');
     box.textContent = ''; box.appendChild(PX.portrait(p.lv || 1, p.bank || 0, 2, {a: p.a, wr: p.wr, rb: p.rb, sw: p.sw}));
     document.getElementById('pcName').textContent = ((p.rb | 0) > 0 ? rbName(p.rb | 0) + '　' : '') + (p.n || '玩家');
     document.getElementById('pcInfo').textContent = 'Lv ' + (p.lv || 1) + '　' + L.title + '　身價 ' + money(p.bank || 0);
@@ -901,6 +909,7 @@ const LOBBY = {
     if (hot) tag(god ? '神準　勝率 ' + wr + '%' : '高勝率　' + wr + '%');
     if (pk) tag(king ? '擂台霸主　' + pw + ' 勝' : '對決強者　' + pw + ' 勝', 'pk');
     if (has && (p.bs | 0) >= 5) tag((p.bs | 0) + ' 連勝紀錄', 'ice');
+    if ((p.lf | 0) & 8) tag('最後一棒', 'lp'); if ((p.lf | 0) & 1) tag('龍婆的恩人', 'lp');
     cell(wr >= 0 ? wr + '%' : '－', '交易勝率' + (wr >= 0 && tn < 20 ? '（未滿 20 筆）' : ''), 'big' + (hot ? ' hot' : ''));
     cell(has && p.tf > 0 ? (p.tf / 10).toFixed(1) + ' 次' : '－', '每關出手');
     cell(has ? String(tn) : '－', '交易筆數');
@@ -952,7 +961,7 @@ const LOBBY = {
         if ((p.rb | 0) > 0 && LOBBY.synced && p._age < 8) LOBBY.announce(av, p.n || '玩家', p.rb | 0);
       }
       av.rb = Math.max(0, Math.min(99, p.rb | 0));
-      av.st = p.st; av.lb = Math.max(0, Math.min(15, p.lb | 0)); LOBBY.setLook(av, lookOf(p.lv || 1, p.bank || 0, p.a, p.wr, av.lb, p.rb, p.sw));
+      av.st = p.st; av.lf = p.lf | 0; av.lb = Math.max(0, Math.min(15, p.lb | 0)); LOBBY.setLook(av, lookOf(p.lv || 1, (p.bank || 0) + (p.lg || 0), p.a, p.wr, av.lb, p.rb, p.sw));
       /* 拉霸中大獎：全大廳廣播 */
       if ((p.jp | 0) > (av.jp | 0) && av.jp != null && LOBBY.synced) LOBBY.announce(av, p.n || '玩家', 0, '拉霸中大獎！三個 7', '旺來賭場 ×30');
       av.jp = p.jp | 0;
@@ -978,7 +987,7 @@ const LOBBY = {
     if (!pc.hidden && LOBBY.cardKey){ if (LOBBY.cardKey === 'me' || NET.peers.has(LOBBY.cardKey)) LOBBY.card(LOBBY.cardKey); else pc.hidden = true; }
   },
   hud(){
-    const p = LV.prog(PROF.xp), L = lookOf(p.lv, netBank(), PROF.av, myWear(), myLb(), PROF.rb, PROF.sw);
+    const p = LV.prog(PROF.xp), L = lookOf(p.lv, lookBank(), PROF.av, myWear(), myLb(), PROF.rb, PROF.sw);
     document.getElementById('lhName').textContent = store.get('nick', '') || '無名氏';
     document.getElementById('lhLv').textContent = 'Lv ' + p.lv + '　' + L.title;
     document.getElementById('lhBar').style.width = (p.cur / p.span * 100).toFixed(1) + '%';
@@ -1023,6 +1032,8 @@ const LOBBY = {
         case 'clap':  p.arm = Math.floor(t / 130) % 2 ? 'up' : 'thumb'; p.face = 'happy'; break;
         case 'mad':   p.face = 'angry'; p.hx = Math.floor(t / 90) % 2 ? 1 : -1; dy = -(Math.floor(t / 180) % 2); break;
         case 'spin':  flip = Math.floor(t / 130) % 2 === 1; p.back = Math.floor(t / 260) % 2 === 1; p.arm = 'up'; break;
+        case 'dots':  p.hy = 1; break;
+        case 'bulb':  p.arm = 'up'; p.face = 'happy'; dy = -Math.round(Math.abs(Math.sin(Math.min(t, 500) / 500 * Math.PI)) * 5); break;
         case 'cheer': case 'cheerA': case 'cheerB': p.arm = 'up'; p.face = 'happy'; dy = -Math.round(Math.abs(Math.sin(t / 250 * Math.PI)) * 6); break;
       }
     } else if (av.moving){
@@ -1096,6 +1107,18 @@ const LOBBY = {
     } else if (flip){
       X.save(); X.translate(px, 0); X.scale(-1, 1); X.drawImage(spr, -20, py - 37 + dy, 40, 40); X.restore();
     } else X.drawImage(spr, px - 20, py - 37 + dy, 40, 40);
+    /* 拯救龍婆的獎勵：有還滿 5 天的人頭上一圈龍紋光環（紫色帶金點，慢慢轉）；比「燈泡」表情時頭旁邊亮一顆燈泡 */
+    { const lf = av === LOBBY.me ? (() => { try { return RESCUE.flags(); } catch (_) { return 0; } })() : (av.lf | 0);
+      if ((lf & 2) && !rot){ const cy = py - 34 + dy;
+        X.globalAlpha = .3 + .15 * Math.sin(now / 400 + av.seed); X.fillStyle = '#8f7fe0'; X.fillRect(px - 7, cy - .5, 14, 1);
+        for (let k = 0; k < 12; k++){ const a = now / 520 + k / 12 * Math.PI * 2, sn = Math.sin(a); X.globalAlpha = sn > 0 ? 1 : .55; X.fillStyle = k % 3 === 0 ? '#ffd978' : '#c9b0ff'; X.fillRect(h2(px + Math.cos(a) * 9 - .5), h2(cy + sn * 2.4 - .5), k % 3 === 0 ? 2 : 1.5, k % 3 === 0 ? 1.5 : 1); }
+        X.globalAlpha = 1; }
+      if (!rot && av.em >= 0 && now < av.emUntil && EMOTES[av.em] && EMOTES[av.em].id === 'bulb'){
+        const x0 = px + 8, y0 = py - 44 + dy, on = Math.floor((now - av.emT0) / 170) % 4 !== 3;
+        X.fillStyle = '#100c07'; X.fillRect(x0 - 1, y0 - 1, 9, 8); X.fillRect(x0 + 1, y0 + 6, 5, 4);
+        X.fillStyle = on ? '#ffe066' : '#8a7a3a'; X.fillRect(x0, y0, 7, 6); X.fillStyle = on ? '#fff7c2' : '#a8975a'; X.fillRect(x0 + 1, y0 + 1, 2, 2);
+        X.fillStyle = '#9a99a3'; X.fillRect(x0 + 2, y0 + 6, 3, 3);
+        if (on){ X.fillStyle = '#ffe066'; X.fillRect(x0 + 3, y0 - 4, 1, 2); X.fillRect(x0 - 4, y0 + 2, 2, 1); X.fillRect(x0 + 9, y0 + 2, 2, 1); X.fillRect(x0 - 3, y0 - 3, 1, 1); X.fillRect(x0 + 9, y0 - 3, 1, 1); } } }
     coins.filter(c => Math.sin(c.a) >= 0).forEach(coin);
     gems.filter(g => Math.sin(g.a) >= 0).forEach(gem);
     /* 身邊的星光 */
@@ -1569,16 +1592,22 @@ const LOBBY = {
       { const bob = Math.round(Math.sin(now / 220)); X.font = '8px ' + LOBBY.FONT; X.textBaseline = 'top'; R(97, 243, 86, 20, '#100c07');R(99, 245, 82, 16, '#100c07'); R(100, 246, 80, 14, '#f0b429'); R(100, 246, 80, 1, '#ffe08a'); R(100, 259, 80, 1, '#a8741a'); for (let i = 0; i < 4; i++) R(110 - i, 249 + i - bob, 1 + i * 2, 1, '#1a1405'); X.fillText('回交易所', 120 + bx, 248.5 + by);  X.fillStyle = '#1a1405'; }
     } else if (b.id === 'west'){
       /* 全知的龍婆：名人堂右上角，緊貼在賭場門的左邊。現在還是全黑的剪影（只有眼睛和水晶球偶爾亮一下），一般玩家點了沒反應 */
-      { const qx = 530, qy = 110, open = (() => { try { return LONGPO.unlocked(); } catch (_) { return false; } })(), K = '#050406';   /* open＝已經對所有人解鎖。還沒解鎖時連管理員看到的也是影子 */
+      { const qx = 530, qy = 110, RV = (() => { try { return RESCUE.view(); } catch (_) { return null; } })(), open = (() => { try { return LONGPO.unlocked(); } catch (_) { return false; } })(), K = '#050406';   /* RV＝拯救龍婆開放中（沒開放是 null）*/   /* open＝已經對所有人解鎖。還沒解鎖時連管理員看到的也是影子 */
         /* 她背後的數字一直跳：中間那個從 12682 往下掉到 2485（1990 年），掉到底停一下再重來；旁邊幾個小的亂跳 */
         { const tk = Math.floor(now / 120), hs = i => { let h = (i * 374761393 + tk * 668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h >>> 8) / 16777216; };
-          const cyc = (now % 9000) / 9000, kk = Math.min(1, cyc / .7), big = cyc < .7 ? Math.max(2485, Math.round(12682 - 10197 * kk * kk) - Math.floor(hs(1) * 23)) : 2485 + [0, 0, 2, 0, -3, 0][tk % 6];
+          const cyc = (now % 9000) / 9000, kk = Math.min(1, cyc / .7), jump = RV ? now - RV.bumpT < 1100 : false, big = RV ? Math.floor(RV.v) - (jump && Math.floor(now / 70) % 2 ? Math.floor(hs(3) * 9) : 0) : cyc < .7 ? Math.max(2485, Math.round(12682 - 10197 * kk * kk) - Math.floor(hs(1) * 23)) : 2485 + [0, 0, 2, 0, -3, 0][tk % 6];
           X.textBaseline = 'top'; X.font = '6px ' + LOBBY.FONT;
-          [[-24, -66], [16, -90], [-30, -44], [22, -48], [-10, -94]].forEach((q, i) => { X.globalAlpha = .25 + hs(i + 9) * .3; X.fillStyle = hs(i + 20) > .5 ? '#c8463c' : '#2f9a68'; const t = String(2485 + Math.floor(hs(i + 40) * 10197)); X.fillText(t, qx + q[0] + bx - X.measureText(t).width / 2, qy + q[1] + by); });
-          X.globalAlpha = .95; X.font = '9px ' + LOBBY.FONT; const t = String(big), tw = X.measureText(t).width; X.fillStyle = '#0c2a1d'; X.fillText(t, qx - tw / 2 + bx + 1, qy - 78 + by + 1); X.fillStyle = cyc < .7 && tk % 2 ? '#3dbd82' : '#2f9a68'; X.fillText(t, qx - tw / 2 + bx, qy - 78 + by); X.globalAlpha = 1; }
+          [[-24, -66], [16, -90], [-30, -44], [22, -48], [-10, -94]].forEach((q, i) => { if (RV && (i === 1 || i === 4)) return; X.globalAlpha = .25 + hs(i + 9) * .3; X.fillStyle = hs(i + 20) > .5 ? '#c8463c' : '#2f9a68'; const t = String(2485 + Math.floor(hs(i + 40) * 10197)); X.fillText(t, qx + q[0] + bx - X.measureText(t).width / 2, qy + q[1] + by); });
+          X.globalAlpha = .95; X.font = '9px ' + LOBBY.FONT; const t = String(big), tw = X.measureText(t).width, ny = RV ? (RV.done ? qy - 104 : qy - 93) : qy - 78;
+          X.fillStyle = RV ? '#3a0f0c' : '#0c2a1d'; X.fillText(t, qx - tw / 2 + bx + 1, ny + by + 1); X.fillStyle = RV ? (jump ? '#ffd0c8' : '#ec5148') : cyc < .7 && tk % 2 ? '#3dbd82' : '#2f9a68'; X.fillText(t, qx - tw / 2 + bx, ny + by); X.globalAlpha = 1;
+          /* 拯救龍婆開放中：數字是全服現在推到哪裡（紅色＝往上），下面一條進度條，紫色小格是發沙漏的里程碑 */
+          if (RV && !RV.done){ X.font = '6px ' + LOBBY.FONT; const lb = '拯救龍婆', lw = X.measureText(lb).width; X.fillStyle = '#100c07'; X.fillText(lb, qx - lw / 2 + bx + 1, qy - 101 + by + 1); X.fillStyle = '#d8c2ff'; X.fillText(lb, qx - lw / 2 + bx, qy - 101 + by);
+            if (!RV.done){ const bw = 48, x0 = qx - bw / 2, y0 = qy - 82, fw = Math.max(1, Math.round(bw * RV.k)); R(x0 - 1, y0 - 1, bw + 2, 6, '#100c07'); R(x0, y0, bw, 4, '#231c2e'); R(x0, y0, fw, 4, '#f0b429'); R(x0, y0, fw, 1, '#ffe08a'); [4000, 6000, 8000, 10000, 12000].forEach(v => R(x0 + Math.round(bw * (v - 2485) / 10197), y0, 1, 4, RV.v >= v ? '#fff' : '#8f7fe0')); } } }
         X.globalAlpha = .35; R(qx - 16, qy - 1, 32, 3, '#000'); X.globalAlpha = 1;
         /* 龍婆本人：img/longpo.png（開心的婆婆，身上纏一隻小龍）。還沒解鎖就把整張圖塗黑，只剩影子；圖還沒載到先用方塊拼的影子頂著 */
-        const LP = (() => { try { return LONGPO.art(); } catch (_) { return null; } })();
+        const LP = (() => { try { return LONGPO.art(); } catch (_) { return null; } })(), MSN = RV && !open ? RV.ms : 0;   /* MSN＝過了幾個里程碑：越多，她越看得出來 */
+        /* 過 8000：影子外面一圈淡淡的紫光 */
+        if (LP && MSN >= 3){ const g = (() => { try { return LPSTORY.shade('#8f7fe0'); } catch (_) { return null; } })(); if (g){ const hh = 50, ww = Math.round(hh * LP.w / LP.h); X.globalAlpha = .26 + .12 * Math.sin(now / 700); [[-1, 0], [1, 0], [0, -1]].forEach(o => X.drawImage(g, Math.round(qx - ww / 2 + bx) + o[0], Math.round(qy - hh + 1 + by) + o[1], ww, hh)); X.globalAlpha = 1; } }
         if (LP){ const hh = 50, ww = Math.round(hh * LP.w / LP.h); X.drawImage(open ? LP.img : LP.dark, Math.round(qx - ww / 2 + bx), Math.round(qy - hh + 1 + by), ww, hh); }
         else {
         for (let i = 0; i < 26; i++){ const w = 6 + i * .75; R(qx - w / 2, qy - 30 + i, w, 1.2, K); }   /* 斗篷 */
@@ -1591,13 +1620,22 @@ const LOBBY = {
           /* 自己走到她旁邊：自己的角色會嚇到，講兩句（離開再靠近才會再講） */
           try { const me = LOBBY.me, mn = me && Math.hypot(LOBBY.wx(me.x) - (-560 + qx), LOBBY.wy(me.z) - (qy + 6)) < 46, L = LOBBY.lpSay || (LOBBY.lpSay = {st: 0, t: 0});
             const say = t => { me.bub.textContent = t; me.bub.classList.add('on'); me.bubUntil = now + 2600; };
-            if (!open && mn){ if (L.st === 0 && now - L.t > 6000){ L.st = 1; L.t = now; say('好恐怖...'); } else if (L.st === 1 && now - L.t > 2700){ L.st = 2; L.t = now; say('.....不知道怎麼召喚她？'); } }
+            if (!open && mn){ if (L.st === 0 && now - L.t > 6000){ L.st = 1; L.t = now; say('好恐怖...'); } else if (L.st === 1 && now - L.t > 2700){ L.st = 2; L.t = now; say(RV ? '點她一下，可以還錢' : '.....不知道怎麼召喚她？'); } }
             else if (!mn && L.st){ L.st = 0; }
           } catch (_) {}
           if ((near || now - (LOBBY.lpTap || -9e9) < 2200) && !open){ const n = 1 + Math.floor(now / 380) % 3; R(qx - 2, qy - 64, 20, 11, '#100c07'); R(qx - 1, qy - 63, 18, 9, '#f4ecd9'); R(qx + 2, qy - 53, 3, 2, '#100c07'); R(qx + 2, qy - 54, 2, 2, '#f4ecd9'); for (let i = 0; i < n; i++) R(qx + 2.5 + i * 5, qy - 59.5, 2, 2, '#1a1405'); } }
         const gl = Math.sin(now / 900);
         /* 影子狀態：全身黑，只有兩隻眼睛發紫光（慢慢一明一暗），其他什麼都不亮 */
-        if (LP){ if (!open){ const hh = 50, ww = Math.round(hh * LP.w / LP.h), x0 = qx - ww / 2, y0 = qy - hh + 1, pu = .75 + .25 * gl; [.345, .542].forEach(f => { const ex = x0 + ww * f - 1, ey = y0 + hh * .297; X.globalAlpha = .16 * pu; R(ex - 3, ey - 2.5, 9, 6.5, '#8f7fe0'); X.globalAlpha = .3 * pu; R(ex - 1.5, ey - 1.5, 6, 4.5, '#8f7fe0'); X.globalAlpha = pu; R(ex, ey, 3, 1.5, '#d8c2ff'); R(ex + 1, ey, 1, 1.5, '#ffffff'); }); X.globalAlpha = 1; } }
+        if (LP){ if (!open){ const hh = 50, ww = Math.round(hh * LP.w / LP.h), x0 = qx - ww / 2, y0 = qy - hh + 1, pu = Math.min(1, (.75 + .25 * gl) * (1 + MSN * .06)), gw = 1 + MSN * .22; [.345, .542].forEach(f => { const ex = x0 + ww * f - 1, ey = y0 + hh * .297; X.globalAlpha = Math.min(.5, .16 * pu * gw); R(ex - 3, ey - 2.5, 9, 6.5, '#8f7fe0'); X.globalAlpha = Math.min(.7, .3 * pu * gw); R(ex - 1.5, ey - 1.5, 6, 4.5, '#8f7fe0'); X.globalAlpha = pu; R(ex, ey, 3, 1.5, '#d8c2ff'); R(ex + 1, ey, 1, 1.5, '#ffffff'); });
+            /* 過 10000：肩膀上那隻龍也睜開眼睛（金色，偶爾眨一下） */
+            if (MSN >= 4 && Math.floor(now / 170) % 24 !== 0) [.735, .86].forEach(f => { const ex = x0 + ww * f - .5, ey = y0 + hh * .29; X.globalAlpha = .28; R(ex - 1, ey - 1, 3.5, 3.5, '#ffd978'); X.globalAlpha = 1; R(ex, ey, 1.5, 1.5, '#ffd978'); });
+            X.globalAlpha = 1; } }
+        /* 拯救龍婆開放中：她左邊立一塊石碑（貢獻榜），點了看誰還最多；剛還錢的時候，錢從自己身上飛到她那邊 */
+        if (RV){ const sx = qx - 46, sy = qy; X.globalAlpha = .35; R(sx - 9, sy - 1, 18, 3, '#000'); X.globalAlpha = 1;
+          R(sx - 8, sy - 3, 16, 4, '#100c07'); R(sx - 7, sy - 2, 14, 2, '#4a4950'); R(sx - 7, sy - 25, 14, 23, '#100c07'); R(sx - 5, sy - 27, 10, 3, '#100c07'); R(sx - 6, sy - 24, 12, 21, '#74737c'); R(sx - 4, sy - 26, 8, 2, '#74737c'); R(sx - 6, sy - 24, 1, 21, '#9a99a3'); R(sx - 4, sy - 26, 8, 1, '#9a99a3');
+          R(sx - 3, sy - 21, 6, 2, '#f0b429'); for (let i = 0; i < 5; i++) R(sx - 4, sy - 17 + i * 3, i % 2 ? 6 : 8, 1, '#3d3c44');
+          X.font = '6px ' + LOBBY.FONT; X.textBaseline = 'top'; const st = '貢獻榜', sw2 = X.measureText(st).width; X.fillStyle = '#100c07'; X.fillText(st, sx - sw2 / 2 + bx + 1, sy - 36 + by + 1); X.fillStyle = '#ffd978'; X.fillText(st, sx - sw2 / 2 + bx, sy - 36 + by);
+          if (now - RV.coinT < 950 && LOBBY.me){ const tt = (now - RV.coinT) / 950, mx = LOBBY.wx(LOBBY.me.x) + 560, my = LOBBY.wy(LOBBY.me.z) - 20; for (let i = 0; i < 7; i++){ const q = tt * 1.5 - i * .08; if (q <= 0 || q >= 1) continue; const cx2 = mx + (qx - mx) * q, cy2 = my + (qy - 30 - my) * q - Math.sin(q * Math.PI) * 14; R(cx2, cy2, 3, 3, '#a8741a'); R(cx2, cy2, 2, 2, '#ffd978'); } } }
         else if (gl > .55 || open){ X.globalAlpha = open ? .9 : (gl - .55) * 2; R(qx - 3, qy - 35, 1.5, 1, '#c9a8ff'); R(qx + 1.5, qy - 35, 1.5, 1, '#c9a8ff'); R(qx - 12, qy - 7, 2, 2, '#8f7fe0'); X.globalAlpha = 1; }
         if (open){ X.font = '6px ' + LOBBY.FONT; X.textBaseline = 'top'; const t = '全知的龍婆', tw = X.measureText(t).width; R(qx - tw / 2 - 2, qy - 92, tw + 4, 8, '#100c07'); X.fillStyle = '#c9a8ff'; X.fillText(t, qx - tw / 2 + bx, qy - 91 + by); } }
       /* 英雄昇華的地板：平常慢慢呼吸，身價到了就整塊亮起來、往上冒光點 */
@@ -1817,7 +1855,7 @@ const LOBBY = {
     const m0 = LOBBY.me;
     /* 英雄昇華的地板：踩上去（不管是點它還是自己走過去）就跳提示，離開再踩才會再跳 */
     { const px = LOBBY.wx(m0.x), py = LOBBY.wy(m0.z), on = px >= -494 && px <= -426 && py >= 194 && py <= 236; if (on && !LOBBY.onPad && m0.door !== 'rb'){ LOBBY.onPad = true; try { HEROPAD.step(); } catch (_) {} } else if (!on) LOBBY.onPad = false; }
-    if (m0.door && Math.hypot(m0.tx - m0.x, m0.tz - m0.z) < .08){ const d = m0.door; m0.door = ''; try { if (d === 'vend') VEND.open(); else if (d === 'wish') LOBBY.wish(); else if (d === 'rb'){ LOBBY.onPad = true; HEROPAD.step(); } else if (d === 'arena') ARENA.open(); else SCENE.open(d); } catch (_) {} return; }
+    if (m0.door && Math.hypot(m0.tx - m0.x, m0.tz - m0.z) < .08){ const d = m0.door; m0.door = ''; try { if (d === 'vend') VEND.open(); else if (d === 'wish') LOBBY.wish(); else if (d === 'rb'){ LOBBY.onPad = true; HEROPAD.step(); } else if (d === 'arena') ARENA.open(); else if (d === 'lp') RESCUE.open(true); else SCENE.open(d); } catch (_) {} return; }
     /* 鏡頭：跟著自己，夾在已開放的世界範圍裡 */
     const me = LOBBY.me, band = F.vh - F.topW - F.botW, mid = F.topW + band / 2, WB = LOBBY.world();
     let cx = F.vw >= WB.x1 - WB.x0 ? (WB.x0 + WB.x1 - F.vw) / 2 : clamp(LOBBY.wx(me.x) - F.vw / 2, WB.x0, WB.x1 - F.vw);
