@@ -1,7 +1,7 @@
 /* =====================================================================
    拯救龍婆（全服共同任務）
-   故事：1990 年大盤從 12682 跌到 2485，龍婆把自己的錢全拿出來幫大家墊，結果全沒了，
-         被她救的人沒有一個回來還，她就卡在那一年。現在全服一起還，把數字推回 12682。
+   故事：1990 年大盤從 12682 跌到 2485，龍婆拿出畢生積蓄借給身邊的人，結果全沒了，
+         被她救的人紛紛棄她而去，她就卡在那一年，像被石化了一樣。幾十年後一群勇者回來，一起把指數推回 12682。
    開關在後端（trade_room.py 的 _LP_OPEN）：伺服器說 open 才會對玩家出現。
    還沒開放時只有管理者看得到，而且是「試看」：數字只存在這台裝置，不送伺服器、不扣錢。
    規則（數字都由伺服器決定，這裡只是照著顯示）：
@@ -77,7 +77,7 @@ const RESCUE = {
   },
   loop(){
     clearTimeout(RESCUE.pollT);
-    const gap = RESCUE.live() ? (RESCUE.done() ? 120000 : 20000) : 300000;
+    const gap = RESCUE.live() ? (RESCUE.done() ? 120000 : 20000) : RESCUE.st ? 300000 : 30000;
     RESCUE.pollT = setTimeout(async () => { try { if (!document.hidden && !RESCUE.inGame()) await RESCUE.poll(false); } catch (_) {} RESCUE.loop(); }, gap);
   },
   inGame(){ try { return !!G && !LP$('game').hidden; } catch (_) { return false; } },
@@ -339,7 +339,7 @@ const RESCUE = {
 #lpStoryOv{position:fixed;inset:0;z-index:48;display:grid;place-items:center;padding:10px;background:#040308}
 #lpStoryOv .lps-in{width:min(430px,100%);text-align:center}
 #lpSc{display:block;width:100%;height:auto;image-rendering:pixelated;background:#0b0a07;box-shadow:0 -3px 0 0 #2a2140,0 3px 0 0 #2a2140,-3px 0 0 0 #2a2140,3px 0 0 0 #2a2140}
-#lpCap{min-height:5.2em;margin:14px 4px 10px;font-size:17px;line-height:1.55;color:#f4ecd9;white-space:pre-line}
+#lpCap{min-height:6.6em;margin:14px 4px 10px;font-size:17px;line-height:1.55;color:#f4ecd9;white-space:pre-line}
 #lpCap.big{font-size:18px;color:#d8c2ff}
 #lpStoryOv .lps-row{display:flex;gap:8px;justify-content:center}
 #lpStoryOv .lps-row button{min-width:120px;min-height:44px;padding:8px 14px;font-size:16px}
@@ -357,26 +357,28 @@ const RESCUE = {
    ===================================================================== */
 const LPSTORY = {
   W: 180, H: 200, raf: 0, kind: 'intro', k: 0, t0: 0, crowd: null, tint: {},
-  INTRO: [
-    [4600, '1990 年，大盤 12682。\n號子裡每個人都在笑。'],
-    [5600, '然後盤開始跌。\n一堆人快被斷頭，補不出錢。'],
-    [6000, '龍婆把自己的錢全拿出來，\n幫大家墊。'],
-    [6000, '結果盤沒停，一路跌到 2485。\n她墊的錢全沒了。'],
-    [6000, '被她救的人都跑了，\n沒有一個回來還。'],
-    [6000, '她就卡在那一年。\n身後的數字一直重播。'],
-    [6600, '那隻龍，當年大家都笑牠最爛、沒人要。\n只有她沒丟。'],
-    [0, '共同任務：拯救龍婆\n需要各位交易大神們，讓龍婆走出陰霾。\n全服一起把數字還回 12682，\n所有人獲得預知能力。']
-  ],
-  years(){ const n = Math.max(30, Math.min(99, new Date(Date.now() + 8 * 3600e3).getUTCFullYear() - 1990)), C = '零一二三四五六七八九'; return C[Math.floor(n / 10)] + '十' + (n % 10 ? C[n % 10] : '') + '年'; },
+  INTRO(){ return [
+    [5200, '1990 年，大盤 12682。\n所有人都非常開心，\n因為股市創了不可思議的新高！！'],
+    [6600, '然後就崩了。\n漲過頭、資金一收緊，\n又碰上波斯灣打仗，\n八個月跌掉八成。'],
+    [6600, '龍婆看著親人一個一個崩潰，\n拿出畢生積蓄幫身邊的人，\n借出去非常多錢。'],
+    [5400, '結果盤沒停，一路跌到 2485。\n她借出去的錢全沒了。'],
+    [4800, '被她救的人，紛紛棄她而去。'],
+    [5400, '她就卡在那一年，\n像是被石化了一樣。'],
+    [5800, '她肩膀上那隻龍，\n當年大家都笑牠最爛、沒人要。\n只有她沒丟。'],
+    [7000, LPSTORY.yearsN() + ' 年後，一群勇者回來了。\n龍婆有機會解放她的預知能力嗎？\n據說，她能看透所有人。'],
+    [0, '共同任務：拯救龍婆\n幫助龍婆，讓指數回到 12682。\n她在大廳的名人堂，賭場門旁邊。']
+  ]; },
+  yearsN(){ return Math.max(30, Math.min(99, new Date(Date.now() + 8 * 3600e3).getUTCFullYear() - 1990)); },
+  years(){ const n = LPSTORY.yearsN(), C = '零一二三四五六七八九'; return C[Math.floor(n / 10)] + '十' + (n % 10 ? C[n % 10] : '') + '年'; },
   DONE(){ let nm = ''; try { const s = RESCUE.S(); nm = s && s.done && s.done.n ? s.done.n : ''; } catch (_) {}
     return [
       [4800, '全服一起還，\n數字回到 12682 了。' + (nm ? '\n最後一棒：' + nm : '')],
       [6200, '「' + LPSTORY.years() + '了，總算有人回來。」'],
       [0, '龍婆回來了。\n所有人獲得預知能力：\n每天一次，偷看後面 5 根，看 3 秒。\n現在可以找她看命盤。']
     ]; },
-  list(){ return LPSTORY.kind === 'done' ? (LPSTORY._d || (LPSTORY._d = LPSTORY.DONE())) : LPSTORY.INTRO; },
+  list(){ return LPSTORY.kind === 'done' ? (LPSTORY._d || (LPSTORY._d = LPSTORY.DONE())) : (LPSTORY._i || (LPSTORY._i = LPSTORY.INTRO())); },
   play(kind){
-    LPSTORY.kind = kind === 'done' ? 'done' : 'intro'; LPSTORY._d = null; LPSTORY.k = -1;
+    LPSTORY.kind = kind === 'done' ? 'done' : 'intro'; LPSTORY._d = null; LPSTORY._i = null; LPSTORY.k = -1;
     LP$('lpStoryOv').hidden = false; LP$('lpSOk').textContent = kind === 'done' ? '太好了' : '知道了';
     try { LONGPO.art(); } catch (_) {}
     LPSTORY.go(0); cancelAnimationFrame(LPSTORY.raf); LPSTORY.raf = requestAnimationFrame(LPSTORY.frame);
@@ -423,6 +425,13 @@ const LPSTORY = {
       g.putImageData(D, 0, 0); LPSTORY._dg = c;
     } catch (_) { LPSTORY._dg = null; }
     return LPSTORY._dg;
+  },
+  heroes(){
+    if (LPSTORY._h) return LPSTORY._h;
+    const P = [[92, 170, 5, 1, 3], [112, 180, 6, 0, 8], [130, 168, 7, 1, 12], [148, 182, 6, 2, 5], [164, 170, 5, 0, 15]];
+    try { LPSTORY._h = P.map(q => ({x: q[0], y: q[1], d: PX.dress(Math.min(q[2], PX.STAGES.length - 1), q[3], q[4], 0, 0)})); PX.avatar(LPSTORY._h[0].d, {}); }
+    catch (_) { LPSTORY._h = LPSTORY.people().slice(0, 5); }
+    return LPSTORY._h;
   },
   people(){
     if (LPSTORY.crowd) return LPSTORY.crowd;
@@ -515,6 +524,13 @@ const LPSTORY = {
       const s = String(Math.round(num)); X.globalAlpha = .9; T(s, 90, 29, up ? '#ec5148' : '#2aa66d', 24); X.globalAlpha = 1;
       if (done || k === 5) [[118, 84], [150, 110], [100, 122], [160, 70], [132, 150]].forEach((q, i) => { X.globalAlpha = .2 + hs(i + 3) * .3; T(String(2485 + Math.floor(hs(i + 40) * 10197)), q[0], q[1] - ((now / 60 + i * 13) % 20), hs(i + 20) > .5 ? '#c8463c' : '#2f9a68', 7); }); X.globalAlpha = 1; }
     drawHer();
+    /* 第八段：幾十年後，一群勇者從右邊走進來，身上帶著光 */
+    if (!done && k === 7){
+      LPSTORY.heroes().forEach((p, i) => { const go = Math.min(1, Math.max(0, u * 2.2 - i * .12)), x = W + 24 - (W + 24 - p.x) * ease(go), walking = go < 1;
+        X.globalAlpha = .16; R(x - 12, p.y - 2, 24, 4, '#ffd978'); X.globalAlpha = .07; R(x - 16, p.y - 30, 32, 32, '#ffd978'); X.globalAlpha = 1;
+        const spr = PX.avatar(p.d, walking ? {f: Math.floor((now + i * 50) / 140) % 4} : {arm: Math.floor((now + i * 130) / 420) % 3 === 0 ? 'up' : 'n', face: 'happy'});
+        X.save(); X.translate(Math.round(x), 0); X.scale(-1, 1); X.drawImage(spr, -18, Math.round(p.y - 34), 36, 36); X.restore(); });
+    }
     /* 第七段：肩膀上那隻龍。只看得到輪廓和眼睛；旁邊是當年笑牠的話，慢慢飄走 */
     if (!done && k === 6){
       const A = (() => { try { return LONGPO.art(); } catch (_) { return null; } })();
@@ -524,7 +540,7 @@ const LPSTORY = {
       [['哈哈', 112, 96], ['最爛', 144, 78], ['沒人要', 128, 126], ['丟掉啦', 156, 108]].forEach((q, i) => { const a = Math.max(0, 1 - u * 1.5 - i * .05); if (a > 0){ X.globalAlpha = a * .7; T(q[0], q[1] + u * 26, q[2] - u * 14, '#8a8272', 8); } }); X.globalAlpha = 1;
     }
     /* 最後一段：進度條 */
-    if (!done && k === 7){
+    if (!done && k === 8){
       const v = (() => { try { return RESCUE.val(); } catch (_) { return 2485; } })(), kf = Math.max(0, Math.min(1, (v - 2485) / 10197));
       R(64, 96, 108, 34, '#0b0a07'); R(64, 96, 108, 1, '#8f7fe0'); R(64, 129, 108, 1, '#8f7fe0'); R(64, 96, 1, 34, '#8f7fe0'); R(171, 96, 1, 34, '#8f7fe0');
       T('拯救龍婆', 118, 100, '#d8c2ff', 9); R(72, 114, 92, 7, '#1c1711'); R(73, 115, Math.max(1, 90 * kf), 5, '#f0b429'); R(73 + Math.max(1, 90 * kf) - 1, 113, 1, 9, '#fff');
