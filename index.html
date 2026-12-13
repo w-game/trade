@@ -243,7 +243,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:16px}
 #caught .row{justify-content:center;margin-top:18px}
 #caught .row button{height:48px;padding:0 20px;font-size:16px}
 .rbtag.swan{--rbc:#c79bff;background:#1b1a22;color:#e0d6ff}
-/* 隱藏特效：有人交易 50 連勝，全服加速 3 秒 */
+/* 隱藏特效：有人 20 場連勝（之後每 20 場），全服加速 3 秒 */
 .rushban{position:fixed;left:50%;top:22%;z-index:65;transform:translateX(-50%);text-align:center;pointer-events:none;padding:12px 24px;background:rgba(10,6,4,.9);box-shadow:0 -3px 0 0 #ff6b6b,0 3px 0 0 #ff6b6b,-3px 0 0 0 #ff6b6b,3px 0 0 0 #ff6b6b;animation:rbann 3.4s forwards;white-space:nowrap}
 .rushban b{display:block;font-family:var(--f-title);font-weight:400;font-size:28px;color:#ffd978;text-shadow:2px 2px 0 #7a1a14}
 .rushban span{display:block;font-size:16px;color:#f4ecd9;margin-top:4px}
@@ -1601,7 +1601,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
 <div id="toast" role="status"></div>
 
 <script src="pixel.js?v=7.29.0"></script>
-<script src="meta.js?v=7.31.0"></script>
+<script src="meta.js?v=7.36.1"></script>
 <script src="lobby.js?v=7.36.0"></script>
 <script src="s3.js?v=7.35.2"></script>
 <script>
@@ -1611,7 +1611,7 @@ show them the skull warning sign above exactly as drawn first, pass on the messa
    關卡資料：data/daily/*.js（波段場）、data/intra/*.js（當沖場），用 <script> 載入，
    所以直接雙擊 index.html 也能跑。
    ===================================================================== */
-const VER = '7.36.0';
+const VER = '7.36.1';
 const START = 10000000, ROUNDS = 3;
 const FEE = 0.001425;                    // 手續費，買賣都收
 const TAX = {d: 0.003, i: 0.0015};       // 證交稅，賣出才收（當沖減半）
@@ -2170,7 +2170,7 @@ const FX = {
       const win = e.pnl > 0, tier = win ? Math.floor(e.roi / 10) : 0;
       const title = ['', '漂亮', '神準', '狙擊手', '股神附身', '旺來！'][Math.min(tier, 5)];
       G.streak = win ? (G.streak || 0) + 1 : 0;
-      FX.pop(smoney(e.pnl), sgn(e.roi) + '%' + (title ? '　' + title : '') + (G.streak >= 2 ? '　連勝 ×' + G.streak : ''), cls(e.pnl));
+      FX.pop(smoney(e.pnl), sgn(e.roi) + '%' + (title ? '　' + title : '') + (G.streak >= 2 ? '　連賺 ×' + G.streak : ''), cls(e.pnl));
       again($('eq'), win ? 'gain' : 'lose'); $('eq').classList.remove(win ? 'lose' : 'gain');
       if (win){
         SFX.win(tier); buzz(tier ? [15, 40, 15, 40, 30] : [12, 40, 18]); again(st, 'fl-win');
@@ -2377,13 +2377,15 @@ const RB = {
   }
 };
 
-/* ---------------- 連勝：交易連勝、整場連勝，3／5／10 連三段特效 ---------------- */
+/* ---------------- 連勝：一場算一次（一場三關打完、身價比開打前多才算贏），3／5／10 連三段特效 ----------------
+   v7.36.1 以前是「每一筆賺錢的交易」也算，現在只看場數 */
 const STREAK = {
-  level(){ const n = Math.max(PROF.ts | 0, PROF.gs | 0); return n >= 10 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0; },
+  N: 20,          /* 每幾場連勝公告一次 */
+  level(){ const n = PROF.gs | 0; return n >= 10 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0; },
   trade(ev){
     if (!ev || !ev.closed) return;
+    /* 單筆交易不算連勝了（PROF.ts 還是照記，只是沒有地方用） */
     PROF.ts = ev.pnl > 0 ? (PROF.ts | 0) + 1 : 0; saveProf();
-    if (ev.pnl > 0) STREAK.hit(PROF.ts, '筆交易連勝');
     STREAK.paint();
   },
   game(win){
@@ -2392,12 +2394,12 @@ const STREAK = {
     STREAK.paint();
   },
   hit(n, what){
-    /* 只有 50、100、150⋯連勝才跳大字提示（小的「N 連勝中」標籤和身上的火照舊） */
-    if (n < 50 || n % 50) return;
+    /* 只有 20、40、60⋯場連勝才跳大字提示（小的「N 場連勝中」標籤和身上的火照舊） */
+    if (n < STREAK.N || n % STREAK.N) return;
     const t = 3, el = $('skPop');
     el.className = 't' + t; el.textContent = '';
     const d = document.createElement('div'); d.className = 'skp';
-    const b = document.createElement('b'); b.textContent = n + ' 連勝！'; d.appendChild(b);
+    const b = document.createElement('b'); b.textContent = n + ' 場連勝！'; d.appendChild(b);
     const sp = document.createElement('span'); sp.textContent = (t === 3 ? '神光降臨　' : t === 2 ? '金龍纏身　' : '手感發燙　') + n + ' ' + what; d.appendChild(sp);
     el.appendChild(d); el.hidden = false; void el.offsetWidth;
     clearTimeout(STREAK.t); STREAK.t = setTimeout(() => { el.hidden = true; }, 2500);
@@ -2407,8 +2409,8 @@ const STREAK = {
   paint(){
     const L = STREAK.level(), g = $('game');
     g.classList.toggle('sk1', L === 1); g.classList.toggle('sk2', L === 2); g.classList.toggle('sk3', L === 3);
-    const c = $('skChip'), n = Math.max(PROF.ts | 0, PROF.gs | 0);
-    c.hidden = !L; c.textContent = n + ' 連勝中';
+    const c = $('skChip'), n = PROF.gs | 0;
+    c.hidden = !L; c.textContent = n + ' 場連勝中';
   }
 };
 /* Fever Time：這場報酬超過 50% 就燒起來 */
@@ -2692,19 +2694,20 @@ const SWAN = {
   }
 };
 $('swGo').addEventListener('click', () => SWAN.close());
-/* 隱藏特效：有人交易連勝滿 50 筆，全服（交易中、大廳）速度快一倍 3 秒 */
+/* 隱藏特效：有人 20 場連勝（之後每 20 場），全服（交易中、大廳）速度快一倍 3 秒。
+   伺服器是「送上去的數字每過 50 公告一次」，所以送的是 場數 × 2.5（meta.js 的 p.sn），收到再除回來 */
 const RUSH = {
   seen: 0, until: 0,
   on(){ return performance.now() < RUSH.until; },
   take(x){
     if (!x || !(x.i > RUSH.seen)) return; RUSH.seen = x.i;
     if (Date.now() / 1000 - (+x.ts || 0) > 6) return;
-    RUSH.go(String(x.n || '某人').slice(0, 12), +x.c || 50);
+    RUSH.go(String(x.n || '某人').slice(0, 12), Math.max(STREAK.N, Math.round((+x.c || 50) / 2.5)));
   },
   go(n, c){
     RUSH.until = performance.now() + 3000; try { META.unlock('h_rush'); } catch (_) {}
     const d = document.createElement('div'); d.className = 'rushban';
-    const b = document.createElement('b'); b.textContent = n + ' 交易 ' + c + ' 連勝！'; d.appendChild(b);
+    const b = document.createElement('b'); b.textContent = n + ' ' + c + ' 場連勝！'; d.appendChild(b);
     const sp = document.createElement('span'); sp.textContent = '全服加速 3 秒'; d.appendChild(sp);
     document.body.appendChild(d); setTimeout(() => d.remove(), 3500);
     let fx = $('rushfx'); if (!fx){ fx = document.createElement('div'); fx.id = 'rushfx'; document.body.appendChild(fx); }

@@ -454,7 +454,7 @@ const NET = {
       p.nw = (G.ep.nw || []).slice(0, 6);
       try { const seat = LOBBY.mySeat(); p.sx = seat[0]; p.sz = seat[1]; } catch (_) {}
     }
-    p.sk = (typeof STREAK !== 'undefined') ? STREAK.level() : 0; p.sn = PROF.ts | 0;
+    p.sk = (typeof STREAK !== 'undefined') ? STREAK.level() : 0; p.sn = Math.floor((PROF.gs | 0) * 2.5);   /* 場數 × 2.5：伺服器每過 50 公告一次＝每 20 場連勝 */
     /* 點別人看得到的戰績：勝率、交易筆數、場數、每關平均出手幾次（×10）、最佳連勝、對決勝敗、押中次數 */
     p.tw = PROF.trades > 0 ? Math.round(PROF.tradeWins / PROF.trades * 100) : -1; p.tn = PROF.trades | 0; p.gm = PROF.games | 0;
     p.tf = PROF.rounds > 0 ? Math.round(PROF.trades / PROF.rounds * 10) : 0; p.bs = PROF.bestStreak | 0;

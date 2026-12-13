@@ -962,7 +962,7 @@ const LOBBY = {
       else if (p.st === 't'){ const d = LOBBY.slotOf(k, taken, vip, god); av.tx = d[0]; av.tz = d[1]; }
       else if (p.st === 'c' || p.st === 'k'){ const d = LOBBY.DOORS[p.st === 'c' ? 0 : 1]; av.tx = d[0] + (d[0] < 0 ? .8 : -.8); av.tz = d[1] + .3; }
       else { const c = LOBBY.clampW(+p.x || 0, +p.z || 0) || [0, 3]; av.tx = c[0]; av.tz = LOBBY.gate(c[0], c[1], vip, god); }
-      /* 大廳不再廣播 5、10 連勝；50 連勝由全服加速（RUSH）負責 */
+      /* 大廳不再廣播 5、10 連勝；每 20 場連勝由全服加速（RUSH）負責 */
       av.sk = p.sk | 0;
       if (Math.hypot(av.tx - av.x, av.tz - av.z) > 9){ av.x = av.tx; av.z = av.tz; }
       if (p.e != null && p.es !== av.es && av.es !== -1) LOBBY.doEmote(av, p.e);
@@ -1054,7 +1054,7 @@ const LOBBY = {
       for (let k = 0; k < 10; k++){ const a = k / 10 * Math.PI * 2 + now / 300, r = 6 + t * 30; X.fillRect(h2(px + Math.cos(a) * r), h2(py - 10 + Math.sin(a) * r * .4), 1, 1); }
       X.globalAlpha = 1;
     }
-    /* 連勝：3 連腳下冒火、5 連金龍繞身、10 連神光 */
+    /* 連勝（一場算一次）：3 連腳下冒火、5 連金龍繞身、10 連神光 */
     const sk = av === LOBBY.me ? (typeof STREAK !== 'undefined' ? STREAK.level() : 0) : (av.sk | 0);
     if (sk && !rot){
       for (let k = 0; k < 8; k++){ const fx = px - 8 + k * 2.2, fh = 3 + ((Math.floor(now / 90) + k * 3) % 4); X.fillStyle = k % 2 ? '#ff9a3a' : '#ffd978'; X.fillRect(h2(fx), h2(py - fh), 1.5, fh); X.fillStyle = '#ec5148'; X.fillRect(h2(fx), py - 1, 1.5, 1); }
