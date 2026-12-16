@@ -53,7 +53,7 @@ MIN_MED_VOL = 1_500_000   # 成交量中位數下限＝1,500 張（擋掉偶爾�
 PRICE_LO, PRICE_HI = 10.0, 300.0   # 回放第一根的還原收盤價範圍
 MAX_DAY_MOVE = 0.105  # 單日漲跌超過這個比例視為資料異常或無漲跌幅限制，整段不用
 MIN_PLAY_RANGE = 0.25 # 回放區間高低差至少 25%，太平的不好玩
-MAX_PER_STOCK = 3     # 同一檔最多出幾關
+MAX_PER_STOCK = 10    # 同一檔最多出幾關
 EVENT_SHARE = 0.65    # 幾成的關卡故意選在「跌破／站回生命線」附近
 EVENT_MIN_RUN = 20    # 事件前至少在另一側連續待幾天才算數
 CRASH_SHARE = 0.25    # 幾成的關卡是「崩跌盤」：跌破生命線後往下崩，給放空的人練手
@@ -63,6 +63,7 @@ TREND_MOVE = 0.25     # 事件之後至少往一個方向走出這麼多
 TREND_END = 0.12      # 最後一根離事件那根至少這麼遠（不要區間盤）
 BOOM_UP = 0.60        # 大爆發：事件之後最高漲到 60% 以上
 BOOM_END = 0.40       #         而且最後還留著 40% 以上
+TRIES = 10            # 每個事件隨機試幾個起點
 MUST_EXTRA = 3        # --must 指定的股票，每檔可以比一般多出幾關
 CRASH_END = -0.25     # 崩跌盤條件一：回放最後一根比第一根跌 25% 以上
 CRASH_DD = -0.35      #           或二：回放期間從高點崩 35% 以上，而且收在第一根下面 10% 以上
@@ -193,6 +194,8 @@ def main(argv=None):
     must_got = dict((c, 0) for c in must)
     quota = {"crash": int(round(a.n * CRASH_SHARE)), "rally": int(round(a.n * RALLY_SHARE))}
     quota["shake"] = a.n - quota["crash"] - quota["rally"]
+    if os.environ.get("FILL"):
+        quota = {"crash": a.n, "rally": a.n, "shake": a.n}   # 補題：不分類型，湊滿為止
     if a.kind == "range":
         quota = {"crash": 0, "rally": 0, "shake": a.n}
     if a.kind == "bear":
@@ -238,7 +241,7 @@ def main(argv=None):
             idx = at.get(ev_date)
             if idx is None:
                 continue
-            for _ in range(12 if code in must_got else 3):
+            for _ in range(12 if code in must_got else TRIES):
                 pos = rnd.randint(EV_FROM, EV_TO)
                 start = idx - LEAD - pos
                 if start < 0 or start + LEAD + PLAY > len(rows) or rows[start][0] < MIN_DATE:
